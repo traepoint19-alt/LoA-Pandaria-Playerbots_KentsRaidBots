@@ -1,0 +1,36 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+// Throne of Thunder (map 1098) strategy "mop-tot". See MopTotShared.h for the mechanics and ids.
+
+#include "MopTotStrategy.h"
+#include "MopTotMultipliers.h"
+#include "Playerbots.h"
+
+void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    // DPS: the target named by "mop tot focus target" (each boss decides).
+    triggers.push_back(new TriggerNode("mop tot focus target",
+        NextAction::array(0, new NextAction("mop tot focus target", ACTION_RAID + 2), nullptr)));
+
+    // --- Jin'rokh the Breaker ---
+    // The Focused Lightning target kites its orb away from the water; everybody keeps out of Lightning Fissures and
+    // electrified water; tanks swap after each Static Burst (no taunting otherwise, see MopTotTauntMultiplier).
+    triggers.push_back(new TriggerNode("mop tot jr orb kite",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot jr fissure",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot jr water",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot jr tank swap",
+        NextAction::array(0, new NextAction("mop tot jr tank swap", ACTION_RAID + 4), nullptr)));
+}
+
+void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
+{
+    multipliers.push_back(new MopTotHazardMultiplier(botAI));
+    multipliers.push_back(new MopTotTauntMultiplier(botAI));
+}
