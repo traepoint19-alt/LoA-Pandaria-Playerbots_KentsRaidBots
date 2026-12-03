@@ -26,3 +26,12 @@ bool MopToesFocusTrigger::IsActive()
     Unit* current = AI_VALUE(Unit*, "current target");
     return !current || current->GetGUID() != focus;
 }
+
+bool MopToesLeiShiTankSwapTrigger::IsActive()
+{
+    if (!MopToes::LeiShiShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopToes::TOES_NPC_LEI_SHI;
+}

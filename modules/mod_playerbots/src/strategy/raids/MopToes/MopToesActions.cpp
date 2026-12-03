@@ -7,6 +7,7 @@
 #include "MopToesActions.h"
 #include "AiObjectContext.h"
 #include "MopToesShared.h"
+#include "Creature.h"
 #include "Playerbots.h"
 #include <cmath>
 
@@ -61,6 +62,29 @@ bool MopToesHealTsulongAction::Execute(Event /*event*/)
             return true;
 
     return false;
+}
+
+bool MopToesLeiShiTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* leiShi = MopToes::FindLeiShi(bot);
+    if (!leiShi || AI_VALUE(Unit*, "current target") == leiShi)
+        return false;
+
+    return Attack(leiShi);
+}
+
+bool MopToesShaReturnAction::Execute(Event /*event*/)
+{
+    Creature* portal = MopToes::SfReturnToTerrace(bot);
+    if (!portal)
+        return false;
+
+    if (bot->GetExactDist2d(portal) > 3.0f)
+        return MoveTo(portal->GetMapId(), portal->GetPositionX(), portal->GetPositionY(), portal->GetPositionZ(), false,
+                      false, false, true, MovementPriority::MOVEMENT_COMBAT);
+
+    bot->StopMoving();
+    return portal->HandleSpellClick(bot);
 }
 
 bool MopToesFocusAction::Execute(Event /*event*/)

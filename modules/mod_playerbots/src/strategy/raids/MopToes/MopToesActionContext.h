@@ -22,12 +22,16 @@ public:
         creators["mop toes escape"] = &MopToesActionContext::mop_toes_escape;
         creators["mop toes focus target"] = &MopToesActionContext::mop_toes_focus_target;
         creators["mop toes heal tsulong"] = &MopToesActionContext::mop_toes_heal_tsulong;
+        creators["mop toes ls tank swap"] = &MopToesActionContext::mop_toes_ls_tank_swap;
+        creators["mop toes sf return"] = &MopToesActionContext::mop_toes_sf_return;
     }
 
 private:
     static Action* mop_toes_escape(PlayerbotAI* botAI) { return new MopToesEscapeAction(botAI); }
     static Action* mop_toes_focus_target(PlayerbotAI* botAI) { return new MopToesFocusAction(botAI); }
     static Action* mop_toes_heal_tsulong(PlayerbotAI* botAI) { return new MopToesHealTsulongAction(botAI); }
+    static Action* mop_toes_ls_tank_swap(PlayerbotAI* botAI) { return new MopToesLeiShiTankSwapAction(botAI); }
+    static Action* mop_toes_sf_return(PlayerbotAI* botAI) { return new MopToesShaReturnAction(botAI); }
 };
 
 #endif

@@ -37,4 +37,20 @@ public:
     bool Execute(Event event) override;
 };
 
+// Lei Shi tank swap: target her; the class "lose aggro" taunt then takes her (MopToesTauntMultiplier lets it through).
+class MopToesLeiShiTankSwapAction : public AttackAction
+{
+public:
+    MopToesLeiShiTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop toes ls tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Sha of Fear: walks to the Return to Terrace at a shrine and clicks it.
+class MopToesShaReturnAction : public MovementAction
+{
+public:
+    MopToesShaReturnAction(PlayerbotAI* botAI) : MovementAction(botAI, "mop toes sf return") {}
+    bool Execute(Event event) override;
+};
+
 #endif

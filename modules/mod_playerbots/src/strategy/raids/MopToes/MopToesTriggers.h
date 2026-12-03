@@ -43,4 +43,20 @@ public:
     bool IsActive() override { return MopToes::TsulongToHeal(bot) != nullptr; }
 };
 
+// Lei Shi: a swap is due and this tank is not on her yet.
+class MopToesLeiShiTankSwapTrigger : public Trigger
+{
+public:
+    MopToesLeiShiTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop toes ls tank swap") {}
+    bool IsActive() override;
+};
+
+// Sha of Fear: the bot is at a shrine and its Return to Terrace is usable.
+class MopToesShaReturnTrigger : public Trigger
+{
+public:
+    MopToesShaReturnTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop toes sf return") {}
+    bool IsActive() override { return MopToes::SfReturnToTerrace(bot) != nullptr; }
+};
+
 #endif

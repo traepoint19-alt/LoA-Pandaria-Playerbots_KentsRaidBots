@@ -35,9 +35,30 @@ void MopToesStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop toes escape", ACTION_RAID + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop toes ts heal tsulong",
         NextAction::array(0, new NextAction("mop toes heal tsulong", ACTION_MEDIUM_HEAL + 2), nullptr)));
+
+    // --- Lei Shi ---
+    // Tanks swap at 10 Spray stacks (no taunting otherwise, see MopToesTauntMultiplier); melee and tanks wait on her
+    // spot while she hides; the DPS kill the Animated Protectors (see the focus value).
+    triggers.push_back(new TriggerNode("mop toes ls tank swap",
+        NextAction::array(0, new NextAction("mop toes ls tank swap", ACTION_RAID + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop toes ls hide",
+        NextAction::array(0, new NextAction("mop toes escape", ACTION_RAID + 3), nullptr)));
+
+    // --- Sha of Fear ---
+    // The main tank holds the Pure Light (Champion of the Light); everybody else stays in the Wall of Light arc; melee
+    // DPS hit Terror Spawns from behind while the Sha's energy is low; bots at a shrine use the Return to Terrace.
+    triggers.push_back(new TriggerNode("mop toes sf light",
+        NextAction::array(0, new NextAction("mop toes escape", ACTION_RAID + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop toes sf wall",
+        NextAction::array(0, new NextAction("mop toes escape", ACTION_RAID + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop toes sf behind spawn",
+        NextAction::array(0, new NextAction("mop toes escape", ACTION_RAID + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop toes sf return",
+        NextAction::array(0, new NextAction("mop toes sf return", ACTION_RAID + 3), nullptr)));
 }
 
 void MopToesStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
     multipliers.push_back(new MopToesHazardMultiplier(botAI));
+    multipliers.push_back(new MopToesTauntMultiplier(botAI));
 }
