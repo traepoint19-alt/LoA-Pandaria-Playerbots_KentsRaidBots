@@ -63,6 +63,15 @@ bool MopToesHealTsulongAction::Execute(Event /*event*/)
     return false;
 }
 
+bool MopToesLeiShiTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* leiShi = MopToes::FindLeiShi(bot);
+    if (!leiShi || AI_VALUE(Unit*, "current target") == leiShi)
+        return false;
+
+    return Attack(leiShi);
+}
+
 bool MopToesFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop toes focus target"));

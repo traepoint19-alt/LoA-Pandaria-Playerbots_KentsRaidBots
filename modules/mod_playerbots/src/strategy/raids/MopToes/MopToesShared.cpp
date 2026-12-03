@@ -226,6 +226,17 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (Creature* tsulong = TsulongAtNight(bot))
         return TsulongHazard(bot, tsulong, out);
 
+    // Lei Shi hides: melee and tanks wait on her spot
+    if (Creature* leiShi = FindLeiShi(bot))
+        if (leiShi->HasAura(TOES_SPELL_HIDE) && !PlayerBotSpec::IsRanged(bot) && !PlayerBotSpec::IsHeal(bot) &&
+            bot->GetExactDist2d(leiShi) > LS_HIDE_REACHED)
+        {
+            out.kind = HazardKind::LsHide;
+            out.x = leiShi->GetPositionX();
+            out.y = leiShi->GetPositionY();
+            return true;
+        }
+
     return false;
 }
 
@@ -259,6 +270,55 @@ Creature* TsulongToHeal(Player* bot)
                     return nullptr;
 
     return tsulong;
+}
+
+Creature* FindLeiShi(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOES_MAP_ID)
+        return nullptr;
+
+    Creature* leiShi = bot->FindNearestCreature(TOES_NPC_LEI_SHI, 150.0f);
+    return leiShi && leiShi->IsAlive() && leiShi->IsInCombat() ? leiShi : nullptr;
+}
+
+namespace
+{
+uint8 SprayStacks(Unit* unit)
+{
+    Aura* aura = unit ? unit->GetAura(TOES_SPELL_SPRAY) : nullptr;
+    return aura ? aura->GetStackAmount() : 0;
+}
+
+// Lei Shi on another tank (a player tank), else nullptr.
+Player* LeiShiOtherTank(Player* bot, Creature*& leiShi)
+{
+    if (!bot || !bot->IsAlive() || !PlayerBotSpec::IsTank(bot))
+        return nullptr;
+
+    leiShi = FindLeiShi(bot);
+    if (!leiShi)
+        return nullptr;
+
+    Unit* victim = leiShi->GetVictim();
+    if (!victim || victim == bot)
+        return nullptr;
+
+    Player* victimPlayer = victim->ToPlayer();
+    return victimPlayer && PlayerBotSpec::IsTank(victimPlayer) ? victimPlayer : nullptr;
+}
+}  // namespace
+
+bool LeiShiShouldTaunt(Player* bot)
+{
+    Creature* leiShi = nullptr;
+    Player* holder = LeiShiOtherTank(bot, leiShi);
+    return holder && SprayStacks(holder) >= LS_SWAP_STACKS && SprayStacks(bot) == 0;
+}
+
+bool LeiShiBlockTaunt(Player* bot)
+{
+    Creature* leiShi = nullptr;
+    return LeiShiOtherTank(bot, leiShi) && !LeiShiShouldTaunt(bot);
 }
 
 namespace
@@ -302,6 +362,20 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (Creature* tsulong = TsulongInDay(bot))
         return TsulongDayFocus(bot, tsulong);
+
+    // Lei Shi: the Animated Protectors while they are up, lowest health first
+    if (FindLeiShi(bot))
+    {
+        Creature* best = nullptr;
+        std::list<Creature*> protectors;
+        bot->GetCreatureListWithEntryInGrid(protectors, TOES_NPC_ANIMATED_PROTECTOR, 80.0f);
+        for (Creature* protector : protectors)
+            if (protector && protector->IsAlive() && bot->IsValidAttackTarget(protector) &&
+                (!best || protector->GetHealthPct() < best->GetHealthPct()))
+                best = protector;
+
+        return best ? best->GetGUID() : ObjectGuid::Empty;
+    }
 
     if (!ProtectorsEngaged(bot))
         return ObjectGuid::Empty;
