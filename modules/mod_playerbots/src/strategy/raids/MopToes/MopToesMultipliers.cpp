@@ -10,7 +10,32 @@
 #include "MopToesShared.h"
 #include "MovementActions.h"
 #include "Playerbots.h"
+#include <string>
 #include "ReachTargetActions.h"
+
+namespace
+{
+// The class taunts by action name (same list as raids/MopMsv/MopMsvMultipliers.cpp).
+bool IsTaunt(Action* action)
+{
+    static char const* const names[] = {"taunt", "growl", "dark command", "death grip", "hand of reckoning",
+                                        "provoke", "challenging roar", "righteous defense"};
+    std::string const name = action->getName();
+    for (char const* taunt : names)
+        if (name == taunt)
+            return true;
+
+    return false;
+}
+}  // namespace
+
+float MopToesTauntMultiplier::GetValue(Action* action)
+{
+    if (!IsTaunt(action))
+        return 1.0f;
+
+    return MopToes::LeiShiBlockTaunt(bot) ? 0.0f : 1.0f;
+}
 
 float MopToesHazardMultiplier::GetValue(Action* action)
 {
