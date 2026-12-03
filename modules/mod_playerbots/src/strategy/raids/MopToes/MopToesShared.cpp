@@ -10,6 +10,7 @@
 #include "Group.h"
 #include "SpellAuras.h"
 #include "PlayerbotSpec.h"
+#include "EncounterHelpers.h"
 #include "Playerbots.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -161,6 +162,83 @@ bool TsulongHazard(Player* bot, Creature* tsulong, Hazard& out)
     return true;
 }
 
+Creature* ShaOfFearEngaged(Player* bot)
+{
+    Creature* sha = bot->FindNearestCreature(TOES_NPC_SHA_OF_FEAR, 120.0f);
+    return sha && sha->IsAlive() && sha->IsInCombat() ? sha : nullptr;
+}
+
+bool MeleeHuntsSpawns(Player* bot, Creature* sha)
+{
+    return PlayerBotSpec::IsDps(bot) && !PlayerBotSpec::IsRanged(bot) && sha->GetMaxPower(POWER_ENERGY) > 0 &&
+           sha->GetPower(POWER_ENERGY) * 100.0f / sha->GetMaxPower(POWER_ENERGY) < SF_SPAWN_ENERGY_PCT;
+}
+
+Creature* NearestTerrorSpawn(Player* bot)
+{
+    Creature* spawn = bot->FindNearestCreature(TOES_NPC_TERROR_SPAWN, 80.0f);
+    return spawn && spawn->IsAlive() && bot->IsValidAttackTarget(spawn) ? spawn : nullptr;
+}
+
+bool ShaOfFearHazard(Player* bot, Creature* sha, Hazard& out)
+{
+    if (bot->HasAura(TOES_SPELL_OMINOUS_CACKLE_MORPH))
+        return false;
+
+    float const bx = bot->GetPositionX();
+    float const by = bot->GetPositionY();
+    float const dist = std::hypot(bx - SF_LIGHT_X, by - SF_LIGHT_Y);
+    if (dist > SF_SHRINE_DIST)
+        return false;  // at a shrine
+
+    // the main tank holds the light (Champion of the Light, the Sha follows him)
+    if (PlayerBotSpec::IsTank(bot) && EncounterHelpers::GetGroupMainTank(bot) == bot)
+    {
+        if (dist <= SF_LIGHT_REACHED)
+            return false;
+
+        out.kind = HazardKind::SfLight;
+        out.x = SF_LIGHT_X;
+        out.y = SF_LIGHT_Y;
+        return true;
+    }
+
+    // melee DPS: behind a Terror Spawn while the breath is far off
+    if (MeleeHuntsSpawns(bot, sha))
+    {
+        if (Creature* spawn = NearestTerrorSpawn(bot))
+        {
+            float const o = spawn->GetOrientation();
+            float const tx = spawn->GetPositionX() - std::cos(o) * SF_BEHIND_DIST;
+            float const ty = spawn->GetPositionY() - std::sin(o) * SF_BEHIND_DIST;
+            if (std::hypot(bx - tx, by - ty) <= 1.5f)
+                return false;
+
+            out.kind = HazardKind::SfBehindSpawn;
+            out.x = tx;
+            out.y = ty;
+            return true;
+        }
+    }
+
+    // everybody else inside the Wall of Light arc
+    if (bot->HasAura(TOES_SPELL_CHAMPION_OF_LIGHT))
+        return false;
+
+    float const angle = std::atan2(by - SF_LIGHT_Y, bx - SF_LIGHT_X);
+    float const rel = std::remainder(angle - SF_LIGHT_O, 2.0f * float(M_PI));
+    bool const inArc = std::fabs(rel) <= SF_WALL_HALF_ARC + 0.1f && dist >= SF_WALL_MIN_DIST - 1.0f;
+    if (inArc)
+        return false;
+
+    float const d = std::clamp(dist, SF_WALL_MIN_DIST, SF_WALL_MAX_DIST);
+    float const a = SF_LIGHT_O + std::clamp(rel, -SF_WALL_HALF_ARC, SF_WALL_HALF_ARC);
+    out.kind = HazardKind::SfWall;
+    out.x = SF_LIGHT_X + std::cos(a) * d;
+    out.y = SF_LIGHT_Y + std::sin(a) * d;
+    return true;
+}
+
 constexpr uint32 PROTECTORS[] = {TOES_NPC_REGAIL, TOES_NPC_ASANI, TOES_NPC_KAOLAN};  // kill order
 
 bool ProtectorsEngaged(Player* bot)
@@ -226,6 +304,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (Creature* tsulong = TsulongAtNight(bot))
         return TsulongHazard(bot, tsulong, out);
 
+    if (Creature* sha = ShaOfFearEngaged(bot))
+        return ShaOfFearHazard(bot, sha, out);
+
     // Lei Shi hides: melee and tanks wait on her spot
     if (Creature* leiShi = FindLeiShi(bot))
         if (leiShi->HasAura(TOES_SPELL_HIDE) && !PlayerBotSpec::IsRanged(bot) && !PlayerBotSpec::IsHeal(bot) &&
@@ -270,6 +351,19 @@ Creature* TsulongToHeal(Player* bot)
                     return nullptr;
 
     return tsulong;
+}
+
+Creature* SfReturnToTerrace(Player* bot)
+{
+    if (!bot || !bot->IsAlive() || bot->GetMapId() != TOES_MAP_ID || bot->HasAura(TOES_SPELL_OMINOUS_CACKLE_MORPH) ||
+        std::hypot(bot->GetPositionX() - SF_LIGHT_X, bot->GetPositionY() - SF_LIGHT_Y) <= SF_SHRINE_DIST)
+        return nullptr;
+
+    Creature* portal = bot->FindNearestCreature(TOES_NPC_RETURN_TO_TERRACE, SF_RETURN_SEARCH);
+    if (!portal || portal->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE))
+        return nullptr;
+
+    return portal;
 }
 
 Creature* FindLeiShi(Player* bot)
@@ -362,6 +456,16 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (Creature* tsulong = TsulongInDay(bot))
         return TsulongDayFocus(bot, tsulong);
+
+    // Sha of Fear: melee DPS on a Terror Spawn while the breath is far off
+    if (Creature* sha = ShaOfFearEngaged(bot))
+    {
+        if (MeleeHuntsSpawns(bot, sha))
+            if (Creature* spawn = NearestTerrorSpawn(bot))
+                return spawn->GetGUID();
+
+        return ObjectGuid::Empty;
+    }
 
     // Lei Shi: the Animated Protectors while they are up, lowest health first
     if (FindLeiShi(bot))

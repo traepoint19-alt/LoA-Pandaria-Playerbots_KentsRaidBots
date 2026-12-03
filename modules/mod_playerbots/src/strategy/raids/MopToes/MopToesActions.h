@@ -45,4 +45,12 @@ public:
     bool Execute(Event event) override;
 };
 
+// Sha of Fear: walks to the Return to Terrace at a shrine and clicks it.
+class MopToesShaReturnAction : public MovementAction
+{
+public:
+    MopToesShaReturnAction(PlayerbotAI* botAI) : MovementAction(botAI, "mop toes sf return") {}
+    bool Execute(Event event) override;
+};
+
 #endif

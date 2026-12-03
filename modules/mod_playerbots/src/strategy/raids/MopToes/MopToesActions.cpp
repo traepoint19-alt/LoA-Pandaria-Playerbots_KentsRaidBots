@@ -7,6 +7,7 @@
 #include "MopToesActions.h"
 #include "AiObjectContext.h"
 #include "MopToesShared.h"
+#include "Creature.h"
 #include "Playerbots.h"
 #include <cmath>
 
@@ -70,6 +71,20 @@ bool MopToesLeiShiTankSwapAction::Execute(Event /*event*/)
         return false;
 
     return Attack(leiShi);
+}
+
+bool MopToesShaReturnAction::Execute(Event /*event*/)
+{
+    Creature* portal = MopToes::SfReturnToTerrace(bot);
+    if (!portal)
+        return false;
+
+    if (bot->GetExactDist2d(portal) > 3.0f)
+        return MoveTo(portal->GetMapId(), portal->GetPositionX(), portal->GetPositionY(), portal->GetPositionZ(), false,
+                      false, false, true, MovementPriority::MOVEMENT_COMBAT);
+
+    bot->StopMoving();
+    return portal->HandleSpellClick(bot);
 }
 
 bool MopToesFocusAction::Execute(Event /*event*/)
