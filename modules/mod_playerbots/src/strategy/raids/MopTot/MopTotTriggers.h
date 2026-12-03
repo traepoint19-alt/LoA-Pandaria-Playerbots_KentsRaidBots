@@ -1,0 +1,46 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+// Throne of Thunder strategy "mop-tot" - triggers.
+
+#ifndef PLAYERBOTS_MOPTOTTRIGGERS_H
+#define PLAYERBOTS_MOPTOTTRIGGERS_H
+
+#include "MopTotShared.h"
+#include "Trigger.h"
+
+// Active while the "mop tot hazard" value says the bot's current hazard is `kind`.
+class MopTotHazardTrigger : public Trigger
+{
+public:
+    MopTotHazardTrigger(PlayerbotAI* botAI, std::string const name, MopTot::HazardKind kind)
+        : Trigger(botAI, name), _kind(kind)
+    {
+    }
+
+    bool IsActive() override;
+
+private:
+    MopTot::HazardKind const _kind;
+};
+
+// DPS: "mop tot focus target" names a unit the bot is not attacking yet.
+class MopTotFocusTrigger : public Trigger
+{
+public:
+    MopTotFocusTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot focus target") {}
+    bool IsActive() override;
+};
+
+// Jin'rokh: a swap is due and this tank is not on him yet.
+class MopTotJinrokhTankSwapTrigger : public Trigger
+{
+public:
+    MopTotJinrokhTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot jr tank swap") {}
+    bool IsActive() override;
+};
+
+#endif

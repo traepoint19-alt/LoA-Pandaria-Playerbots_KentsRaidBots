@@ -1,0 +1,40 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+// Throne of Thunder strategy "mop-tot" - actions.
+
+#ifndef PLAYERBOTS_MOPTOTACTIONS_H
+#define PLAYERBOTS_MOPTOTACTIONS_H
+
+#include "AttackActions.h"
+#include "MovementActions.h"
+
+// Walks to the point the "mop tot hazard" value computed: the point first, then shorter and slightly turned steps so
+// a wall on the line does not leave the bot standing still (same fan as raids/MopMsv/MopMsvActions.cpp).
+class MopTotEscapeAction : public MovementAction
+{
+public:
+    MopTotEscapeAction(PlayerbotAI* botAI) : MovementAction(botAI, "mop tot escape") {}
+    bool Execute(Event event) override;
+};
+
+// Attacks the unit named by "mop tot focus target".
+class MopTotFocusAction : public AttackAction
+{
+public:
+    MopTotFocusAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot focus target") {}
+    bool Execute(Event event) override;
+};
+
+// Jin'rokh tank swap: target him; the class "lose aggro" taunt then takes him (MopTotTauntMultiplier lets it through).
+class MopTotJinrokhTankSwapAction : public AttackAction
+{
+public:
+    MopTotJinrokhTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot jr tank swap") {}
+    bool Execute(Event event) override;
+};
+
+#endif

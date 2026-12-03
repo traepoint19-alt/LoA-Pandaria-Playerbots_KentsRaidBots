@@ -1,0 +1,37 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "MopTotTriggers.h"
+#include "AiObjectContext.h"
+#include "Playerbots.h"
+
+bool MopTotHazardTrigger::IsActive()
+{
+    auto const& hazard = AI_VALUE_REF(MopTot::Hazard, "mop tot hazard");
+    return hazard.kind == _kind;
+}
+
+bool MopTotFocusTrigger::IsActive()
+{
+    if (!bot->IsInCombat())
+        return false;
+
+    ObjectGuid const focus = AI_VALUE(ObjectGuid, "mop tot focus target");
+    if (focus.IsEmpty())
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetGUID() != focus;
+}
+
+bool MopTotJinrokhTankSwapTrigger::IsActive()
+{
+    if (!MopTot::JinrokhShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopTot::TOT_NPC_JINROKH;
+}
