@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "DcPartyState.h"
 
 #include "DcTickMemo.h"
@@ -123,7 +124,7 @@ bool DcPartyState::IsPartyReady(Player* bot, float minHpPct, float minMpPct, flo
         }
         if (member->GetHealthPct() < minHpPct)
             return false;
-        if (member->getPowerType() == POWER_MANA)
+        if (member->GetPowerType() == POWER_MANA)
         {
             uint32 const maxMp = member->GetMaxPower(POWER_MANA);
             if (maxMp > 0)
@@ -178,7 +179,7 @@ bool DcPartyState::IsPartyReady(Player* bot, float minHpPct, float minMpPct, flo
             ++meeting;
             continue;
         }
-        if (member == bot || PlayerbotAI::IsTank(member) || PlayerbotAI::IsHeal(member))
+        if (member == bot || PlayerBotSpec::IsTank(member) || PlayerBotSpec::IsHeal(member))
             return false;
         if (member->isMoving())
             return false;
@@ -585,7 +586,7 @@ std::string DcPartyState::DescribePartyNotReady(Player* bot,
             reason = "out of range";
         else if (member->GetHealthPct() < minHpPct)
             reason = "low HP";
-        else if (member->getPowerType() == POWER_MANA)
+        else if (member->GetPowerType() == POWER_MANA)
         {
             uint32 const maxMp = member->GetMaxPower(POWER_MANA);
             if (maxMp > 0)

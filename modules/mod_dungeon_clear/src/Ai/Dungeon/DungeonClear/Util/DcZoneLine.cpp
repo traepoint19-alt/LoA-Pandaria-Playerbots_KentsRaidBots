@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcAreaTriggerCompat.h"
 #include "DcZoneLine.h"
 
 #include "DungeonClearMath.h"
@@ -29,16 +30,16 @@ namespace
     // read-only afterwards, so the snapshot never needs invalidating and the
     // predicates need no lock (function-local static init is thread-safe, and
     // bots on different maps tick on different threads).
-    using ZoneLineIndex = std::unordered_map<uint32, std::vector<AreaTrigger>>;
+    using ZoneLineIndex = std::unordered_map<uint32, std::vector<DcAreaTrigger>>;
 
     ZoneLineIndex const& Index()
     {
         static ZoneLineIndex const index = []
         {
             ZoneLineIndex built;
-            for (auto const& [triggerId, teleport] : sObjectMgr->GetAllAreaTriggerTeleports())
+            for (auto const& [triggerId, teleport] : sObjectMgr->GetAllAreaTriggers())
             {
-                AreaTrigger const* at = sObjectMgr->GetAreaTrigger(triggerId);
+                DcAreaTrigger const* at = dc_compat::GetAreaTrigger(triggerId);
                 if (!at)
                     continue;
 
@@ -66,7 +67,7 @@ namespace
     // does: the point is rotated by -orientation about the centre so the box can
     // be tested as an axis-aligned one. Ingame orientation is counter-clockwise,
     // hence the 2*PI - o.
-    void ToBoxLocal(AreaTrigger const& at, float x, float y, float& lx, float& ly)
+    void ToBoxLocal(DcAreaTrigger const& at, float x, float y, float& lx, float& ly)
     {
         double const rotation = 2.0 * static_cast<double>(DC_PI) - static_cast<double>(at.orientation);
         double const sinVal = std::sin(rotation);
@@ -82,7 +83,7 @@ namespace
     // Half the volume's vertical reach — the Z band a point has to be inside for
     // the XY test to mean anything. Never padded (see the header): for a sphere
     // it is the radius, for a box half its height.
-    float ZBand(AreaTrigger const& at)
+    float ZBand(DcAreaTrigger const& at)
     {
         return at.radius > 0.0f ? at.radius : at.height * 0.5f;
     }
@@ -92,7 +93,7 @@ namespace
     // endpoints out of band on OPPOSITE sides means the leg descends straight
     // through it (a ramp down past an entrance landing), so that case must NOT
     // be rejected here. Same shape as DcHazardRegistry::SegmentClips.
-    bool SegmentMissesZBand(AreaTrigger const& at, float az, float bz)
+    bool SegmentMissesZBand(DcAreaTrigger const& at, float az, float bz)
     {
         float const band = ZBand(at);
         float const da = az - at.z;
@@ -114,7 +115,7 @@ namespace
         if (itr == index.end())
             return false;
 
-        for (AreaTrigger const& at : itr->second)
+        for (DcAreaTrigger const& at : itr->second)
             if (test(at))
                 return true;
 
@@ -122,7 +123,7 @@ namespace
     }
 }
 
-bool DcZoneLine::PointInVolume(AreaTrigger const& at, float x, float y, float z, float margin)
+bool DcZoneLine::PointInVolume(DcAreaTrigger const& at, float x, float y, float z, float margin)
 {
     if (std::fabs(z - at.z) > ZBand(at))
         return false;
@@ -143,7 +144,7 @@ bool DcZoneLine::PointInVolume(AreaTrigger const& at, float x, float y, float z,
            std::fabs(ly) <= at.width * 0.5f + margin;
 }
 
-bool DcZoneLine::SegmentClipsVolume(AreaTrigger const& at, float ax, float ay, float az,
+bool DcZoneLine::SegmentClipsVolume(DcAreaTrigger const& at, float ax, float ay, float az,
                                     float bx, float by, float bz, float margin)
 {
     if (SegmentMissesZBand(at, az, bz))
@@ -181,7 +182,7 @@ bool DcZoneLine::MapHasZoneLines(uint32 mapId)
 
 bool DcZoneLine::PointIsOverTheLine(Player* bot, float x, float y, float z)
 {
-    return AnyZoneLine(bot, [&](AreaTrigger const& at)
+    return AnyZoneLine(bot, [&](DcAreaTrigger const& at)
     {
         return PointInVolume(at, x, y, z, CampMargin);
     });
@@ -189,7 +190,7 @@ bool DcZoneLine::PointIsOverTheLine(Player* bot, float x, float y, float z)
 
 bool DcZoneLine::LegCrossesTheLine(Player* bot, float x, float y, float z)
 {
-    return AnyZoneLine(bot, [&](AreaTrigger const& at)
+    return AnyZoneLine(bot, [&](DcAreaTrigger const& at)
     {
         return SegmentClipsVolume(at,
                                   bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(),
@@ -202,7 +203,7 @@ bool DcZoneLine::WouldCrossTheLine(Player* bot, float x, float y, float z)
     // One pass over the map's triggers, both tests per trigger: the point gate
     // and the leg gate reject for the same reason and are never asked
     // separately at a placement site.
-    return AnyZoneLine(bot, [&](AreaTrigger const& at)
+    return AnyZoneLine(bot, [&](DcAreaTrigger const& at)
     {
         return PointInVolume(at, x, y, z, CampMargin) ||
                SegmentClipsVolume(at,

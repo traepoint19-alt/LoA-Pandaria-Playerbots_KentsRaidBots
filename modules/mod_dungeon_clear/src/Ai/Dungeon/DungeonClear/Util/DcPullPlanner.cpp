@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLosCompat.h"
+#include "PlayerbotSpec.h"
 #include "DcPullPlanner.h"
 
 #include "Ai/Dungeon/DungeonClear/Util/DcFormation.h"
@@ -171,9 +173,9 @@ Position DcPullPlanner::ComputeCampSlot(Player* bot, Position const& camp)
             Player* member = ref->GetSource();
             if (!member || member->GetMapId() != bot->GetMapId())
                 continue;
-            if (PlayerbotAI::IsHeal(member))
+            if (PlayerBotSpec::IsHeal(member))
                 ++healerCount;
-            else if (PlayerbotAI::IsRanged(member))
+            else if (PlayerBotSpec::IsRanged(member))
                 ++rangedCount;
             else
                 ++meleeCount;
@@ -182,8 +184,8 @@ Position DcPullPlanner::ComputeCampSlot(Player* bot, Position const& camp)
     DcFormation::RoleRings const rings =
         DcFormation::ComputeRoleRings(meleeCount, rangedCount, healerCount,
                                       /*baseRadius*/ 1.0f);
-    float const ringRadius = PlayerbotAI::IsHeal(bot)     ? rings.healer
-                             : PlayerbotAI::IsRanged(bot) ? rings.ranged
+    float const ringRadius = PlayerBotSpec::IsHeal(bot)     ? rings.healer
+                             : PlayerBotSpec::IsRanged(bot) ? rings.ranged
                                                           : rings.melee;
     DcFormation::Offset const off = DcFormation::SlotOffset(seed, ringRadius);
 
@@ -387,7 +389,7 @@ bool DcPullPlanner::ClassifyPullAdvanced(PlayerbotAI* botAI, Unit* target,
         // Static-geometry sight: pillars/walls block proximity aggro. VMAP-only
         // (LINEOFSIGHT_CHECK_VMAP) so an open door doesn't read as blocking and so
         // doors are left to the dedicated test below.
-        if (!target->IsWithinLOSInMap(u, VMAP::ModelIgnoreFlags::Nothing,
+        if (!dc_compat::WithinLOSInMap(target, u, VMAP::ModelIgnoreFlags::Nothing,
                                       LINEOFSIGHT_CHECK_VMAP))
             return false;
         if (DcEngageGeometry::ClosedDoorBetween(target, u->GetPositionX(), u->GetPositionY(),
@@ -1025,7 +1027,7 @@ std::optional<Position> DcPullPlanner::ComputeSafeCamp(PlayerbotAI* botAI, Unit*
     auto breaksLos = [&](Position const& p) -> bool
     {
         return losBreak &&
-               !target->IsWithinLOS(p.GetPositionX(), p.GetPositionY(), p.GetPositionZ(),
+               !dc_compat::WithinLOS(target, p.GetPositionX(), p.GetPositionY(), p.GetPositionZ(),
                                     VMAP::ModelIgnoreFlags::Nothing, LINEOFSIGHT_CHECK_VMAP);
     };
 
@@ -1383,7 +1385,7 @@ std::optional<DcPullPlanner::RoomClearLane> DcPullPlanner::ComputeRoomClearLane(
         std::optional<Position> stand = snapOnFloor(lane.standX, lane.standY);
         if (!stand || !IsNavReachable(bot, *stand))
             continue;
-        if (!target->IsWithinLOS(stand->GetPositionX(), stand->GetPositionY(),
+        if (!dc_compat::WithinLOS(target, stand->GetPositionX(), stand->GetPositionY(),
                                  stand->GetPositionZ() + 2.0f,
                                  VMAP::ModelIgnoreFlags::Nothing, LINEOFSIGHT_CHECK_VMAP))
             continue;
@@ -1642,7 +1644,7 @@ bool DcPullPlanner::IsPartySetAtCamp(Player* leader, Position const& camp, float
         // set on a healer. Mirror that: a healer counts as "set" on position
         // alone; every other member must also carry the passive strategy (parked
         // AND holding fire) before the party is ready to tag.
-        if (!PlayerbotAI::IsHeal(member) &&
+        if (!PlayerBotSpec::IsHeal(member) &&
             !memberAI->HasStrategy("passive", BOT_STATE_COMBAT))
             return false;
     }

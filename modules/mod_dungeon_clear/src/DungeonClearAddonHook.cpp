@@ -49,7 +49,7 @@ namespace
                                      ObjectGuid::Empty, payload, CHAT_TAG_NONE,
                                      player->GetName());
 
-        ServerFacade::instance().SendPacket(player, &data);
+        ServerFacade::instance()->SendPacket(player, &data);
     }
 
     // Send an error back to the player via the addon message channel.

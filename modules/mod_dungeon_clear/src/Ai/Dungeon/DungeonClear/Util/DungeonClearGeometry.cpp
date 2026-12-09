@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLosCompat.h"
 #include "DungeonClearGeometry.h"
 
 #include <cmath>
@@ -64,7 +65,7 @@ namespace DungeonClearGeometry
         Map const* map = bot->GetMap();
         if (!map)
             return true;  // no map data — don't block routing
-        return map->isInLineOfSight(a.x, a.y, a.z + LOS_Z_BUMP,
+        return dc_compat::LineOfSight(map, a.x, a.y, a.z + LOS_Z_BUMP,
                                     b.x, b.y, b.z + LOS_Z_BUMP,
                                     bot->GetPhaseMask(), LINEOFSIGHT_CHECK_VMAP,
                                     VMAP::ModelIgnoreFlags::Nothing);

@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
+#include "PlayerbotSpec.h"
 #include "ObjectiveHookRegistry.h"
 
 #include <cmath>
@@ -297,7 +299,7 @@ namespace
             // actually next to us.
         }
 
-        bot->GetMotionMaster()->MovePoint(0, x, y, z,
+        dc_compat::MovePoint(bot->GetMotionMaster(), 0, x, y, z,
                                           FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                           /*generatePath*/ true, false);
     }
@@ -426,7 +428,7 @@ namespace
         float const ay = brann ? brann->GetPositionY() : CONSOLE_Y;
 
         std::list<Creature*> adds;
-        bot->GetCreatureListWithEntryInGrid(adds, HallsOfStoneWaveEntries(), ARENA_SCAN);
+        dc_compat::CreatureListInGrid(bot, adds, HallsOfStoneWaveEntries(), ARENA_SCAN);
 
         Creature* best = nullptr;
         float bestDist = 0.0f;
@@ -455,7 +457,7 @@ namespace
     Creature* HosNearestAdd(Player* bot, float radius)
     {
         std::list<Creature*> adds;
-        bot->GetCreatureListWithEntryInGrid(adds, HallsOfStoneWaveEntries(), radius);
+        dc_compat::CreatureListInGrid(bot, adds, HallsOfStoneWaveEntries(), radius);
 
         Creature* best = nullptr;
         float bestDist = 0.0f;
@@ -504,7 +506,7 @@ namespace
         // the AI does not immediately settle back into it.
         if (c->IsInEvadeMode())
             c->ClearUnitState(UNIT_STATE_EVADE);
-        c->EngageWithTarget(bot);
+        dc_compat::EngageWithTarget(c, bot);
         if (c->AI())
             c->AI()->AttackStart(bot);
         return true;
@@ -536,10 +538,10 @@ namespace
         {
             bot->SetSelection(target->GetGUID());
             if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, target))
-                ServerFacade::instance().SetFacingTo(bot, target);
+                ServerFacade::instance()->SetFacingTo(bot, target);
             if (context)
                 context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(target);
-            bot->Attack(target, botAI->IsMelee(bot));
+            bot->Attack(target, PlayerBotSpec::IsMelee(bot));
         }
 
         // FLIP THE BOT ONTO THE COMBAT ENGINE. Engine transitions in
@@ -758,7 +760,7 @@ namespace
         uint32 pulled = 0;
         {
             std::list<Creature*> adds;
-            bot->GetCreatureListWithEntryInGrid(adds, HallsOfStoneWaveEntries(),
+            dc_compat::CreatureListInGrid(bot, adds, HallsOfStoneWaveEntries(),
                                                 HOS_PULL_RADIUS);
             for (Creature* c : adds)
                 if (HosForcePull(bot, c))

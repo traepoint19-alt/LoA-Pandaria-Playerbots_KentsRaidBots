@@ -9,7 +9,7 @@
 #include "DcPandariaCompat.h"
 #include "Define.h"
 
-struct AreaTrigger;
+#include "Util/DcAreaTriggerCompat.h"
 class Player;
 
 // The instance ZONE LINE: the map-changing areatrigger volume at a dungeon's
@@ -65,14 +65,14 @@ namespace DcZoneLine
     // veto camps across a third of the keep; padding XY only leaves them exactly
     // as thin as they really are while still keeping the party a respectful
     // distance from the edge they hang off.
-    bool PointInVolume(AreaTrigger const& at, float x, float y, float z, float margin);
+    bool PointInVolume(DcAreaTrigger const& at, float x, float y, float z, float margin);
 
     // True when the straight segment (a)->(b) clips the padded volume. The test
     // for something the party will WALK ALONG: a camp can sit cleanly past a
     // zone line with both endpoints outside it while the leg to it goes straight
     // through — which is precisely the "camp behind the zone line" shape, since
     // the trigger sits in the doorway between the party and that ground.
-    bool SegmentClipsVolume(AreaTrigger const& at, float ax, float ay, float az,
+    bool SegmentClipsVolume(DcAreaTrigger const& at, float ax, float ay, float az,
                             float bx, float by, float bz, float margin);
 
     // True when this map has any map-changing areatrigger at all. The early-out

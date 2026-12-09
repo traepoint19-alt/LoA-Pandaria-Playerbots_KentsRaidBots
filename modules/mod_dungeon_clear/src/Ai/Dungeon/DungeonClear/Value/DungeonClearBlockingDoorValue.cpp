@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLosCompat.h"
 #include "DungeonClearBlockingDoorValue.h"
 #include "Ai/Dungeon/DungeonClear/DcApproachState.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
@@ -272,7 +273,7 @@ ObjectGuid DungeonClearBlockingDoorValue::Calculate()
     // blocker, and the value re-evaluates the moment the bot rejoins its route.
     if (!DungeonClearMath::PathCursorIsJoinable(pts, cursor, botX, botY, botZ,
                                                 DungeonPathFollower::RESNAP_RADIUS) ||
-        !map->isInLineOfSight(botX, botY, botZ + 1.5f,
+        !dc_compat::LineOfSight(map, botX, botY, botZ + 1.5f,
                               pts[cursor].x, pts[cursor].y, pts[cursor].z + 1.5f,
                               bot->GetPhaseMask(), LINEOFSIGHT_CHECK_VMAP,
                               VMAP::ModelIgnoreFlags::Nothing))
@@ -415,7 +416,7 @@ ObjectGuid DungeonClearBlockingDoorValue::Calculate()
                 if (DungeonClearMath::DistSqToSegment2D(gx, gy, seg.ax, seg.ay,
                                                         seg.bx, seg.by) > NEAR_SQ)
                     continue;
-                if (!map->isInLineOfSight(seg.ax, seg.ay, seg.az + 1.5f,
+                if (!dc_compat::LineOfSight(map, seg.ax, seg.ay, seg.az + 1.5f,
                                           seg.bx, seg.by, seg.bz + 1.5f,
                                           bot->GetPhaseMask(),
                                           LINEOFSIGHT_CHECK_GOBJECT_ALL,

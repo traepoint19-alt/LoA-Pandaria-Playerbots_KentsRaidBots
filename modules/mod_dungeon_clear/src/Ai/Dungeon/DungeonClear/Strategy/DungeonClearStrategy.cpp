@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "DungeonClearStrategy.h"
 
 #include "Ai/Dungeon/DungeonClear/Data/DcTargetExclusionRegistry.h"
@@ -756,7 +757,7 @@ void DungeonClearCombatStrategy::AppendTargetExclusions(GuidSet& exclusions,
         return;
 
     bool const forTank = type == DcPbExclusion::TankTarget() ||
-                         (forAoe && PlayerbotAI::IsTank(self));
+                         (forAoe && PlayerBotSpec::IsTank(self));
 
     uint32 const mapId = self->GetMapId();
     if (!DcTargetExclusionRegistry::HasRowsFor(mapId))

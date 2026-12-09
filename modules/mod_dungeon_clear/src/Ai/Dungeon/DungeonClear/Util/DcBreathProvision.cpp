@@ -60,9 +60,9 @@ namespace
         m.hasAura = p->HasWaterBreathingAura();
         if (m.isBot && m.alive)
         {
-            m.canCastShamanBreath = p->getClass() == CLASS_SHAMAN &&
+            m.canCastShamanBreath = p->GetClass() == CLASS_SHAMAN &&
                                     p->HasSpell(DcBreathSource::SPELL_WATER_BREATHING);
-            m.canCastWarlockBreath = p->getClass() == CLASS_WARLOCK &&
+            m.canCastWarlockBreath = p->GetClass() == CLASS_WARLOCK &&
                                      p->HasSpell(DcBreathSource::SPELL_UNENDING_BREATH);
         }
         return m;

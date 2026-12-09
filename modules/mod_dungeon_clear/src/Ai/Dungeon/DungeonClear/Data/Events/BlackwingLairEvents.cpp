@@ -360,7 +360,7 @@ DcBlackwingLair::OrbGuardState DcBlackwingLair::OrbGuards(Player* bot)
     static std::vector<uint32> const kGuards = { NPC_GRETHOK_THE_CONTROLLER,
                                                  NPC_BLACKWING_GUARDSMAN };
     std::list<Creature*> found;
-    origin->GetCreatureListWithEntryInGrid(found, kGuards, ORB_GUARD_RADIUS);
+    dc_compat::CreatureListInGrid(origin, found, kGuards, ORB_GUARD_RADIUS);
     for (Creature* c : found)
     {
         if (!c || !c->IsAlive())
@@ -455,7 +455,7 @@ DcBlackwingLair::ChromaggusState DcBlackwingLair::Chromaggus(Player* bot)
     GameObject* lever = bot->FindNearestGameObject(GO_CHROMAGGUS_LEVER, CHROMA_LEVER_SEARCH);
     st.leverReady = lever && lever->isSpawned() &&
                     lever->GetGoState() == GO_STATE_READY &&
-                    !lever->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE);
+                    !lever->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
     return st;
 }
 

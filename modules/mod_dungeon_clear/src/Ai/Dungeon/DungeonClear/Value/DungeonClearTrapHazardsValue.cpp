@@ -46,7 +46,7 @@ GuidVector DungeonClearTrapHazardsValue::Calculate()
     // floor carries hundreds of doors, chairs and torches, and the core already
     // offers the multi-entry grid searcher this needs.
     std::list<GameObject*> found;
-    bot->GetGameObjectListWithEntryInGrid(found, entries, range);
+    dc_compat::GameObjectListInGrid(bot, found, entries, range);
 
     for (GameObject* go : found)
     {

@@ -585,7 +585,7 @@ namespace DcDiag
                 }
                 m.alive = member->IsAlive();
                 m.healthPct = static_cast<std::uint32_t>(member->GetHealthPct());
-                if (member->getPowerType() == POWER_MANA)
+                if (member->GetPowerType() == POWER_MANA)
                     m.manaPct = PowerPct(member, POWER_MANA);
                 m.inCombat = member->IsInCombat();
                 if (Unit* victim = member->GetVictim())

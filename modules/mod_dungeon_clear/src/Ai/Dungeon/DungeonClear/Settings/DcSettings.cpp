@@ -70,17 +70,17 @@ namespace
         switch (d.type)
         {
             case DcType::Bool:
-                return sConfigMgr->GetOption<bool>(full, d.defVal != 0.0, false) ? 1.0 : 0.0;
+                return dc_compat::GetOption<bool>(full, d.defVal != 0.0, false) ? 1.0 : 0.0;
             case DcType::UInt:
                 return static_cast<double>(
-                    sConfigMgr->GetOption<uint32>(full, static_cast<uint32>(d.defVal), false));
+                    dc_compat::GetOption<uint32>(full, static_cast<uint32>(d.defVal), false));
             case DcType::Int:
                 return static_cast<double>(
-                    sConfigMgr->GetOption<int32>(full, static_cast<int32>(d.defVal), false));
+                    dc_compat::GetOption<int32>(full, static_cast<int32>(d.defVal), false));
             case DcType::Float:
             default:
                 return static_cast<double>(
-                    sConfigMgr->GetOption<float>(full, static_cast<float>(d.defVal), false));
+                    dc_compat::GetOption<float>(full, static_cast<float>(d.defVal), false));
         }
     }
 
@@ -127,22 +127,22 @@ namespace
     {
         out = normalValue;
         std::string const full = FullKeyHeroic(d.key);
-        if (!sConfigMgr->GetOption<std::string>(full, "", false).empty())
+        if (!dc_compat::GetOption<std::string>(full, "", false).empty())
         {
             switch (d.type)
             {
                 case DcType::Bool:
-                    out = sConfigMgr->GetOption<bool>(full, false, false) ? 1.0 : 0.0;
+                    out = dc_compat::GetOption<bool>(full, false, false) ? 1.0 : 0.0;
                     break;
                 case DcType::UInt:
-                    out = static_cast<double>(sConfigMgr->GetOption<uint32>(full, 0, false));
+                    out = static_cast<double>(dc_compat::GetOption<uint32>(full, 0, false));
                     break;
                 case DcType::Int:
-                    out = static_cast<double>(sConfigMgr->GetOption<int32>(full, 0, false));
+                    out = static_cast<double>(dc_compat::GetOption<int32>(full, 0, false));
                     break;
                 case DcType::Float:
                 default:
-                    out = static_cast<double>(sConfigMgr->GetOption<float>(full, 0.0f, false));
+                    out = static_cast<double>(dc_compat::GetOption<float>(full, 0.0f, false));
                     break;
             }
             return true;
@@ -161,22 +161,22 @@ namespace
     {
         out = normalValue;
         std::string const full = FullKeyRaid(d.key);
-        if (!sConfigMgr->GetOption<std::string>(full, "", false).empty())
+        if (!dc_compat::GetOption<std::string>(full, "", false).empty())
         {
             switch (d.type)
             {
                 case DcType::Bool:
-                    out = sConfigMgr->GetOption<bool>(full, false, false) ? 1.0 : 0.0;
+                    out = dc_compat::GetOption<bool>(full, false, false) ? 1.0 : 0.0;
                     break;
                 case DcType::UInt:
-                    out = static_cast<double>(sConfigMgr->GetOption<uint32>(full, 0, false));
+                    out = static_cast<double>(dc_compat::GetOption<uint32>(full, 0, false));
                     break;
                 case DcType::Int:
-                    out = static_cast<double>(sConfigMgr->GetOption<int32>(full, 0, false));
+                    out = static_cast<double>(dc_compat::GetOption<int32>(full, 0, false));
                     break;
                 case DcType::Float:
                 default:
-                    out = static_cast<double>(sConfigMgr->GetOption<float>(full, 0.0f, false));
+                    out = static_cast<double>(dc_compat::GetOption<float>(full, 0.0f, false));
                     break;
             }
             return true;
@@ -354,28 +354,28 @@ namespace DcSettings
     {
         if (DcSettingDef const* d = FindDcSetting(key))
             return GetRaw(runOwner, *d) != 0.0;
-        return sConfigMgr->GetOption<bool>(FullKey(key), false);
+        return dc_compat::GetOption<bool>(FullKey(key), false);
     }
 
     int32 GetInt(ObjectGuid runOwner, char const* key)
     {
         if (DcSettingDef const* d = FindDcSetting(key))
             return static_cast<int32>(std::lround(GetRaw(runOwner, *d)));
-        return sConfigMgr->GetOption<int32>(FullKey(key), 0);
+        return dc_compat::GetOption<int32>(FullKey(key), 0);
     }
 
     uint32 GetUInt(ObjectGuid runOwner, char const* key)
     {
         if (DcSettingDef const* d = FindDcSetting(key))
             return static_cast<uint32>(std::lround(GetRaw(runOwner, *d)));
-        return sConfigMgr->GetOption<uint32>(FullKey(key), 0);
+        return dc_compat::GetOption<uint32>(FullKey(key), 0);
     }
 
     float GetFloat(ObjectGuid runOwner, char const* key)
     {
         if (DcSettingDef const* d = FindDcSetting(key))
             return static_cast<float>(GetRaw(runOwner, *d));
-        return sConfigMgr->GetOption<float>(FullKey(key), 0.0f);
+        return dc_compat::GetOption<float>(FullKey(key), 0.0f);
     }
 
     // The bot is passed through as the map context so the difficulty comes off
@@ -385,28 +385,28 @@ namespace DcSettings
     {
         if (DcSettingDef const* d = FindDcSetting(key))
             return GetRaw(OwnerForBot(bot, *d), *d, bot) != 0.0;
-        return sConfigMgr->GetOption<bool>(FullKey(key), false);
+        return dc_compat::GetOption<bool>(FullKey(key), false);
     }
 
     int32 GetInt(Player* bot, char const* key)
     {
         if (DcSettingDef const* d = FindDcSetting(key))
             return static_cast<int32>(std::lround(GetRaw(OwnerForBot(bot, *d), *d, bot)));
-        return sConfigMgr->GetOption<int32>(FullKey(key), 0);
+        return dc_compat::GetOption<int32>(FullKey(key), 0);
     }
 
     uint32 GetUInt(Player* bot, char const* key)
     {
         if (DcSettingDef const* d = FindDcSetting(key))
             return static_cast<uint32>(std::lround(GetRaw(OwnerForBot(bot, *d), *d, bot)));
-        return sConfigMgr->GetOption<uint32>(FullKey(key), 0);
+        return dc_compat::GetOption<uint32>(FullKey(key), 0);
     }
 
     float GetFloat(Player* bot, char const* key)
     {
         if (DcSettingDef const* d = FindDcSetting(key))
             return static_cast<float>(GetRaw(OwnerForBot(bot, *d), *d, bot));
-        return sConfigMgr->GetOption<float>(FullKey(key), 0.0f);
+        return dc_compat::GetOption<float>(FullKey(key), 0.0f);
     }
 
     bool SetOverride(ObjectGuid runOwner, std::string const& key, double rawValue,

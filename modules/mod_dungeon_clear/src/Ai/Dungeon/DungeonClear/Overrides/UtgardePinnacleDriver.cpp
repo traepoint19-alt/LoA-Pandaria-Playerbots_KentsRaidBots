@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "ObjectiveHookRegistry.h"
 
 #include <algorithm>
@@ -98,6 +99,9 @@ namespace
 
         WorldPacket p(CMSG_AREATRIGGER);
         p << uint32(triggerId);
+        p.WriteBit(true);  // Pandaria 5.4.8: fromClient, entered bits
+        p.WriteBit(true);
+        p.FlushBits();
         p.rpos(0);
         bot->GetSession()->HandleAreaTriggerOpcode(p);
     }
@@ -197,10 +201,10 @@ namespace
 
         bot->SetSelection(target->GetGUID());
         if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, target))
-            ServerFacade::instance().SetFacingTo(bot, target);
+            ServerFacade::instance()->SetFacingTo(bot, target);
         if (context)
             context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(target);
-        bot->Attack(target, botAI->IsMelee(bot));
+        bot->Attack(target, PlayerBotSpec::IsMelee(bot));
 
         // FLIP THE BOT ONTO THE COMBAT ENGINE. Engine transitions in
         // mod-playerbots are ACTION-DRIVEN, not derived from bot->IsInCombat():
@@ -503,8 +507,8 @@ namespace
         // GO_FLAG_IN_USE is set by the GOOBER branch for the length of the 1000ms
         // autoclose and cleared by GameObject::Update; GameObject::Use() early-
         // returns on either flag, so a click here would be swallowed. Wait a tick.
-        if (launcher->HasGameObjectFlag(GO_FLAG_IN_USE) ||
-            launcher->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE))
+        if (launcher->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_IN_USE) ||
+            launcher->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE))
             return ObjectiveArriveResult::Done;
 
         // The pocket leash is 3yd and the launcher sits 1.2yd from the pocket, so

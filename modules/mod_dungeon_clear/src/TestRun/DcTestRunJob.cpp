@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "TestRun/DcTestRunJob.h"
 
 #include <algorithm>
@@ -1043,13 +1044,13 @@ void DcTestRunJob::TickProvisioningRoster()
         // proceeds anyway (that is the stated policy), but it is the first thing
         // anyone will want to see in the post-mortem of a run where the "tank"
         // died in six seconds.
-        char const* detected = PlayerbotAI::IsTank(bot, /*bySpec*/ true)   ? "tank"
-                               : PlayerbotAI::IsHeal(bot, /*bySpec*/ true) ? "heal"
+        char const* detected = PlayerBotSpec::IsTank(bot, /*bySpec*/ true)   ? "tank"
+                               : PlayerBotSpec::IsHeal(bot, /*bySpec*/ true) ? "heal"
                                                                           : "dps";
 
         DcTestRunRecord::CompEntry entry;
         entry.name = bot->GetName();
-        entry.className = DcBotProvisioning::ClassToken(bot->getClass());
+        entry.className = DcBotProvisioning::ClassToken(bot->GetClass());
         entry.spec = AiFactory::GetPlayerSpecName(bot);
         entry.role = slot.role;
         entry.detectedRole = detected;
@@ -1065,7 +1066,7 @@ void DcTestRunJob::TickProvisioningRoster()
 
         // classId was taken from the character cache at Create; trust the live
         // character over the cache now that it is resolvable.
-        slot.classId = bot->getClass();
+        slot.classId = bot->GetClass();
         slot.provisioned = true;
 
         LOG_INFO("playerbots.dungeonclear",

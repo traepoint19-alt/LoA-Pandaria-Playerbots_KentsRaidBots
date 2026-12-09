@@ -18,13 +18,13 @@
 // macro already hides the instance() -> Instance() rename.
 //
 // Once master carries the rename, replace DC_PB_CONFIG(X, x) with
-// sPlayerbotAIConfig.X and delete this header.
+// sPlayerbotAIConfig->X and delete this header.
 #define DC_PB_CONFIG(NewName, oldName)                \
     ([]<typename C>(C& c) -> auto& {                  \
         if constexpr (requires { c.NewName; })        \
             return c.NewName;                         \
         else                                          \
             return c.oldName;                         \
-    }(sPlayerbotAIConfig))
+    }(*sPlayerbotAIConfig))
 
 #endif

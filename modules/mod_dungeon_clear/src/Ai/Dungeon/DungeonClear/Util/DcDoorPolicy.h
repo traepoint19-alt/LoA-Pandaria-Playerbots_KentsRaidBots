@@ -63,8 +63,7 @@ namespace DcDoorPolicy
             case LOCKTYPE_QUICK_CLOSE:
             case LOCKTYPE_OPEN_KNEELING:
             case LOCKTYPE_OPEN_ATTACKING:
-            case LOCKTYPE_SLOW_OPEN:
-            case LOCKTYPE_SLOW_CLOSE:
+            // (AzerothCore's LOCKTYPE_SLOW_OPEN/CLOSE have no 5.4.8 counterpart.)
                 return true;
             default:
                 return false;

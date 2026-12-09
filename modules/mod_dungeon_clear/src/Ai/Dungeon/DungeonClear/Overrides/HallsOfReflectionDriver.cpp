@@ -113,6 +113,9 @@ namespace
 
         WorldPacket p(CMSG_AREATRIGGER);
         p << uint32(triggerId);
+        p.WriteBit(true);  // Pandaria 5.4.8: fromClient, entered bits
+        p.WriteBit(true);
+        p.FlushBits();
         p.rpos(0);
         bot->GetSession()->HandleAreaTriggerOpcode(p);
     }
@@ -219,7 +222,7 @@ namespace
             return 0;
 
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, WaveEntries(), WAVE_SCAN);
+        dc_compat::CreatureListInGrid(bot, found, WaveEntries(), WAVE_SCAN);
 
         uint32 armed = 0;
         for (Creature* c : found)
@@ -926,7 +929,7 @@ namespace
         };
 
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, kAdds, ESCAPE_ADD_SCAN_YD);
+        dc_compat::CreatureListInGrid(bot, found, kAdds, ESCAPE_ADD_SCAN_YD);
 
         for (Creature* c : found)
         {
@@ -965,7 +968,7 @@ namespace
         };
 
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, kAdds, ESCAPE_ADD_SCAN_YD);
+        dc_compat::CreatureListInGrid(bot, found, kAdds, ESCAPE_ADD_SCAN_YD);
         for (Creature* c : found)
         {
             if (!c || !c->IsAlive())

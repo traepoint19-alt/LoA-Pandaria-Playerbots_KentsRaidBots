@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLosCompat.h"
+#include "Util/DcMotionCompat.h"
 #include "DungeonEventExecutor.h"
 
 #include <algorithm>
@@ -193,7 +195,7 @@ namespace
     {
         if (bot->isMoving())
             return;
-        bot->GetMotionMaster()->MovePoint(0, x, y, z, FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
+        dc_compat::MovePoint(bot->GetMotionMaster(), 0, x, y, z, FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                           /*generatePath*/ true, false);
     }
 
@@ -358,11 +360,11 @@ namespace
             {
                 if (!holder->IsInWorld())
                     continue;
-                holder->GetThreatMgr().ClearAllThreat();
+                holder->GetThreatManager().ClearAllThreat();
                 holder->CombatStop(true);
                 ++cleared;
             }
-            member->GetThreatMgr().ClearAllThreat();
+            member->GetThreatManager().ClearAllThreat();
             member->CombatStop(true);
         };
 
@@ -464,7 +466,7 @@ bool DungeonEventExecutor::HasGameObjectLos(Player* bot, GameObject* go)
         return false;
     // Eye-bumped, vmap-only ray (same pattern as FindStandoffPoint): sees over
     // floor clutter and through dynamic GOs, never through a house wall.
-    return map->isInLineOfSight(bot->GetPositionX(), bot->GetPositionY(),
+    return dc_compat::LineOfSight(map, bot->GetPositionX(), bot->GetPositionY(),
                                 bot->GetPositionZ() + 2.0f, go->GetPositionX(),
                                 go->GetPositionY(), go->GetPositionZ() + 1.0f,
                                 bot->GetPhaseMask(), LINEOFSIGHT_CHECK_VMAP,
@@ -794,7 +796,7 @@ StepResult DungeonEventExecutor::RunStep(Player* bot, AiObjectContext* context,
             // prerequisite (Steamvault's access panels, flagged until their own
             // mini-boss dies). Stay Running so the step's timeout escalates it into
             // a visible stall the human can act on.
-            if (go->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE))
+            if (go->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE))
             {
                 LOG_DEBUG("playerbots.dungeonclear",
                           "[dungeon-clear] {} event-step Use GO {} '{}' is NOT_SELECTABLE "
@@ -1334,7 +1336,7 @@ StepResult DungeonEventExecutor::RunStep(Player* bot, AiObjectContext* context,
 
             // The plant cast (item use, ~2s "Opening") is already in flight — let
             // it finish; re-casting every tick would interrupt it forever.
-            if (bot->IsNonMeleeSpellCast(false))
+            if (bot->IsNonMeleeSpellCasted(false))
                 return StepResult::Running;
 
             // At the barrel. Grant the quest item (bots never ran the questline
@@ -1433,7 +1435,7 @@ StepResult DungeonEventExecutor::RunStep(Player* bot, AiObjectContext* context,
 
             // The item use (an instant cast here, but never assume) is already in
             // flight — let it finish rather than interrupting it every tick.
-            if (bot->IsNonMeleeSpellCast(false))
+            if (bot->IsNonMeleeSpellCasted(false))
                 return StepResult::Running;
 
             LOG_INFO("playerbots.dungeonclear",

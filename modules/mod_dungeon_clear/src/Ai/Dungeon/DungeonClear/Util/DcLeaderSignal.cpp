@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "DcLeaderSignal.h"
 
 #include "DungeonClearUtil.h"   // DC_PULL_* log macros
@@ -161,7 +162,7 @@ namespace
             return nullptr;
         if (leader->GetGroup() != group)
             return nullptr;
-        if (!PlayerbotAI::IsTank(leader) || !GET_PLAYERBOT_AI(leader))
+        if (!PlayerBotSpec::IsTank(leader) || !GET_PLAYERBOT_AI(leader))
             return nullptr;
         return leader;
     }
@@ -312,7 +313,7 @@ Player* DcLeaderSignal::FindLeaderTank(Player* reference)
     {
         // Solo: a tank bot leads itself; anyone else has no leader. Cheap —
         // no group walk, so no caching either.
-        return (PlayerbotAI::IsTank(reference) && GET_PLAYERBOT_AI(reference))
+        return (PlayerBotSpec::IsTank(reference) && GET_PLAYERBOT_AI(reference))
                    ? reference : nullptr;
     }
 
@@ -374,7 +375,7 @@ Player* DcLeaderSignal::FindLeaderTank(Player* reference)
         // Same Map OBJECT, not merely the same map id — see ValidateCachedLeader.
         if (member->GetMap() != reference->GetMap())
             continue;
-        if (!PlayerbotAI::IsTank(member))
+        if (!PlayerBotSpec::IsTank(member))
             continue;
         PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
         if (!memberAI)
@@ -967,7 +968,7 @@ bool DcLeaderSignal::IsLeaderFightAssistWanted(Player* bot)
         uint32(DcSettings::GetFloat(leader, "PullPlayerReleaseDelay") * 1000.0f);
     float const panicHp = DcSettings::GetFloat(leader, "PullThreatLeadPanicHp");
     return DungeonClearMath::ShouldReleaseFollower(
-        PlayerbotAI::IsHeal(bot), bot->IsInCombat(), combatSince, getMSTime(), leadMs,
+        PlayerBotSpec::IsHeal(bot), bot->IsInCombat(), combatSince, getMSTime(), leadMs,
         leader->GetHealthPct(), panicHp);
 }
 void DcLeaderSignal::NoteLeaderHit(Player* attacker)
@@ -1022,7 +1023,7 @@ bool DcLeaderSignal::ShouldHoldDpsDamage(Player* bot)
     // Only the tank is exempt. A healer's DAMAGE spells wait too (a resto
     // shaman's shock opened 0.0s after the tank's hit); its heals are never
     // damaging actions, so healing is untouched.
-    bool const exempt = PlayerbotAI::IsTank(bot);
+    bool const exempt = PlayerBotSpec::IsTank(bot);
     return DungeonClearMath::ShouldHoldThreatLead(
         exempt, !bot->getAttackers().empty(), since, firstHit, getMSTime(),
         uint32(DcSettings::GetFloat(leader, "PullPlayerReleaseDelay") * 1000.0f), DC_THREAT_LEAD_NO_HIT_CAP_MS,

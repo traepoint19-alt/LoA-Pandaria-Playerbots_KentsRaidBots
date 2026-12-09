@@ -199,7 +199,7 @@ namespace DcCombatPurge
             // leaves the creature's threat reference to re-flag them on its next
             // update. Stopping the CREATURE ends the reference for every member at
             // once, which is why nothing here touches a member's combat.
-            creature->GetThreatMgr().ClearAllThreat();
+            creature->GetThreatManager().ClearAllThreat();
             creature->CombatStop(true);
             ++cleared;
         }

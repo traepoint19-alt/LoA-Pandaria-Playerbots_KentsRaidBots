@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
+#include "PlayerbotSpec.h"
 #include "DungeonClearActions.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
 
@@ -195,8 +197,8 @@ namespace
         // Not-selectable / can't-interact doors are driven purely by the
         // instance/boss scripting (encounter gates, "kill the boss" doors).
         // A player can't click them; never force them.
-        if (go->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE) ||
-            go->HasGameObjectFlag(GO_FLAG_INTERACT_COND))
+        if (go->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE) ||
+            go->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_INTERACT_COND))
             return false;
 
         // Key-exempt traversal gates (SM Armory/Cathedral): treated as if the
@@ -231,7 +233,7 @@ namespace
                                    : -1;
         return DcDoorPolicy::CanOpenSlots(
             slots, DcDoorPolicy::LOCK_SLOT_COUNT,
-            go->HasGameObjectFlag(GO_FLAG_LOCKED),
+            go->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_LOCKED),
             // Keys aren't consumed by opening, so possession is the requirement.
             [bot](uint32 itemEntry) { return bot->HasItemCount(itemEntry, 1); },
             lockpick);
@@ -337,7 +339,7 @@ bool DungeonClearEngageActionBase::EngageDirect(Unit* target)
     if (!target || !target->IsInWorld() || !target->IsAlive())
         return false;
 
-    bool const melee = botAI->IsMelee(bot);
+    bool const melee = PlayerBotSpec::IsMelee(bot);
     float const attackRange = melee
         ? (bot->GetCombatReach() + target->GetCombatReach() + 1.0f)
         : (botAI->GetRange("spell") - CONTACT_DISTANCE);
@@ -474,7 +476,7 @@ bool DungeonClearEngageActionBase::EngageDirect(Unit* target)
 
     bot->SetSelection(target->GetGUID());
     if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, target))
-        ServerFacade::instance().SetFacingTo(bot, target);
+        ServerFacade::instance()->SetFacingTo(bot, target);
 
     context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(target);
     bot->Attack(target, melee);
@@ -488,7 +490,7 @@ bool DungeonClearEngageActionBase::EngageDirect(Unit* target)
     // we leave its natural pull untouched.
     if (Creature* creature = target->ToCreature())
         if (!bot->IsHostileTo(creature))
-            creature->EngageWithTarget(bot);
+            dc_compat::EngageWithTarget(creature, bot);
     botAI->ChangeEngine(BOT_STATE_COMBAT);
     botAI->SetNextCheckDelay(DC_PB_CONFIG(ReactDelay, reactDelay));
     return true;
@@ -1181,10 +1183,10 @@ bool DungeonClearEngageBossAction::Execute(Event event)
         appr.bossWalkRefusedMs = 0;
         bot->SetSelection(boss->GetGUID());
         if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, boss))
-            ServerFacade::instance().SetFacingTo(bot, boss);
+            ServerFacade::instance()->SetFacingTo(bot, boss);
         context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(boss);
-        bot->Attack(boss, botAI->IsMelee(bot));
-        boss->EngageWithTarget(bot);
+        bot->Attack(boss, PlayerBotSpec::IsMelee(bot));
+        dc_compat::EngageWithTarget(boss, bot);
         botAI->ChangeEngine(BOT_STATE_COMBAT);
         ClearStall(context);
         return true;
@@ -1547,7 +1549,7 @@ bool DungeonClearEngageActionBase::DriveEscortCreature(EventStep const& step,
         std::vector<Unit*> wedgedTargets;
         if (!anyValid)
         {
-            for (ThreatReference const* ref : escortee->GetThreatMgr().GetUnsortedThreatList())
+            for (ThreatReference const* ref : escortee->GetThreatManager().GetUnsortedThreatList())
             {
                 Unit* t = ref->GetVictim();
                 if (!t)
@@ -1572,10 +1574,10 @@ bool DungeonClearEngageActionBase::DriveEscortCreature(EventStep const& step,
                      bot->GetName(), escortee->GetName(), wedgedTargets.size());
             for (Unit* t : wedgedTargets)
             {
-                t->GetThreatMgr().ClearAllThreat();
+                t->GetThreatManager().ClearAllThreat();
                 t->CombatStop(true);
             }
-            escortee->GetThreatMgr().ClearAllThreat();
+            escortee->GetThreatManager().ClearAllThreat();
             escortee->CombatStop(true);
             if (escortee->AI())
                 escortee->AI()->EnterEvadeMode();
@@ -1855,7 +1857,7 @@ bool DungeonClearEngageActionBase::DriveDropInHole(EventStep const& step)
         pts.push_back(G3D::Vector3(bot->GetPositionX(), bot->GetPositionY(),
                                    bot->GetPositionZ()));
         pts.push_back(G3D::Vector3(step.x, step.y, step.z));
-        mm->MoveSplinePath(&pts, FORCED_MOVEMENT_NONE);
+        dc_compat::MoveSplinePath(mm, &pts, FORCED_MOVEMENT_NONE);
         LOG_INFO("playerbots.dungeonclear",
                  "[dungeon-clear] {} DropInHole: glide to hole-mouth "
                  "({:.1f},{:.1f},{:.1f})",
@@ -1886,7 +1888,7 @@ DungeonClearEngageActionBase::EventRest DungeonClearEngageActionBase::EventRestD
 {
     // Combat owns its own ticks, and an in-flight plant/gossip cast must never be
     // interrupted mid-channel — in either state the tank keeps driving/fighting.
-    if (!bot || bot->IsInCombat() || bot->IsNonMeleeSpellCast(false))
+    if (!bot || bot->IsInCombat() || bot->IsNonMeleeSpellCasted(false))
         return EventRest::None;
 
     // Post-combat rez recovery: a dead same-map member holds the drive outright.
@@ -2116,7 +2118,7 @@ bool DungeonClearEngageActionBase::DriveUseItemOnGO(EventStep const& step)
             return false;
         DcMovement::ResolveEscortConflict(bot);
         bot->GetMotionMaster()->Clear();
-        bot->GetMotionMaster()->MovePoint(0, target->GetPositionX(), target->GetPositionY(),
+        dc_compat::MovePoint(bot->GetMotionMaster(), 0, target->GetPositionX(), target->GetPositionY(),
                                           target->GetPositionZ(), FORCED_MOVEMENT_NONE,
                                           0.0f, 0.0f, /*generatePath*/ true,
                                           /*forceDestination*/ true);
@@ -2839,7 +2841,7 @@ bool DungeonClearBreakStuckCombatAction::Execute(Event /*event*/)
              "for us past the timeout -> force-clearing combat + threat",
              bot->GetName());
     bot->CombatStop();
-    bot->GetThreatMgr().RemoveMeFromThreatLists();
+    bot->GetThreatManager().RemoveMeFromThreatLists();
     return true;
 }
 

@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
+#include "PlayerbotSpec.h"
 #include "ObjectiveHookRegistry.h"
 
 #include <cmath>
@@ -119,7 +121,7 @@ namespace
     uint32 CountWalkingChampions(Player* bot)
     {
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, TocChampionEntries(), ARENA_SCAN);
+        dc_compat::CreatureListInGrid(bot, found, TocChampionEntries(), ARENA_SCAN);
         uint32 n = 0;
         for (Creature* c : found)
             if (c && c->IsAlive() && c->GetMountID() == 0 && c->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
@@ -139,7 +141,7 @@ namespace
     {
         SoldierCensus c;
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, TocSoldierEntries(), ARENA_SCAN);
+        dc_compat::CreatureListInGrid(bot, found, TocSoldierEntries(), ARENA_SCAN);
         float best = -1.0f;
         for (Creature* cr : found)
         {
@@ -221,7 +223,7 @@ namespace
         if (!mm)
             return false;
         mm->Clear();
-        mm->MovePoint(/*id*/ 0, x, y, z, FORCED_MOVEMENT_NONE, /*speed*/ 0.0f,
+        dc_compat::MovePoint(mm, /*id*/ 0, x, y, z, FORCED_MOVEMENT_NONE, /*speed*/ 0.0f,
                       /*orientation*/ 0.0f, /*generatePath*/ true, /*forceDestination*/ false);
         return true;
     }
@@ -241,7 +243,7 @@ namespace
         {
             if (c->IsInEvadeMode())
                 c->ClearUnitState(UNIT_STATE_EVADE);
-            c->EngageWithTarget(bot);
+            dc_compat::EngageWithTarget(c, bot);
             if (c->AI())
                 c->AI()->AttackStart(bot);
         }
@@ -250,9 +252,9 @@ namespace
         {
             bot->SetSelection(c->GetGUID());
             if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, c))
-                ServerFacade::instance().SetFacingTo(bot, c);
+                ServerFacade::instance()->SetFacingTo(bot, c);
             context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(c);
-            bot->Attack(c, botAI->IsMelee(bot));
+            bot->Attack(c, PlayerBotSpec::IsMelee(bot));
         }
 
         if (botAI->GetState() != BOT_STATE_COMBAT)

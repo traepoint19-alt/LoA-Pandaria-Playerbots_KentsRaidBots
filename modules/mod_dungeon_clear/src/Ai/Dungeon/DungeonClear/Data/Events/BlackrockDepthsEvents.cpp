@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
 #include "Ai/Dungeon/DungeonClear/Data/Events/DungeonEventTables.h"
 #include "Ai/Dungeon/DungeonClear/Data/Events/DungeonRosterBuilders.h"
 #include "Ai/Dungeon/DungeonClear/Data/DungeonWingRegistry.h"
@@ -256,7 +257,7 @@ namespace
     {
         if (bot->isMoving())
             return;
-        bot->GetMotionMaster()->MovePoint(0, x, y, z, FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
+        dc_compat::MovePoint(bot->GetMotionMaster(), 0, x, y, z, FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                           /*generatePath*/ true, false);
     }
 
@@ -736,7 +737,7 @@ namespace
             if (!looter)
             {
                 if (!bot->isMoving())
-                    bot->GetMotionMaster()->MovePoint(0, corpse->GetPositionX(), corpse->GetPositionY(),
+                    dc_compat::MovePoint(bot->GetMotionMaster(), 0, corpse->GetPositionX(), corpse->GetPositionY(),
                                                       corpse->GetPositionZ(), FORCED_MOVEMENT_NONE,
                                                       0.0f, 0.0f, /*generatePath*/ true, false);
                 return ObjectiveArriveResult::Running;
@@ -795,7 +796,7 @@ namespace
             return ObjectiveArriveResult::Running;
         if (brazier->GetGoState() != GO_STATE_READY)
             return ObjectiveArriveResult::Done;
-        if (brazier->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE))
+        if (brazier->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE))
             return ObjectiveArriveResult::Running;  // Use() would swallow it — and the torch
 
         // SPEND THE TORCH THAT DIES FIRST. Each one runs its own 300s clock, so
@@ -841,7 +842,7 @@ namespace
                 return ObjectiveArriveResult::Restart;
             }
             if (!DcRun::Of(context).Throttled(DcThrottle::BrdTorchNudge, BRD_TORCH_NUDGE_MS))
-                oldest->holder->GetMotionMaster()->MovePoint(0, brazier->GetPositionX(),
+                oldest->dc_compat::MovePoint(holder->GetMotionMaster(), 0, brazier->GetPositionX(),
                                                              brazier->GetPositionY(), brazier->GetPositionZ(),
                                                              FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                                              /*generatePath*/ true, false);

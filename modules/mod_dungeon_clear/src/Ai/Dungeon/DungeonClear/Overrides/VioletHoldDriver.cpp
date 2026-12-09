@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
+#include "PlayerbotSpec.h"
 #include "ObjectiveHookRegistry.h"
 
 #include <cmath>
@@ -391,7 +393,7 @@ namespace
             // mobs are actually next to us.
         }
 
-        bot->GetMotionMaster()->MovePoint(0, x, y, z,
+        dc_compat::MovePoint(bot->GetMotionMaster(), 0, x, y, z,
                                           FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                           /*generatePath*/ true, false);
     }
@@ -502,7 +504,7 @@ namespace
         // the AI does not immediately settle back into it.
         if (c->IsInEvadeMode())
             c->ClearUnitState(UNIT_STATE_EVADE);
-        c->EngageWithTarget(bot);
+        dc_compat::EngageWithTarget(c, bot);
         if (c->AI())
             c->AI()->AttackStart(bot);
         return true;
@@ -537,10 +539,10 @@ namespace
         {
             bot->SetSelection(target->GetGUID());
             if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, target))
-                ServerFacade::instance().SetFacingTo(bot, target);
+                ServerFacade::instance()->SetFacingTo(bot, target);
             if (context)
                 context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(target);
-            bot->Attack(target, botAI->IsMelee(bot));
+            bot->Attack(target, PlayerBotSpec::IsMelee(bot));
         }
 
         // FLIP THE BOT ONTO THE COMBAT ENGINE. Engine transitions in
@@ -585,7 +587,7 @@ namespace
         if (!seal)
         {
             std::list<Creature*> nearby;
-            bot->GetCreatureListWithEntryInGrid(nearby, VioletHoldWaveEntries(), ARENA_SCAN);
+            dc_compat::CreatureListInGrid(bot, nearby, VioletHoldWaveEntries(), ARENA_SCAN);
             uint32 count = 0;
             for (Creature* c : nearby)
                 if (c && c->IsAlive() &&
@@ -650,7 +652,7 @@ namespace
         // it in place and its SmartAI carries no waypoints), so a band would only
         // add a way to lose sight of it.
         std::list<Creature*> keepers;
-        bot->GetCreatureListWithEntryInGrid(keepers, VioletHoldKeeperEntries(), ARENA_SCAN);
+        dc_compat::CreatureListInGrid(bot, keepers, VioletHoldKeeperEntries(), ARENA_SCAN);
 
         Creature* best = nullptr;
         float bestDist = 0.0f;
@@ -687,7 +689,7 @@ namespace
     Creature* VhLiveBoss(Player* bot)
     {
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, VioletHoldPrisonerEntries(), ARENA_SCAN);
+        dc_compat::CreatureListInGrid(bot, found, VioletHoldPrisonerEntries(), ARENA_SCAN);
         if (Creature* cy = bot->FindNearestCreature(NPC_CYANIGOSA, ARENA_SCAN, /*alive*/ true))
             found.push_back(cy);
 
@@ -868,7 +870,7 @@ namespace
     Creature* VhNearestWaveHostile(Player* bot, float radius)
     {
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, VioletHoldWaveEntries(), radius);
+        dc_compat::CreatureListInGrid(bot, found, VioletHoldWaveEntries(), radius);
         Creature* best = nullptr;
         float bestDist = 0.0f;
         for (Creature* c : found)
@@ -1189,7 +1191,7 @@ namespace
         uint32 pulled = 0;
         {
             std::list<Creature*> adds;
-            bot->GetCreatureListWithEntryInGrid(adds, VioletHoldWaveEntries(), VH_PULL_RADIUS);
+            dc_compat::CreatureListInGrid(bot, adds, VioletHoldWaveEntries(), VH_PULL_RADIUS);
             for (Creature* c : adds)
                 if (c && c->GetEntry() != NPC_CYANIGOSA && VhForcePull(bot, c))
                     ++pulled;

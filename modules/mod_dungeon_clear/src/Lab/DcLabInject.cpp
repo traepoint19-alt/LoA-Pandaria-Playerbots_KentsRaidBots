@@ -306,7 +306,7 @@ void DcLabInjector::Fire(std::size_t idx)
             {
                 std::vector<Unit*> const victims = Resolve(_job, a["aggro"].AsString());
                 if (!victims.empty())
-                    c->EngageWithTarget(victims.front());
+                    dc_compat::EngageWithTarget(c, victims.front());
             }
         }
     }
@@ -317,7 +317,7 @@ void DcLabInjector::Fire(std::size_t idx)
             for (Unit* u : Resolve(_job, a["aggro"].AsString()))
                 if (Creature* c = u->ToCreature())
                 {
-                    c->EngageWithTarget(victims.front());
+                    dc_compat::EngageWithTarget(c, victims.front());
                     first = first ? first : c->GetGUID().GetRawValue();
                 }
     }
@@ -394,7 +394,7 @@ void DcLabInjector::Fire(std::size_t idx)
         {
             u->CombatStop(true);
             if (Creature* c = u->ToCreature())
-                c->GetThreatMgr().ClearAllThreat();
+                c->GetThreatManager().ClearAllThreat();
             first = first ? first : u->GetGUID().GetRawValue();
         }
     }

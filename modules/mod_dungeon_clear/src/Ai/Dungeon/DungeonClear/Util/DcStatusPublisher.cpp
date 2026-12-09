@@ -198,7 +198,7 @@ void DcStatusPublisher::SendAddonMessage(PlayerbotAI* botAI, std::string const& 
                                  bot->GetName());
 
     for (Player* receiver : botAI->GetRealPlayersInGroup())
-        ServerFacade::instance().SendPacket(receiver, &data);
+        ServerFacade::instance()->SendPacket(receiver, &data);
 }
 std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
 {

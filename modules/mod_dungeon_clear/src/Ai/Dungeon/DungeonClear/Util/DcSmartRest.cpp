@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "DcSmartRest.h"
 
 #include "DcSmartRestDecision.h"
@@ -42,11 +43,11 @@ namespace
             // Solo tank: a one-member party still smart-rests on itself.
             Member m;
             m.hpPct = leader->GetHealthPct();
-            m.isManaUser = leader->getPowerType() == POWER_MANA &&
+            m.isManaUser = leader->GetPowerType() == POWER_MANA &&
                            leader->GetMaxPower(POWER_MANA) > 0;
             if (m.isManaUser)
                 m.manaPct = leader->GetPowerPct(POWER_MANA);
-            m.isHealer = PlayerbotAI::IsHeal(leader);
+            m.isHealer = PlayerBotSpec::IsHeal(leader);
             out.push_back(m);
             if (players)
                 players->push_back(leader);
@@ -66,11 +67,11 @@ namespace
 
             Member m;
             m.hpPct = member->GetHealthPct();
-            m.isManaUser = member->getPowerType() == POWER_MANA &&
+            m.isManaUser = member->GetPowerType() == POWER_MANA &&
                            member->GetMaxPower(POWER_MANA) > 0;
             if (m.isManaUser)
                 m.manaPct = member->GetPowerPct(POWER_MANA);
-            m.isHealer = PlayerbotAI::IsHeal(member);
+            m.isHealer = PlayerBotSpec::IsHeal(member);
             out.push_back(m);
             if (players)
                 players->push_back(member);

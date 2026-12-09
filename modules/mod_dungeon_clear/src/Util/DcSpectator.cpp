@@ -23,6 +23,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "Util/DcSpectator.h"
 
 #include <algorithm>
@@ -260,7 +261,7 @@ namespace DcSpectator
             if (DcLeaderSignal::IsDungeonClearLeader(candidate))
                 return candidate;
 
-            if (!fallback && PlayerbotAI::IsTank(candidate))
+            if (!fallback && PlayerBotSpec::IsTank(candidate))
                 fallback = candidate;
         }
 
@@ -436,7 +437,7 @@ namespace DcSpectator
             out += bot->GetName();
             if (DcLeaderSignal::IsDungeonClearLeader(bot))
                 out += " (leader tank)";
-            else if (PlayerbotAI::IsTank(bot))
+            else if (PlayerBotSpec::IsTank(bot))
                 out += " (tank)";
             out += Acore::StringFormat(" — lvl {}, {}% hp", bot->GetLevel(),
                                        bot->GetMaxHealth()

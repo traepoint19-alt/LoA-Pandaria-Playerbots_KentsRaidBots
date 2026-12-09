@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "DcFollowerLifecycle.h"
 
 #include "DungeonClearUtil.h"   // DC_PULL_* log macros
@@ -213,7 +214,7 @@ void DcFollowerLifecycle::ReapOrphanedFollows()
 }
 void DcFollowerLifecycle::EnsureTankBearForm(Player* bot)
 {
-    if (!bot || bot->getClass() != CLASS_DRUID)
+    if (!bot || bot->GetClass() != CLASS_DRUID)
         return;
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
     if (!botAI)
@@ -265,7 +266,7 @@ void DcFollowerLifecycle::ApplyFollowerPassive(Player* follower)
     // ReapStrandedPassives releases the healer (clearing the stay pin) on the SAME
     // schedule as the held DPS — it only advances once they do. Any aggro a heal
     // still pulls is the tank's to taunt off; the pet stays defensive (untouched).
-    if (PlayerbotAI::IsHeal(follower))
+    if (PlayerBotSpec::IsHeal(follower))
     {
         uint8 added = 0;
         // Record per state whether our `+stay` is about to evict a present

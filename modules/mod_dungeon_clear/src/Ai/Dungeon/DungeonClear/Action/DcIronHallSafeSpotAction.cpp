@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "Log.h"
 
 #include <cstdint>
@@ -149,8 +150,8 @@ namespace
             in.hasTarget = true;
             in.targetX = victim->GetPositionX();
             in.targetY = victim->GetPositionY();
-            in.reach = PlayerbotAI::IsRanged(bot)
-                           ? sPlayerbotAIConfig.SpellDistance - 2.0f
+            in.reach = PlayerBotSpec::IsRanged(bot)
+                           ? sPlayerbotAIConfig->SpellDistance - 2.0f
                            : bot->GetMeleeRange(victim) - 0.5f;
         }
         in.slotSeed = static_cast<uint32>(bot->GetGUID().GetCounter());

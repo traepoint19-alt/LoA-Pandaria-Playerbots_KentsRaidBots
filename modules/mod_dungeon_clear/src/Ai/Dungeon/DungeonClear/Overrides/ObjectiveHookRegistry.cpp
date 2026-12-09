@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
 #include "ObjectiveHookRegistry.h"
 
 #include <atomic>
@@ -81,6 +82,9 @@ namespace
         // range-checks and runs the at_ring_of_law script.
         WorldPacket p(CMSG_AREATRIGGER);
         p << uint32(BRD_RING_OF_LAW_TRIGGER);
+        p.WriteBit(true);  // Pandaria 5.4.8: fromClient, entered bits
+        p.WriteBit(true);
+        p.FlushBits();
         p.rpos(0);
         bot->GetSession()->HandleAreaTriggerOpcode(p);
 
@@ -135,7 +139,7 @@ namespace
                 return ObjectiveArriveResult::Done;
 
         // The 2s gunpowder "Opening" cast is already running — let it complete.
-        if (bot->IsNonMeleeSpellCast(false))
+        if (bot->IsNonMeleeSpellCasted(false))
             return ObjectiveArriveResult::Running;
 
         GameObject* cannon = bot->FindNearestGameObject(DM_GO_CANNON, 40.0f);
@@ -322,7 +326,7 @@ namespace
         if (!bot->isMoving() &&
             bot->GetExactDist(ARC_ARENA_X, ARC_ARENA_Y, ARC_ARENA_Z) > ARC_ARENA_LEASH)
         {
-            bot->GetMotionMaster()->MovePoint(0, ARC_ARENA_X, ARC_ARENA_Y, ARC_ARENA_Z,
+            dc_compat::MovePoint(bot->GetMotionMaster(), 0, ARC_ARENA_X, ARC_ARENA_Y, ARC_ARENA_Z,
                                               FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                               /*generatePath*/ true, false);
         }
@@ -629,7 +633,7 @@ namespace
         // Drop any escort glide first: a coast-past from the advance ladder is
         // aimed somewhere else entirely and would ride out over this point move.
         DcMovement::ResolveEscortConflict(bot);
-        bot->GetMotionMaster()->MovePoint(0, DcDrakTharonKeep::CAMP_X,
+        dc_compat::MovePoint(bot->GetMotionMaster(), 0, DcDrakTharonKeep::CAMP_X,
                                           DcDrakTharonKeep::CAMP_Y, DcDrakTharonKeep::CAMP_Z,
                                           FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                           /*generatePath*/ true, false);
@@ -768,7 +772,7 @@ namespace
 
         // The 2s key "Opening" cast is already running — let it complete rather
         // than re-issue and interrupt ourselves every tick.
-        if (bot->IsNonMeleeSpellCast(false))
+        if (bot->IsNonMeleeSpellCasted(false))
             return ObjectiveArriveResult::Running;
 
         // Grant the key (bots never combined the crystals).

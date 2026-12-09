@@ -296,7 +296,7 @@ void DcLabRecorder::AddMember(Player* p, std::string const& role, bool human, bo
     m.human = human;
     m.leader = leader;
     m.react = react;
-    switch (p->getClass())
+    switch (p->GetClass())
     {
         case CLASS_WARRIOR: m.cls = "warrior"; break;
         case CLASS_PALADIN: m.cls = "paladin"; break;
@@ -525,7 +525,7 @@ void DcLabRecorder::SampleFrame()
             b.hpPct = HpPct(p);
             b.inCombat = p->IsInCombat();
             b.victim = p->GetVictim() ? p->GetVictim()->GetGUID().GetRawValue() : 0;
-            b.casting = p->IsNonMeleeSpellCast(false);
+            b.casting = p->IsNonMeleeSpellCasted(false);
             if (PlayerbotAI* ai = GET_PLAYERBOT_AI(p))
             {
                 b.engine = static_cast<std::uint8_t>(ai->GetState());
@@ -578,7 +578,7 @@ void DcLabRecorder::SampleFrame()
             s.moving = c->isMoving();
             s.motion = static_cast<std::uint8_t>(c->GetMotionMaster()->GetCurrentMovementGeneratorType());
             s.victim = c->GetVictim() ? Attribute(c->GetVictim()) : 0;
-            if (Unit* top = c->GetThreatMgr().GetLastVictim())
+            if (Unit* top = c->GetThreatManager().GetLastVictim())
                 s.threat = Attribute(top);
             f.units.push_back(s);
         }

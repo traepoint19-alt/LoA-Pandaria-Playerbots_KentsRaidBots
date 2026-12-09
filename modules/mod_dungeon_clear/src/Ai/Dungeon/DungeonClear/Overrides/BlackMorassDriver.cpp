@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
+#include "PlayerbotSpec.h"
 #include "ObjectiveHookRegistry.h"
 
 #include <cmath>
@@ -377,7 +379,7 @@ namespace
             // below remains the backstop once mobs are actually next to us.
         }
 
-        bot->GetMotionMaster()->MovePoint(0, x, y, z,
+        dc_compat::MovePoint(bot->GetMotionMaster(), 0, x, y, z,
                                           FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                           /*generatePath*/ true, false);
     }
@@ -399,7 +401,7 @@ namespace
     //  2. We do not reliably pull IT. EngageDirect ends with bot->Attack(), whose
     //     own comment concedes it "doesn't reciprocate combat until a swing lands
     //     — which stock combat targeting can drop the target before". It HAS a
-    //     deterministic force-pull for exactly this, creature->EngageWithTarget(),
+    //     deterministic force-pull for exactly this, dc_compat::EngageWithTarget(creature, ),
     //     but that call is gated `if (!bot->IsHostileTo(creature))` on the
     //     reasoning that a red-name hostile aggros on its own. These are red-name
     //     hostiles that do NOT aggro on their own — the one case that misses.
@@ -444,10 +446,10 @@ namespace
         {
             bot->SetSelection(target->GetGUID());
             if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, target))
-                ServerFacade::instance().SetFacingTo(bot, target);
+                ServerFacade::instance()->SetFacingTo(bot, target);
             if (context)
                 context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(target);
-            bot->Attack(target, botAI->IsMelee(bot));
+            bot->Attack(target, PlayerBotSpec::IsMelee(bot));
         }
 
         // FLIP THE BOT ONTO THE COMBAT ENGINE. This is not a detail — without it
@@ -491,7 +493,7 @@ namespace
         // the AI does not immediately settle back into it.
         if (c->IsInEvadeMode())
             c->ClearUnitState(UNIT_STATE_EVADE);
-        c->EngageWithTarget(bot);
+        dc_compat::EngageWithTarget(c, bot);
         if (c->AI())
             c->AI()->AttackStart(bot);
         return true;
@@ -504,7 +506,7 @@ namespace
         if (!medivh)
             return 0;
         std::list<Creature*> found;
-        medivh->GetCreatureListWithEntryInGrid(found, BlackMorassDrainEntries(),
+        dc_compat::CreatureListInGrid(medivh, found, BlackMorassDrainEntries(),
                                                BM_MEDIVH_RING);
         uint32 alive = 0;
         for (Creature* c : found)
@@ -562,7 +564,7 @@ namespace
             }
 
             std::list<Creature*> keepers;
-            rift->GetCreatureListWithEntryInGrid(keepers, BlackMorassKeeperEntries(),
+            dc_compat::CreatureListInGrid(rift, keepers, BlackMorassKeeperEntries(),
                                                  BM_KEEPER_BAND);
             bool hasKeeper = false;
             for (Creature* k : keepers)
@@ -591,7 +593,7 @@ namespace
         if (!rift)
             return nullptr;
         std::list<Creature*> keepers;
-        rift->GetCreatureListWithEntryInGrid(keepers, BlackMorassKeeperEntries(),
+        dc_compat::CreatureListInGrid(rift, keepers, BlackMorassKeeperEntries(),
                                              BM_KEEPER_BAND);
         Creature* best = nullptr;
         float bestDist = 0.0f;
@@ -850,7 +852,7 @@ namespace
         uint32 pulled = 0;
         {
             std::list<Creature*> adds;
-            bot->GetCreatureListWithEntryInGrid(adds, BlackMorassDrainEntries(),
+            dc_compat::CreatureListInGrid(bot, adds, BlackMorassDrainEntries(),
                                                 BM_PULL_RADIUS);
             for (Creature* c : adds)
                 if (BmForcePull(bot, c))

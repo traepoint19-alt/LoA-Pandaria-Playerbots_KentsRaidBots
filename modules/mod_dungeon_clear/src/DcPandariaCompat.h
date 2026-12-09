@@ -10,6 +10,9 @@
 
 #include "Define.h"
 #include "Log.h"
+#include "Config.h"
+#include "MovementDefines.h"
+#include <type_traits>
 #include "fmt/format.h"
 #include "fmt/printf.h"
 #include <string>
@@ -47,6 +50,79 @@ namespace dc_compat
 #define LOG_ERROR(filter, ...) DC_LOG_IMPL(LOG_LEVEL_ERROR, filter, __VA_ARGS__)
 #define LOG_FATAL(filter, ...) DC_LOG_IMPL(LOG_LEVEL_FATAL, filter, __VA_ARGS__)
 #endif
+
+// ---- motion types ----------------------------------------------------------
+// AzerothCore's escort generator; Trinity escorts run on waypoint movement.
+static constexpr MovementGeneratorType ESCORT_MOTION_TYPE = WAYPOINT_MOTION_TYPE;
+
+// ---- ConfigMgr::GetOption<T> ----------------------------------------------
+namespace dc_compat
+{
+    template <typename T>
+    inline T GetOption(std::string const& name, T const& def, bool showLogs = true)
+    {
+        bool const quiet = !showLogs;  // AzerothCore passes showLogs; TrinityCore takes quiet
+        if constexpr (std::is_same_v<T, bool>)
+            return sConfigMgr->GetBoolDefault(name, def, quiet);
+        else if constexpr (std::is_same_v<T, std::string>)
+            return sConfigMgr->GetStringDefault(name, def, quiet);
+        else if constexpr (std::is_floating_point_v<T>)
+            return static_cast<T>(sConfigMgr->GetFloatDefault(name, static_cast<float>(def), quiet));
+        else
+            return static_cast<T>(sConfigMgr->GetIntDefault(name, static_cast<int>(def), quiet));
+    }
+}
+
+// ---- WorldObject::GetCreatureListWithEntryInGrid(list, vector<entry>, r) -----
+// AzerothCore has an overload taking several entries; Trinity takes one.
+namespace dc_compat
+{
+    template <class Obj, class List>
+    inline void CreatureListInGrid(Obj const* obj, List& out, uint32 entry, float range)
+    {
+        obj->GetCreatureListWithEntryInGrid(out, entry, range);
+    }
+
+    template <class Obj, class List, class Entries>
+    inline void CreatureListInGrid(Obj const* obj, List& out, Entries const& entries, float range)
+    {
+        for (uint32 entry : entries)
+        {
+            List part;
+            obj->GetCreatureListWithEntryInGrid(part, entry, range);
+            out.splice(out.end(), part);
+        }
+    }
+}
+
+namespace dc_compat
+{
+    template <class Obj, class List, class Entries>
+    inline void GameObjectListInGrid(Obj const* obj, List& out, Entries const& entries, float range)
+    {
+        for (uint32 entry : entries)
+        {
+            List part;
+            obj->GetGameObjectListWithEntryInGrid(part, entry, range);
+            out.splice(out.end(), part);
+        }
+    }
+}
+
+// ---- Unit::EngageWithTarget (TrinityCore master / AzerothCore) -------------
+namespace dc_compat
+{
+    template <class U, class T>
+    inline void EngageWithTarget(U* self, T* enemy)
+    {
+        if (!self || !enemy)
+            return;
+        if (self->GetThreatManager().CanHaveThreatList())
+            self->GetThreatManager().AddThreat(enemy, 0.0f, nullptr, true, true);
+        else
+            self->SetInCombatWith(enemy);
+    }
+}
 
 // ---- Acore:: namespace -----------------------------------------------------
 namespace Trinity {}

@@ -79,7 +79,7 @@ namespace
         GameObject* lever = bot->FindNearestGameObject(BF_LEVER, 200.0f);
         if (!lever)
             return false;
-        if (lever->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE) ||
+        if (lever->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE) ||
             lever->GetGoState() != GO_STATE_READY)
             return false;
 

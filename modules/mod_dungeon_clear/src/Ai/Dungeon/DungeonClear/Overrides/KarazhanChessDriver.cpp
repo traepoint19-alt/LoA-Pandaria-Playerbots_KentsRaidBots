@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -156,7 +157,7 @@ namespace
                      "DC_CHESS {} walk not on the mesh: type=0x{:X} pts={} from ({:.1f},{:.1f},{:.1f}) to ({:.1f},{:.1f},{:.1f})",
                      bot->GetName(), uint32(type), path.GetPath().size(), bot->GetPositionX(), bot->GetPositionY(),
                      bot->GetPositionZ(), x, y, z);
-        bot->GetMotionMaster()->MovePoint(0, x, y, z, FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
+        dc_compat::MovePoint(bot->GetMotionMaster(), 0, x, y, z, FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                           /*generatePath*/ true, /*forceDestination*/ false);
     }
 
@@ -709,7 +710,7 @@ namespace
                 ch.chestOpened = true;
                 return false;
             }
-            if (leader->IsNonMeleeSpellCast(false))
+            if (leader->IsNonMeleeSpellCasted(false))
                 return true;
             if (ch.lastGossipMs && now - ch.lastGossipMs < OPEN_FLOOR_MS)
                 return true;
@@ -912,7 +913,7 @@ namespace
 
         // Anything in the bot's hands would eat the Control Piece cast (a cast in
         // progress refuses a non-triggered one).
-        if (bot->IsNonMeleeSpellCast(false))
+        if (bot->IsNonMeleeSpellCasted(false))
             bot->InterruptNonMeleeSpells(false);
         bool const sent = DungeonEventExecutor::SelectGossip(bot, piece, 0);
         ++me.gossipTries;
@@ -934,7 +935,7 @@ namespace
             bot->AttackStop();
         if (botAI->GetAiObjectContext()->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Get())
             botAI->GetAiObjectContext()->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(nullptr);
-        if (!keepCast && bot->IsNonMeleeSpellCast(false))
+        if (!keepCast && bot->IsNonMeleeSpellCasted(false))
             bot->InterruptNonMeleeSpells(false);
         // H6: a pet must not fight the pieces either. Control Piece dismisses it
         // (SPELL_ATTR1_DISMISS_PET_FIRST), but until then it stays put and passive.

@@ -50,7 +50,7 @@ namespace DcTestDriver
             // showLogs=false: a missing conf line is normal (the default below is
             // authoritative), and this is re-read on every driver resolve — see
             // DcSettings.h. String-valued, so the numeric registry can't hold it.
-            return sConfigMgr->GetOption<std::string>("DungeonClear.TestRun.DriverCharacter",
+            return dc_compat::GetOption<std::string>("DungeonClear.TestRun.DriverCharacter",
                                                       "Dcdriver", false);
         }
 
@@ -58,7 +58,7 @@ namespace DcTestDriver
         // off entirely, for operators who would rather create it by hand.
         std::string ConfAccount()
         {
-            return sConfigMgr->GetOption<std::string>("DungeonClear.TestRun.DriverAccount",
+            return dc_compat::GetOption<std::string>("DungeonClear.TestRun.DriverAccount",
                                                       "dcdriver", false);
         }
 
@@ -218,7 +218,7 @@ namespace DcTestDriver
             player->SaveToDB(true, false);
             sCharacterCache->AddCharacterCacheEntry(
                 player->GetGUID(), accountId, player->GetName(), player->getGender(),
-                player->getRace(), player->getClass(), player->GetLevel());
+                player->getRace(), player->GetClass(), player->GetLevel());
 
             ObjectGuid const guid = player->GetGUID();
             player->CleanupsBeforeDelete();

@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLosCompat.h"
 #include "DungeonClearActions.h"
 #include "Ai/Dungeon/DungeonClear/Data/HealLeashRegistry.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcHazard.h"
@@ -98,7 +99,7 @@ namespace DcActionShared
     {
         if (!bot)
             return std::nullopt;
-        switch (bot->getClass())
+        switch (bot->GetClass())
         {
             case CLASS_WARRIOR:      return PullSpellPick{"heroic throw",       8.0f, 30.0f};
             case CLASS_PALADIN:      return PullSpellPick{"avenger's shield",   8.0f, 30.0f};
@@ -694,7 +695,7 @@ namespace DcActionShared
     {
         if (!bot || !unit || unit == bot || bot->HasInArc(CAST_ANGLE_IN_FRONT, unit))
             return;
-        ServerFacade::instance().SetFacingTo(bot, unit);
+        ServerFacade::instance()->SetFacingTo(bot, unit);
     }
 
     // See the header for why a recall has to ask this before it hauls anyone home.
@@ -894,7 +895,7 @@ bool DcMovementAction::FindStandoffPoint(Map* map, Position const& center, float
                                             snap.x, snap.y))
             continue;
 
-        if (!map->isInLineOfSight(snap.x, snap.y, snap.z + kEyeBump, cx, cy,
+        if (!dc_compat::LineOfSight(map, snap.x, snap.y, snap.z + kEyeBump, cx, cy,
                                   cz + kEyeBump, bot->GetPhaseMask(),
                                   LINEOFSIGHT_CHECK_VMAP,
                                   VMAP::ModelIgnoreFlags::Nothing))

@@ -346,7 +346,7 @@ void DcLabPuppet::TickAttack(uint32 diff)
     if (human->GetVictim() != target)
         human->Attack(target, _attackRange <= 0.0f);
     _attackAccum += diff;
-    if (_attackSpell && _attackAccum >= _attackEveryMs && !human->IsNonMeleeSpellCast(false))
+    if (_attackSpell && _attackAccum >= _attackEveryMs && !human->IsNonMeleeSpellCasted(false))
     {
         _attackAccum = 0;
         human->CastSpell(target, _attackSpell, false);

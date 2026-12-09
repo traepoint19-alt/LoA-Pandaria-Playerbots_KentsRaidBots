@@ -230,8 +230,8 @@ RollVote DungeonClearBetterLootRollAction::CalculateFutureVote(ItemTemplate cons
     // Proficiency judged at the item's required level, not the bot's current
     // one — a 35 warrior WILL wear level-42 plate (plate unlocks at 40).
     bool proficient = proto->Class == ITEM_CLASS_WEAPON
-        ? DcCanEquipWeapon(sRandomItemMgr, bot->getClass(), proto, 0)
-        : DcCanEquipArmor(sRandomItemMgr, bot->getClass(), proto->RequiredLevel, proto, 0);
+        ? DcCanEquipWeapon(sRandomItemMgr, bot->GetClass(), proto, 0)
+        : DcCanEquipArmor(sRandomItemMgr, bot->GetClass(), proto->RequiredLevel, proto, 0);
 
     if (!proficient)
         return GREED;  // never their gear, but still vendor/AH value
@@ -240,7 +240,7 @@ RollVote DungeonClearBetterLootRollAction::CalculateFutureVote(ItemTemplate cons
     calculator.SetItemSetBonus(false);
     calculator.SetOverflowPenalty(false);
 
-    if (sRandomPlayerbotMgr.IsSpecPvp(bot->GetGUID().GetCounter(), bot->getClass()))
+    if (sRandomPlayerbotMgr.IsSpecPvp(bot->GetGUID().GetCounter(), bot->GetClass()))
         calculator.SetPvpSpec(true);
 
     return calculator.CalculateItem(proto->ItemId, randomProperty) > 0 ? NEED : GREED;

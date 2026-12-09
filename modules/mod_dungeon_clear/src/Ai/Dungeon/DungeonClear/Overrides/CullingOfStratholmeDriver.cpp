@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "ObjectiveHookRegistry.h"
 
 #include <cstdint>
@@ -101,7 +102,7 @@ namespace
             return c;
 
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, CosWaveEntries(), WAVE_SCAN);
+        dc_compat::CreatureListInGrid(bot, found, CosWaveEntries(), WAVE_SCAN);
 
         for (Creature* cr : found)
         {
@@ -181,7 +182,7 @@ namespace
         if (c->IsInEvadeMode())
             c->ClearUnitState(UNIT_STATE_EVADE);
 
-        c->EngageWithTarget(bot);
+        dc_compat::EngageWithTarget(c, bot);
         if (c->AI())
             c->AI()->AttackStart(bot);
         return true;
@@ -204,10 +205,10 @@ namespace
         {
             bot->SetSelection(target->GetGUID());
             if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, target))
-                ServerFacade::instance().SetFacingTo(bot, target);
+                ServerFacade::instance()->SetFacingTo(bot, target);
             if (context)
                 context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(target);
-            bot->Attack(target, botAI->IsMelee(bot));
+            bot->Attack(target, PlayerBotSpec::IsMelee(bot));
         }
 
         // FLIP THE BOT ONTO THE COMBAT ENGINE. Engine transitions are

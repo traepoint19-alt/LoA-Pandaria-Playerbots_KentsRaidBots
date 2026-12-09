@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLosCompat.h"
+#include "Util/DcMotionCompat.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcFlightLeg.h"
 
 #include "Log.h"
@@ -118,7 +120,7 @@ namespace DcFlightLeg
         // SetCanFly on a client-controlled unit waits for an ack no bot sends, so the
         // flags are written directly.
         base->AddUnitMovementFlag(FLIGHT_FLAGS);
-        mm->MovePoint(/*id*/ 0, x, y, z, FORCED_MOVEMENT_NONE, /*speed*/ 0.0f, /*orientation*/ 0.0f,
+        dc_compat::MovePoint(mm, /*id*/ 0, x, y, z, FORCED_MOVEMENT_NONE, /*speed*/ 0.0f, /*orientation*/ 0.0f,
                       /*generatePath*/ false, /*forceDestination*/ true);
         return Move::Issued;
     }
@@ -148,7 +150,7 @@ namespace DcFlightLeg
     {
         if (!map)
             return true;
-        return map->isInLineOfSight(a.x, a.y, a.z, b.x, b.y, b.z, PHASEMASK_NORMAL, LINEOFSIGHT_CHECK_VMAP,
+        return dc_compat::LineOfSight(map, a.x, a.y, a.z, b.x, b.y, b.z, PHASEMASK_NORMAL, LINEOFSIGHT_CHECK_VMAP,
                                     VMAP::ModelIgnoreFlags::Nothing);
     }
 }

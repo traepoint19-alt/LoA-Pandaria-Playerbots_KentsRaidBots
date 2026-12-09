@@ -407,7 +407,7 @@ bool DcLabJob::ResetKept(Creature* c)
         c->GetExactDist(&c->GetHomePosition()) <= 1.0f)
         return false;
     c->CombatStop(true);
-    c->GetThreatMgr().ClearAllThreat();
+    c->GetThreatManager().ClearAllThreat();
     c->RemoveAllAuras();  // the last run's DoTs would keep it in combat
     c->SetFullHealth();
     Position const& home = c->GetHomePosition();
@@ -713,7 +713,7 @@ void DcLabJob::TickSettling()
         }
         for (std::size_t i = 0; i < _members.size(); ++i)
             if (Player* p = Member(i))
-                if ((p->getClass() == CLASS_HUNTER || p->getClass() == CLASS_WARLOCK) && GET_PLAYERBOT_AI(p) &&
+                if ((p->GetClass() == CLASS_HUNTER || p->GetClass() == CLASS_WARLOCK) && GET_PLAYERBOT_AI(p) &&
                     !p->GetPet())
                     settled = false;
     }

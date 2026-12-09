@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
+#include "PlayerbotSpec.h"
 #include <algorithm>
 #include <cmath>
 
@@ -172,7 +174,7 @@ namespace
                       bot->GetName(), tx, ty, dist, path.failureReason);
         }
 
-        bot->GetMotionMaster()->MovePoint(0, tx, ty, tz, FORCED_MOVEMENT_NONE,
+        dc_compat::MovePoint(bot->GetMotionMaster(), 0, tx, ty, tz, FORCED_MOVEMENT_NONE,
                                           /*speed*/ 0.0f, /*orientation*/ 0.0f,
                                           /*generatePath*/ true, /*forceDestination*/ false);
         return true;
@@ -306,7 +308,7 @@ bool DungeonClearRazorgoreOrbAction::Execute(Event /*event*/)
     // seconds later, and the rotation cycled fresh runners for the whole window.
     // (That is also why "is casting" is no longer one of the election's gates —
     // it was disqualifying almost every candidate almost every tick.)
-    if (bot->IsNonMeleeSpellCast(false))
+    if (bot->IsNonMeleeSpellCasted(false))
         bot->InterruptNonMeleeSpells(false);
 
     LOG_INFO("playerbots.dungeonclear",
@@ -410,7 +412,7 @@ namespace
     {
         return u && u->IsAlive() &&
                DcTargetExclusionRegistry::IsExcluded(bot, bot->GetMapId(), u->GetEntry(),
-                                                     /*forTank*/ PlayerbotAI::IsTank(bot));
+                                                     /*forTank*/ PlayerBotSpec::IsTank(bot));
     }
 }
 

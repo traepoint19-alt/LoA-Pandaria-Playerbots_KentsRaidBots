@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLosCompat.h"
 #include "DungeonPathFollower.h"
 
 #include <algorithm>
@@ -357,7 +358,7 @@ namespace
         Map const* map = bot->GetMap();
         if (!map)
             return true;  // no map data — don't block the resnap
-        return map->isInLineOfSight(bot->GetPositionX(), bot->GetPositionY(),
+        return dc_compat::LineOfSight(map, bot->GetPositionX(), bot->GetPositionY(),
                                     bot->GetPositionZ() + RESNAP_LOS_Z_BUMP,
                                     p.x, p.y, p.z + RESNAP_LOS_Z_BUMP,
                                     bot->GetPhaseMask(), LINEOFSIGHT_CHECK_VMAP,

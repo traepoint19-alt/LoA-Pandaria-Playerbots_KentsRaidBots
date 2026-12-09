@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "DungeonClearMultiplier.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
 
@@ -87,7 +88,7 @@ static bool PeelsAMobOffTheParty(Player* bot, PlayerbotAI* botAI, Action* action
         return false;
     Unit* victim = target->GetVictim();
     Player* p = victim ? victim->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
-    return p && p != bot && p->IsInSameRaidWith(bot) && !PlayerbotAI::IsTank(p);
+    return p && p != bot && p->IsInSameRaidWith(bot) && !PlayerBotSpec::IsTank(p);
 }
 
 static float RazorgorePossessionClamp(Player* bot, std::string const& name)
@@ -666,7 +667,7 @@ float DungeonClearCombatMultiplier::GetValue(Action* action)
     }
 
     if (!losBreakDrag &&
-        (PlayerbotAI::IsHeal(bot) || !DcLeaderSignal::IsLeaderFightAssistWanted(bot)))
+        (PlayerBotSpec::IsHeal(bot) || !DcLeaderSignal::IsLeaderFightAssistWanted(bot)))
         return 1.0f;
 
     Unit* tgt = AI_VALUE(Unit*, DcKey::Stock::CurrentTarget);

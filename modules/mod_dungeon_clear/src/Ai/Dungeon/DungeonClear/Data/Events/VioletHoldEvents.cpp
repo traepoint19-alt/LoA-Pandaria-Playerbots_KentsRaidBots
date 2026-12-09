@@ -420,7 +420,7 @@ namespace
         // (the instance clears NON_ATTACKABLE / IMMUNE_TO_PC in StartBossEncounter)
         // rather than for existence — see kVhPrisonerEntries.
         std::list<Creature*> prisoners;
-        bot->GetCreatureListWithEntryInGrid(prisoners, VioletHoldPrisonerEntries(), ARENA_SCAN);
+        dc_compat::CreatureListInGrid(bot, prisoners, VioletHoldPrisonerEntries(), ARENA_SCAN);
         for (Creature* c : prisoners)
             if (DcVioletHold::IsReleased(c))
                 return true;

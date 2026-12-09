@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
 #include "DcPartyWideChain.h"
 
 #include <cmath>
@@ -121,7 +122,7 @@ namespace
         if (!bot->isMoving())
         {
             DcMovement::ClearMovementWait(bot);
-            bot->GetMotionMaster()->MovePoint(0, step.x, step.y, step.z, FORCED_MOVEMENT_NONE,
+            dc_compat::MovePoint(bot->GetMotionMaster(), 0, step.x, step.y, step.z, FORCED_MOVEMENT_NONE,
                                               0.0f, 0.0f, /*generatePath*/ true, false);
         }
         return DcPartyWideChain::StepOutcome::Running;

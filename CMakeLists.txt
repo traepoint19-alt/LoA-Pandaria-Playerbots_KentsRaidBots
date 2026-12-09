@@ -36,6 +36,11 @@ endif()
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Lets code derive custom navmesh cost filters from dtQueryFilter (used by
+# modules/mod_dungeon_clear's route filter). Must be the same in every target
+# that includes Detour headers, so it is set project-wide.
+add_compile_definitions(DT_VIRTUAL_QUERYFILTER)
+
 # Set RPATH-handing (CMake parameters)
 set(CMAKE_SKIP_BUILD_RPATH 0)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH 0)

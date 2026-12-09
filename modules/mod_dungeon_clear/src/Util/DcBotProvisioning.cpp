@@ -103,7 +103,7 @@ namespace DcBotProvisioning
             if (bot->GetLevel() >= DC_PB_CONFIG(MinEnchantingBotLevel, minEnchantingBotLevel))
                 factory.ApplyEnchantAndGemsNew();
         }
-        if (bot->getClass() == CLASS_HUNTER)
+        if (bot->GetClass() == CLASS_HUNTER)
             factory.InitPet();
 
         // AMMO LAST, FOR EVERY CLASS — for the same reason the enchant pass above runs

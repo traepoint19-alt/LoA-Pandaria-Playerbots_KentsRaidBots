@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcAreaTriggerCompat.h"
 #include "TestRun/DcTestAreaTriggers.h"
 
 #include <string>
@@ -34,7 +35,7 @@ void DcTestAreaTriggers::Arm(uint32 mapId)
         if (!scriptId)
             continue;
 
-        AreaTrigger const* at = sObjectMgr->GetAreaTrigger(triggerId);
+        DcAreaTrigger const* at = dc_compat::GetAreaTrigger(triggerId);
         if (!at || at->map != mapId)
             continue;
 
@@ -43,7 +44,7 @@ void DcTestAreaTriggers::Arm(uint32 mapId)
         // exactly such a row — relaying it would teleport the party out of the
         // instance the first time the route brushed the entrance and end the
         // run as a false abort.
-        if (sObjectMgr->GetAreaTriggerTeleport(triggerId))
+        if (sObjectMgr->GetAreaTrigger(triggerId))
             continue;
 
         _volumes.push_back(Volume{triggerId, false});
@@ -90,7 +91,7 @@ void DcTestAreaTriggers::Tick(Player* leader)
 
     for (Volume& volume : _volumes)
     {
-        AreaTrigger const* at = sObjectMgr->GetAreaTrigger(volume.entry);
+        DcAreaTrigger const* at = dc_compat::GetAreaTrigger(volume.entry);
         if (!at)
             continue;
 
@@ -146,6 +147,9 @@ void DcTestAreaTriggers::Tick(Player* leader)
         // there is no second copy of that logic to drift.
         WorldPacket packet(CMSG_AREATRIGGER, 4);
         packet << uint32(volume.entry);
+        packet.WriteBit(true);  // Pandaria 5.4.8: fromClient, entered bits
+        packet.WriteBit(true);
+        packet.FlushBits();
         packet.rpos(0);
         inside->GetSession()->HandleAreaTriggerOpcode(packet);
 

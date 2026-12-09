@@ -16,10 +16,8 @@
 //
 // Once the core branch carries it, call GetSpellHistory() directly and delete
 // this header.
-#if __has_include("SpellHistory.h")
 #include "SpellHistory.h"
-#define DC_HAS_SPELL_HISTORY 1
-#endif
+#include "SpellMgr.h"
 
 namespace DcCooldown
 {
@@ -28,21 +26,16 @@ namespace DcCooldown
     // use must name its item to see a shared item-category block.
     inline bool Has(Player const* player, uint32 spellId, uint32 itemId = 0)
     {
-#ifdef DC_HAS_SPELL_HISTORY
-        return player->GetSpellHistory()->HasCooldown(spellId, itemId);
-#else
+        // Pandaria port: SpellHistory::HasCooldown takes the SpellInfo and has
+        // no per-item source split.
         (void)itemId;
-        return player->HasSpellCooldown(spellId);
-#endif
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+        return info && !player->GetSpellHistory()->IsReady(spellId);
     }
 
     inline void ResetAll(Player* player)
     {
-#ifdef DC_HAS_SPELL_HISTORY
-        player->GetSpellHistory()->ResetAllCooldowns();
-#else
-        player->RemoveAllSpellCooldown();
-#endif
+        player->GetSpellHistory()->RemoveAllCooldowns();
     }
 }
 

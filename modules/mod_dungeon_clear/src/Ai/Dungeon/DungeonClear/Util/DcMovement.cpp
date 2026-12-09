@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcMovement.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcPbCompat.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
@@ -195,14 +196,14 @@ namespace DcMovement
         // used to be called here too; it is a no-op after CastStop (every slot it
         // scans is already cleared) and its hand-rolled SMSG_SPELL_FAILURE /
         // SMSG_SPELL_FAILED_OTHER would only duplicate what cancel() already sent.
-        if (bot->IsNonMeleeSpellCast(true))
+        if (bot->IsNonMeleeSpellCasted(true))
             bot->CastStop();
 
         float windowLen = 0.0f;
         for (size_t i = 1; i < pts.size(); ++i)
             windowLen += (pts[i] - pts[i - 1]).magnitude();
 
-        mm->MoveSplinePath(&pts, FORCED_MOVEMENT_NONE);
+        dc_compat::MoveSplinePath(mm, &pts, FORCED_MOVEMENT_NONE);
 
         // DID IT ACTUALLY LAUNCH? MotionMaster::MoveSplinePath returns void and has
         // three silent no-ops: it early-returns on UNIT_FLAG_DISABLE_MOVE without

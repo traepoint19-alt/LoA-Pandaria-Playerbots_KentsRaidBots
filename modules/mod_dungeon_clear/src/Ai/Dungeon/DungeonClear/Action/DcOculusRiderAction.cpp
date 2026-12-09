@@ -73,7 +73,7 @@ namespace
 
     ColourRow const& MyColour(Player* bot)
     {
-        return RowFor(ColourForRole(PlayerbotAI::IsTank(bot), PlayerbotAI::IsHeal(bot)));
+        return RowFor(ColourForRole(PlayerBotSpec::IsTank(bot), PlayerBotSpec::IsHeal(bot)));
     }
 
     Creature* FindEregos(Player* bot)
@@ -137,7 +137,7 @@ namespace
         if (!mm)
             return false;
         mm->Clear();
-        mm->MovePoint(/*id*/ 0, x, y, z, FORCED_MOVEMENT_NONE, /*speed*/ 0.0f, /*orientation*/ 0.0f,
+        dc_compat::MovePoint(mm, /*id*/ 0, x, y, z, FORCED_MOVEMENT_NONE, /*speed*/ 0.0f, /*orientation*/ 0.0f,
                       /*generatePath*/ true, /*forceDestination*/ false);
         return true;
     }

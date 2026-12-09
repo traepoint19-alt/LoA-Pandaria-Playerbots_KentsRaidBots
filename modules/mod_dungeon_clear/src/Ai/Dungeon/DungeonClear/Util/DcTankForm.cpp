@@ -31,7 +31,7 @@ namespace DcTankForm
             return false;
 
         Player* bot = botAI->GetBot();
-        if (!bot || bot->getClass() != CLASS_DRUID)
+        if (!bot || bot->GetClass() != CLASS_DRUID)
             return false;
 
         // The "bear" combat strategy IS the definition of "fights as a bear" —

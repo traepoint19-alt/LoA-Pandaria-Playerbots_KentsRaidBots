@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLosCompat.h"
 #include "DcEngageGeometry.h"
 
 #include "DcDoorIndex.h"
@@ -1136,10 +1137,10 @@ bool DcEngageGeometry::IsRangedAttacker(Player* bot, Unit* u)
     if (ItemEntry const* ie = sItemStore.LookupEntry(rangedItemId))
     {
         if (ie->ClassID == ITEM_CLASS_WEAPON &&
-            (ie->SubclassID == ITEM_SUBCLASS_WEAPON_BOW ||
-             ie->SubclassID == ITEM_SUBCLASS_WEAPON_GUN ||
-             ie->SubclassID == ITEM_SUBCLASS_WEAPON_CROSSBOW ||
-             ie->SubclassID == ITEM_SUBCLASS_WEAPON_WAND))
+            (ie->SubClass == ITEM_SUBCLASS_WEAPON_BOW ||
+             ie->SubClass == ITEM_SUBCLASS_WEAPON_GUN ||
+             ie->SubClass == ITEM_SUBCLASS_WEAPON_CROSSBOW ||
+             ie->SubClass == ITEM_SUBCLASS_WEAPON_WAND))
             return true;
     }
 
@@ -1298,7 +1299,7 @@ bool DcEngageGeometry::ClosedDoorBetween(WorldObject* from, float tx, float ty,
     float const ax = from->GetPositionX();
     float const ay = from->GetPositionY();
     float const az = from->GetPositionZ();
-    if (map->isInLineOfSight(ax, ay, az + 2.0f, tx, ty, tz + 2.0f, from->GetPhaseMask(),
+    if (dc_compat::LineOfSight(map, ax, ay, az + 2.0f, tx, ty, tz + 2.0f, from->GetPhaseMask(),
                              LINEOFSIGHT_CHECK_GOBJECT_ALL, VMAP::ModelIgnoreFlags::Nothing))
         return false;
 

@@ -157,7 +157,7 @@ namespace
         static std::vector<uint32> const kElites = { NPC_UNBOUND_FIRESTORM,
                                                      NPC_BLISTERING_STEAMRAGER };
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, kElites, TRANSIT_SCAN);
+        dc_compat::CreatureListInGrid(bot, found, kElites, TRANSIT_SCAN);
 
         float best = -1.0f;
         for (Creature* c : found)

@@ -35,7 +35,7 @@ public:
     {
         if (!ai || state >= BOT_STATE_MAX)
             return nullptr;
-        return (ai->*(&DcEngineAccess::engines))[state];
+        return (ai->*(&DcEngineAccess::_engines))[state];
     }
 };
 

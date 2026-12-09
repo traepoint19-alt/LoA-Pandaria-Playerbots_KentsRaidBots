@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "DungeonClearActions.h"
 
 #include <algorithm>
@@ -251,7 +252,7 @@ namespace
                 boss->ClearUnitState(UNIT_STATE_EVADE);
             // Adds forced threat on the tank (or SetInCombatWith for a threat-less
             // unit) — this is the "get added to his aggro list" half.
-            boss->EngageWithTarget(bot);
+            dc_compat::EngageWithTarget(boss, bot);
             // ...and this makes his AI actually pick the tank up and come, rather
             // than merely holding threat while standing still.
             //
@@ -268,7 +269,7 @@ namespace
         // Face him so the tank looks like it pulled rather than spinning on the
         // spot, but deliberately NO SetSelection / Attack / engine flip: see above.
         if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, boss))
-            ServerFacade::instance().SetFacingTo(bot, boss);
+            ServerFacade::instance()->SetFacingTo(bot, boss);
 
         return boss->IsInCombat();
     }
@@ -1518,7 +1519,7 @@ bool DungeonClearPullAction::Execute(Event /*event*/)
                     {
                         bot->SetSelection(trash->GetGUID());
                         if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, trash))
-                            ServerFacade::instance().SetFacingTo(bot, trash);
+                            ServerFacade::instance()->SetFacingTo(bot, trash);
                         if (botAI->CastSpell(pick->spellId, trash))
                         {
                             pull.tagTarget = trash->GetGUID();
@@ -1669,7 +1670,7 @@ bool DungeonClearPullAction::Execute(Event /*event*/)
                     // !IsInCombat(), so it fires at most once per pull.
                     bot->SetSelection(trash->GetGUID());
                     if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, trash))
-                        ServerFacade::instance().SetFacingTo(bot, trash);
+                        ServerFacade::instance()->SetFacingTo(bot, trash);
                     context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(trash);
                     bot->Attack(trash, true);
                     botAI->ChangeEngine(BOT_STATE_COMBAT);
@@ -2739,9 +2740,9 @@ bool DungeonClearPullManeuverAction::Execute(Event /*event*/)
             {
                 bot->SetSelection(aggressor->GetGUID());
                 if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, aggressor))
-                    ServerFacade::instance().SetFacingTo(bot, aggressor);
+                    ServerFacade::instance()->SetFacingTo(bot, aggressor);
                 context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(aggressor);
-                bot->Attack(aggressor, botAI->IsMelee(bot));
+                bot->Attack(aggressor, PlayerBotSpec::IsMelee(bot));
             }
             botAI->ChangeEngine(BOT_STATE_COMBAT);
 
@@ -2949,9 +2950,9 @@ bool DungeonClearPullManeuverAction::Execute(Event /*event*/)
 
             bot->SetSelection(engageOn->GetGUID());
             if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, engageOn))
-                ServerFacade::instance().SetFacingTo(bot, engageOn);
+                ServerFacade::instance()->SetFacingTo(bot, engageOn);
             context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(engageOn);
-            bot->Attack(engageOn, botAI->IsMelee(bot));
+            bot->Attack(engageOn, PlayerBotSpec::IsMelee(bot));
             botAI->ChangeEngine(BOT_STATE_COMBAT);
 
             // Report the MEASURED hold, not the threshold — when this fires late
@@ -3058,9 +3059,9 @@ bool DungeonClearPullManeuverAction::Execute(Event /*event*/)
             {
                 bot->SetSelection(nearest->GetGUID());
                 if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, nearest))
-                    ServerFacade::instance().SetFacingTo(bot, nearest);
+                    ServerFacade::instance()->SetFacingTo(bot, nearest);
                 context->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(nearest);
-                bot->Attack(nearest, botAI->IsMelee(bot));
+                bot->Attack(nearest, PlayerBotSpec::IsMelee(bot));
             }
 
             DcSetPullPhase(context, DcPullPhase::Engage);

@@ -145,7 +145,7 @@ namespace
         GameObject* gong = bot->FindNearestGameObject(RFD_GONG, 200.0f);
         if (!gong)
             return false;
-        if (gong->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE) ||
+        if (gong->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE) ||
             gong->GetGoState() != GO_STATE_READY)
             return false;
 

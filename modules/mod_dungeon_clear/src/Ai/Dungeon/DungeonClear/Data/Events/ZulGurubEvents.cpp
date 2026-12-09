@@ -86,7 +86,7 @@ namespace
         if (inst && inst->GetBossState(kSlotArlokk) == DONE)
             return false;
         GameObject* gong = bot->FindNearestGameObject(kGongOfBethekk, 200.0f);
-        if (!gong || gong->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE))
+        if (!gong || gong->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE))
             return false;
         return bot->IsWithinDist(gong, kGongRingRange);
     }

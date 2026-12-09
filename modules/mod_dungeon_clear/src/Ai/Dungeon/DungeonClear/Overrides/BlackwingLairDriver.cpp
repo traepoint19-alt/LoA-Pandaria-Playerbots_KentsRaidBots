@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
+#include "PlayerbotSpec.h"
 #include "ObjectiveHookRegistry.h"
 
 #include <cstdint>
@@ -195,9 +197,9 @@ namespace
             c.alive     = p->IsAlive();
             c.isBot     = GET_PLAYERBOT_AI(p) != nullptr;
             c.isLeader  = (p == leader);
-            c.isTank    = PlayerbotAI::IsTank(p);
-            c.isHealer  = PlayerbotAI::IsHeal(p);
-            c.isRanged  = PlayerbotAI::IsRanged(p);
+            c.isTank    = PlayerBotSpec::IsTank(p);
+            c.isHealer  = PlayerBotSpec::IsHeal(p);
+            c.isRanged  = PlayerBotSpec::IsRanged(p);
             c.hasPet    = p->GetPet() != nullptr;
             c.exhausted = p->HasAura(SPELL_MIND_EXHAUSTION);
             // Straight-line to the orb, not a path length: the tie-break is
@@ -291,7 +293,7 @@ namespace
         // a ramp, so a straight-line override would happily slide the boss through
         // the wall of the ledge; a generated path that ends short is a stall we can
         // SEE (the no-progress clock below retires the egg) and a wall-clip is not.
-        razor->GetMotionMaster()->MovePoint(EGG_MOVE_POINT_ID, egg->GetPositionX(),
+        dc_compat::MovePoint(razor->GetMotionMaster(), EGG_MOVE_POINT_ID, egg->GetPositionX(),
                                             egg->GetPositionY(), egg->GetPositionZ(),
                                             FORCED_MOVEMENT_NONE, /*speed*/ 0.0f,
                                             /*orientation*/ 0.0f, /*generatePath*/ true,
@@ -794,7 +796,7 @@ namespace
         static std::vector<uint32> const kElites = { NPC_BLACKWING_TASKMASTER,
                                                      NPC_DEATH_TALON_HATCHER };
         std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, kElites, TRANSIT_SCAN);
+        dc_compat::CreatureListInGrid(bot, found, kElites, TRANSIT_SCAN);
 
         float best = -1.0f;
         for (Creature* c : found)

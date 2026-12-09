@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "DungeonClearActions.h"
 
 #include <algorithm>
@@ -829,7 +830,7 @@ bool DungeonClearCampHoldActionBase::Execute(Event /*event*/)
     // cast-heal action free. The position pin below still applies — we only stop
     // OWNING the tick once they're parked AND someone needs a heal, so the combat
     // engine can run the in-place heal cast.
-    bool const isHealer = PlayerbotAI::IsHeal(bot);
+    bool const isHealer = PlayerBotSpec::IsHeal(bot);
 
     // SCRIPTED PULL: nobody may be INSIDE THE ROOM, ever.
     //
@@ -1029,7 +1030,7 @@ bool DungeonClearCampHoldActionBase::Execute(Event /*event*/)
                 bot->IsValidAttackTarget(fightTarget))
             {
                 float const reach =
-                    botAI->IsMelee(bot)
+                    PlayerBotSpec::IsMelee(bot)
                         ? (bot->GetCombatReach() + fightTarget->GetCombatReach() + 1.0f)
                         : botAI->GetRange("spell");
                 followerLeash = ScriptedFollowerReachLeash(
@@ -1454,7 +1455,7 @@ bool DungeonClearAssistCampActionBase::Execute(Event /*event*/)
 
     // --- COMBAT engine ---------------------------------------------------------
     float const dist = bot->GetExactDist(target);
-    float const range = botAI->IsMelee(bot)
+    float const range = PlayerBotSpec::IsMelee(bot)
         ? (bot->GetCombatReach() + target->GetCombatReach() + 1.0f)
         : (botAI->GetRange("spell") - CONTACT_DISTANCE);
 
@@ -1487,7 +1488,7 @@ bool DungeonClearAssistCampActionBase::Execute(Event /*event*/)
     // WIDER than stock reach-melee's stop point (reachSum + MeleeDistance, 0.75), so
     // that side overlaps rather than gapping — which is why only ranged ever hung.
     bool const inAttackRange = DungeonClearMath::IsWithinAssistAttackRange(
-        botAI->IsMelee(bot), dist, /*meleeRange*/ range,
+        PlayerBotSpec::IsMelee(bot), dist, /*meleeRange*/ range,
         /*spellRange*/ botAI->GetRange("spell"),
         /*combatReachSum*/ bot->GetCombatReach() + target->GetCombatReach());
 
@@ -1497,8 +1498,8 @@ bool DungeonClearAssistCampActionBase::Execute(Event /*event*/)
         if (inAttackRange)
         {
             if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, target))
-                ServerFacade::instance().SetFacingTo(bot, target);
-            bot->Attack(target, botAI->IsMelee(bot));
+                ServerFacade::instance()->SetFacingTo(bot, target);
+            bot->Attack(target, PlayerBotSpec::IsMelee(bot));
             DC_PULL_TRACE("[DC:{}] assist camp: engaged {} in range+LOS ({:.1f}yd) -> yield",
                           bot->GetName(), target->GetGUID().ToString(), dist);
         }
@@ -1568,8 +1569,8 @@ bool DungeonClearRegroupCombatAction::Execute(Event /*event*/)
     if (!map)
         return false;
 
-    bool const isHealer = PlayerbotAI::IsHeal(bot);
-    bool const isMelee  = botAI->IsMelee(bot);
+    bool const isHealer = PlayerBotSpec::IsHeal(bot);
+    bool const isMelee  = PlayerBotSpec::IsMelee(bot);
 
     // Anchor the reconnect. A healer PRE-POSITIONS on the tank (the goal is "be able
     // to heal the tank the moment damage starts", so the tank IS the anchor); a DPS
@@ -2137,7 +2138,7 @@ bool DungeonClearLeaderAssistAction::Execute(Event /*event*/)
         // gundrak-ranged-standoff). The combat engine's rotation, taunt and
         // reach take it from here.
         botAI->ChangeEngine(BOT_STATE_COMBAT);
-        bot->Attack(target, botAI->IsMelee(bot));
+        bot->Attack(target, PlayerBotSpec::IsMelee(bot));
         DC_PULL_TRACE("[DC:{}] leader assist: in sight of party fight ({:.1f}yd) "
                       "-> attacking, combat engine takes over",
                       bot->GetName(), bot->GetExactDist(target));
@@ -2148,7 +2149,7 @@ bool DungeonClearLeaderAssistAction::Execute(Event /*event*/)
     // the final close leg, NORMAL beyond, so on a long run back the tank stops and
     // fights anything it pulls en route instead of plowing a mob train to the fight.
     float const distance = bot->GetExactDist(moveTo);
-    float const attackRange = botAI->IsMelee(bot)
+    float const attackRange = PlayerBotSpec::IsMelee(bot)
         ? (bot->GetCombatReach() + moveTo->GetCombatReach() + 1.0f)
         : (botAI->GetRange("spell") - CONTACT_DISTANCE);
     MovementPriority const prio =
@@ -2277,7 +2278,7 @@ bool DungeonClearRezPartyAction::Execute(Event /*event*/)
         targetGuid.IsEmpty())
         return false;
 
-    char const* rezAction = RezActionNameFor(bot->getClass());
+    char const* rezAction = RezActionNameFor(bot->GetClass());
     // Any other class was elected through the spell it knows (IsRezClass ->
     // KnownResurrectSpell); cast that one by name, the same lookup the four
     // stock names go through. Null while that spell is on cooldown, i.e. right

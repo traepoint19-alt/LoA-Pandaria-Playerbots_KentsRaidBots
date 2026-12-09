@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
 #include "DcRezRecovery.h"
 
 #include "Ai/Dungeon/DungeonClear/Data/DcNeverTargetRegistry.h"
@@ -71,7 +72,7 @@ namespace
 
     bool IsRezClass(Player const* p)
     {
-        switch (p->getClass())
+        switch (p->GetClass())
         {
             case CLASS_PRIEST:
             case CLASS_PALADIN:
@@ -160,8 +161,8 @@ namespace
             Member m;
             m.isDead = member->isDead();
             m.canRezClass = IsRezClass(member);
-            m.isHealerRole = PlayerbotAI::IsHeal(member);
-            m.isTankRole = PlayerbotAI::IsTank(member);
+            m.isHealerRole = PlayerBotSpec::IsHeal(member);
+            m.isTankRole = PlayerBotSpec::IsTank(member);
             m.isBot = GET_PLAYERBOT_AI(member) != nullptr;
             m.corpseUnsafe = m.isDead && CorpseAmongIdleHostiles(member);
             m.isLeader = owner && member == owner;
@@ -862,7 +863,7 @@ namespace DcRezRecovery
             // `current target` set, and a bot relocated with a stale target
             // walks the party straight back to the boss (the relocation-must-
             // drop-the-target lesson).
-            member->GetThreatMgr().ClearAllThreat();
+            member->GetThreatManager().ClearAllThreat();
             member->CombatStop(true);
             member->AttackStop();
             member->SetTarget();

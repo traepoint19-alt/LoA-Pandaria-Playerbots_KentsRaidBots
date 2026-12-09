@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcAreaTriggerCompat.h"
 #include "Ai/Dungeon/DungeonClear/Data/Events/DungeonEventTables.h"
 #include "Ai/Dungeon/DungeonClear/Data/Events/DungeonRosterBuilders.h"
 #include "Ai/Dungeon/DungeonClear/Data/DungeonClearRouteRegistry.h"
@@ -89,7 +90,7 @@ namespace
     // which only ever drops a mob that has left its rune — never harmful.
     bool FireAreaTriggerScript(Player* bot, uint32 triggerId)
     {
-        AreaTrigger const* at = sObjectMgr->GetAreaTrigger(triggerId);
+        DcAreaTrigger const* at = dc_compat::GetAreaTrigger(triggerId);
         if (!at)
         {
             LOG_ERROR("playerbots.dungeonclear",
@@ -97,7 +98,7 @@ namespace
                       "world DB; its encounter cannot be started", bot->GetName(), triggerId);
             return false;
         }
-        return sScriptMgr->OnAreaTrigger(bot, at);
+        return sScriptMgr->OnAreaTrigger(bot, at->dbc, true);
     }
 
     bool FireDragonspireHallTrigger(Player* bot)

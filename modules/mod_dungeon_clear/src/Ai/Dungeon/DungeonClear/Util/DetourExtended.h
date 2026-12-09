@@ -9,6 +9,8 @@
 
 #include "DetourNavMeshQuery.h"
 
-using dtQueryFilterExt = dtQueryFilter;
+class dtQueryFilterExt : public dtQueryFilter
+{
+};
 
 #endif

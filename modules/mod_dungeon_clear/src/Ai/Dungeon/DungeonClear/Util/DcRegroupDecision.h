@@ -35,8 +35,8 @@ namespace DcRegroupDecision
     // Everything the verdict needs, resolved from live game state by the trigger.
     struct RegroupInputs
     {
-        bool  isHealer = false;          // PlayerbotAI::IsHeal(bot)
-        bool  isMelee = false;           // PlayerbotAI::IsMelee(bot) — role split for the action's radius
+        bool  isHealer = false;          // PlayerBotSpec::IsHeal(bot)
+        bool  isMelee = false;           // PlayerBotSpec::IsMelee(bot) — role split for the action's radius
         bool  casting = false;           // a generic or channeled spell is in flight
         bool  ccd = false;               // stunned / fleeing / confused / rooted
         bool  hasVisibleAttacker = false;// stock LOS-filtered `attackers` value non-empty

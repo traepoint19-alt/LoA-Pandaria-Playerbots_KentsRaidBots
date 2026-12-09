@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcMotionCompat.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcSuppressionTransit.h"
 
 #include <algorithm>
@@ -127,7 +128,7 @@ bool DcTransit::TravelTo(Player* bot, PlayerbotAI* botAI, float x, float y, floa
         // either, but it is a better last word than standing still.
     }
 
-    bot->GetMotionMaster()->MovePoint(0, x, y, z, FORCED_MOVEMENT_NONE,
+    dc_compat::MovePoint(bot->GetMotionMaster(), 0, x, y, z, FORCED_MOVEMENT_NONE,
                                       /*speed*/ 0.0f, /*orientation*/ 0.0f,
                                       /*generatePath*/ true, /*forceDestination*/ false);
     return true;
