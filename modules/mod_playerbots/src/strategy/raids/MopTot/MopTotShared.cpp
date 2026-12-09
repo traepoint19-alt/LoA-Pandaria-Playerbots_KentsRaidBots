@@ -234,6 +234,57 @@ bool HorridonHazard(Player* bot, Creature* horridon, Hazard& out)
                         out));
 }
 
+constexpr uint32 COUNCILLORS[] = {TOT_NPC_KAZRAJIN, TOT_NPC_SUL, TOT_NPC_MALAKK, TOT_NPC_MARLI};
+
+bool CouncilEngaged(Player* bot)
+{
+    for (uint32 entry : COUNCILLORS)
+        if (Creature* c = bot->FindNearestCreature(entry, 150.0f))
+            if (c->IsAlive() && c->IsInCombat())
+                return true;
+
+    return false;
+}
+
+bool CouncilHazard(Player* bot, Hazard& out)
+{
+    std::list<Creature*> sands;
+    bot->GetCreatureListWithEntryInGrid(sands, TOT_NPC_LIVING_SAND, 40.0f);
+    for (Creature* sand : sands)
+        if (sand && sand->IsAlive() && sand->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE) &&
+            SetAway(bot, sand->GetPositionX(), sand->GetPositionY(), CE_QUICKSAND_RADIUS + 1.5f, out.x, out.y))
+        {
+            out.kind = HazardKind::CeQuicksand;
+            return true;
+        }
+
+    return false;
+}
+
+ObjectGuid CouncilFocus(Player* bot)
+{
+    for (uint32 entry : {TOT_NPC_BLESSED_LOA_SPIRIT, TOT_NPC_SHADOWED_LOA_SPIRIT})
+        if (Creature* spirit = bot->FindNearestCreature(entry, 80.0f))
+            if (bot->IsValidAttackTarget(spirit))
+                return spirit->GetGUID();
+
+    Creature* nearest = nullptr;
+    for (uint32 entry : COUNCILLORS)
+    {
+        Creature* c = bot->FindNearestCreature(entry, 150.0f);
+        if (!c || !c->IsAlive() || !bot->IsValidAttackTarget(c) || c->HasAura(TOT_SPELL_OVERLOAD))
+            continue;
+
+        if (c->HasAura(TOT_SPELL_POSSESSED))
+            return c->GetGUID();
+
+        if (!nearest || bot->GetExactDist2d(c) < bot->GetExactDist2d(nearest))
+            nearest = c;
+    }
+
+    return nearest ? nearest->GetGUID() : ObjectGuid::Empty;
+}
+
 uint8 StacksOf(Unit* unit, uint32 spellId)
 {
     Aura* aura = unit ? unit->GetAura(spellId) : nullptr;
@@ -306,6 +357,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (Creature* horridon = FindHorridon(bot))
         return HorridonHazard(bot, horridon, out);
 
+    if (CouncilEngaged(bot))
+        return CouncilHazard(bot, out);
+
     return false;
 }
 
@@ -328,6 +382,33 @@ bool HorridonShouldTaunt(Player* bot)
 bool HorridonBlockTaunt(Player* bot)
 {
     return OtherTankOn(bot, FindHorridon(bot)) && !HorridonShouldTaunt(bot);
+}
+
+Creature* FindMalakk(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* malakk = bot->FindNearestCreature(TOT_NPC_MALAKK, 150.0f);
+    return malakk && malakk->IsAlive() && malakk->IsInCombat() ? malakk : nullptr;
+}
+
+bool MalakkShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindMalakk(bot));
+    return holder && StacksOf(holder, TOT_SPELL_FRIGID_ASSAULT_STACK) >= CE_SWAP_STACKS &&
+           StacksOf(bot, TOT_SPELL_FRIGID_ASSAULT_STACK) == 0;
+}
+
+bool MalakkBlockTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindMalakk(bot));
+    if (!holder)
+        return false;
+
+    // only block taunts while this tank's current target is Malakk (it may taunt the other councillors)
+    Unit* target = bot->GetSelectedUnit();
+    return target && target->GetEntry() == TOT_NPC_MALAKK && !MalakkShouldTaunt(bot);
 }
 
 GameObject* HorridonOrbForBot(Player* bot)
@@ -366,7 +447,13 @@ GameObject* HorridonOrbForBot(Player* bot)
 
 ObjectGuid ComputeFocusTarget(Player* bot)
 {
-    if (!bot || !bot->IsAlive() || bot->GetMapId() != TOT_MAP_ID || !PlayerBotSpec::IsDps(bot) || !FindHorridon(bot))
+    if (!bot || !bot->IsAlive() || bot->GetMapId() != TOT_MAP_ID || !PlayerBotSpec::IsDps(bot))
+        return ObjectGuid::Empty;
+
+    if (CouncilEngaged(bot))
+        return CouncilFocus(bot);
+
+    if (!FindHorridon(bot))
         return ObjectGuid::Empty;
 
     // Horridon: the Dinomancer, then the dangerous adds, nearest first within each kind

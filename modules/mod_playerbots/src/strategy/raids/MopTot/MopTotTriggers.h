@@ -59,4 +59,12 @@ public:
     bool IsActive() override { return MopTot::HorridonOrbForBot(bot) != nullptr; }
 };
 
+// Council of Elders: a Malakk swap is due and this tank is not on him yet.
+class MopTotMalakkTankSwapTrigger : public Trigger
+{
+public:
+    MopTotMalakkTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot ce tank swap") {}
+    bool IsActive() override;
+};
+
 #endif

@@ -28,6 +28,15 @@
 //   - Orb of Control (go 218193 / 218374 / 218375 / 218376, dropped by the Dinomancer): the DPS bot closest to it
 //     walks over and uses it, which stuns Horridon at the door.
 //   Not covered: Charge (Horridon follows a random caster, nothing to dodge), heroic Direhorn Spirit.
+//
+// Council of Elders (Kazra'jin 69134, Sul 69078, Malakk 69131, Mar'li 69132), boss_council_of_elders.cpp:
+//   - DPS: a Blessed Loa Spirit (69480, heals a councillor) or Shadowed Loa Spirit (69548, kills its marked player)
+//     first; then the councillor Gara'jal possesses (aura 136442); else the nearest councillor. Nobody hits
+//     Kazra'jin while Overload (137149) reflects damage.
+//   - Keep out of Quicksand: an unselectable Living Sand (69153), radius 7.
+//   - Malakk's Frigid Assault (136903) stuns at 15 stacks: the other tank takes him at CE_SWAP_STACKS; tanks do not
+//     taunt Malakk otherwise.
+//   Not covered: Frostbite / Biting Cold positioning, Reckless Charge lines, heroic Twisted Fate.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -94,6 +103,22 @@ constexpr float HD_FROZEN_FALLBACK_RADIUS = 5.0f;
 constexpr float HD_NOVA_FALLBACK_RADIUS = 8.0f;
 constexpr float HD_ORB_USE_DIST = 4.0f;
 
+// --- Council of Elders ---
+constexpr uint32 TOT_NPC_KAZRAJIN = 69134;
+constexpr uint32 TOT_NPC_SUL = 69078;
+constexpr uint32 TOT_NPC_MALAKK = 69131;
+constexpr uint32 TOT_NPC_MARLI = 69132;
+constexpr uint32 TOT_NPC_LIVING_SAND = 69153;
+constexpr uint32 TOT_NPC_BLESSED_LOA_SPIRIT = 69480;
+constexpr uint32 TOT_NPC_SHADOWED_LOA_SPIRIT = 69548;
+
+constexpr uint32 TOT_SPELL_POSSESSED = 136442;
+constexpr uint32 TOT_SPELL_OVERLOAD = 137149;
+constexpr uint32 TOT_SPELL_FRIGID_ASSAULT_STACK = 136903;
+
+constexpr uint8 CE_SWAP_STACKS = 10;
+constexpr float CE_QUICKSAND_RADIUS = 7.0f;
+
 enum class HazardKind
 {
     None,
@@ -101,7 +126,8 @@ enum class HazardKind
     JrFissure,
     JrWater,
     HdSwipe,
-    HdGround
+    HdGround,
+    CeQuicksand
 };
 
 struct Hazard
@@ -129,6 +155,13 @@ Creature* FindJinrokh(Player* bot);
 // Horridon tank swap / taunt block, as for Jin'rokh.
 bool HorridonShouldTaunt(Player* bot);
 bool HorridonBlockTaunt(Player* bot);
+
+// Council of Elders: Malakk tank swap / taunt block, as for Jin'rokh.
+bool MalakkShouldTaunt(Player* bot);
+bool MalakkBlockTaunt(Player* bot);
+
+// Malakk while the council is engaged, else nullptr.
+Creature* FindMalakk(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);
