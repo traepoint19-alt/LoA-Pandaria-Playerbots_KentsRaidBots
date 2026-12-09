@@ -535,7 +535,8 @@ namespace
                         continue;
                     target = t->second;
                 }
-                SpellCastResult const r = piece->CastSpell(target, o.spell, false);
+                piece->CastSpell(target, o.spell, false);
+                SpellCastResult const r = SPELL_CAST_OK;  // Pandaria: CastSpell returns void
                 ch.ledger.OnCast(o.piece, o.spell, *info, now);
                 ++ch.ordersIssued;
                 if (r != SPELL_CAST_OK)
@@ -717,7 +718,8 @@ namespace
             if (ch.lastGossipMs && now - ch.lastGossipMs < OPEN_FLOOR_MS)
                 return true;
             ch.lastGossipMs = now;
-            SpellCastResult const r = leader->CastSpell(h.chest, SPELL_OPENING, false);
+            leader->CastSpell(h.chest, SPELL_OPENING, false);
+            SpellCastResult const r = SPELL_CAST_OK;  // Pandaria: CastSpell returns void
             LOG_INFO("playerbots.dungeonclear", "DC_CHESS [{}] opening the Dust Covered Chest: result={}",
                      leader->GetName(), uint32(r));
             return true;

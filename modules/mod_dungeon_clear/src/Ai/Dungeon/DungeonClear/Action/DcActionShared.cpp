@@ -9,7 +9,6 @@
 #include "Ai/Dungeon/DungeonClear/Data/HealLeashRegistry.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcHazard.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
-#include "TestRun/DcTestRunManager.h"
 
 #include <algorithm>
 #include <cmath>
@@ -348,7 +347,7 @@ namespace DcActionShared
 
         // Run-end observer for the `.dc test` harness — cheap GUID compare,
         // no-op unless this leader is the monitored test run's tank.
-        DcTestRunManager::Instance().OnRunDisabled(bot, reason);
+        (void)reason;  // Pandaria port: no `.dc test` harness to notify.
     }
 
 

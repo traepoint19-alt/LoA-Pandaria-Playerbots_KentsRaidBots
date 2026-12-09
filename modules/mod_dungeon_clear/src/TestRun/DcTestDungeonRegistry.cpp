@@ -357,7 +357,7 @@ namespace DcTestDungeonRegistry
 
     std::uint32_t MaxPlayers(Row const& row)
     {
-        if (MapDifficulty const* diff = GetMapDifficultyData(row.mapId, Difficulty(0)))
+        if (MapDifficulty const* diff = sDBCManager.GetMapDifficultyData(row.mapId, Difficulty(0)))
             if (diff->maxPlayers)
                 return diff->maxPlayers;
         MapEntry const* mapEntry = sMapStore.LookupEntry(row.mapId);

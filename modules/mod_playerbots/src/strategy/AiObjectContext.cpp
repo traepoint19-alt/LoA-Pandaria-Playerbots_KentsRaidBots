@@ -12,6 +12,7 @@
 
 #include "ChatActionContext.h"
 #include "DungeonContexts.h"
+#include "AiObjectContextExtensions.h"
 #include "ChatTriggerContext.h"
 #include "SharedValueContext.h"
 #include "StrategyContext.h"
@@ -43,6 +44,9 @@ AiObjectContext::AiObjectContext(PlayerbotAI* botAI) : PlayerbotAIAware(botAI)
     DungeonContexts::AddActionContexts(actionContexts);
     DungeonContexts::AddTriggerContexts(triggerContexts);
     DungeonContexts::AddValueContexts(valueContexts);
+
+    // Contexts other modules (mod_dungeon_clear) registered at startup.
+    AiObjectContextExtensions::Apply(strategyContexts, actionContexts, triggerContexts, valueContexts);
 }
 
 void AiObjectContext::Update()

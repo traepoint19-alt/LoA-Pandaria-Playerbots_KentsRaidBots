@@ -120,7 +120,8 @@ bool DungeonClearBetterLootRollAction::Execute(Event event)
     // completes a roll destroys it — Group::CountRollVote calls CountTheRoll,
     // which erases the entry and deletes the Roll — so no Roll* may be read
     // after any vote has been cast.
-    std::vector<std::pair<ObjectGuid, RollVote>> decided;
+    struct Decided { ObjectGuid lootGuid; uint8 slot; RollVote vote; };
+    std::vector<Decided> decided;
     for (Roll const* roll : group->GetRolls())
     {
         // One predicate with the trigger — see DcLootRoll::IsVotablePendingRoll.
@@ -165,11 +166,11 @@ bool DungeonClearBetterLootRollAction::Execute(Event event)
             default:
                 break;
         }
-        decided.emplace_back(roll->itemGUID, vote);
+        decided.push_back({roll->lootGUID, roll->itemSlot, vote});
     }
 
-    for (auto const& [itemGuid, vote] : decided)
-        group->CountRollVote(bot->GetGUID(), itemGuid, vote);
+    for (Decided const& d : decided)
+        group->CountRollVote(d.lootGuid, bot->GetGUID(), d.slot, uint8(d.vote));
 
     // Then stock, for every roll this pass left alone. Upstream #2496 turned
     // that from one item per Execute into all of them, and matching it is the
