@@ -334,6 +334,50 @@ bool TortosHazard(Player* bot, Creature* tortos, Hazard& out)
     return false;
 }
 
+constexpr uint32 MEGAERA_HEADS[] = {TOT_NPC_FLAMING_HEAD, TOT_NPC_FROZEN_HEAD, TOT_NPC_VENOMOUS_HEAD};
+
+bool MegaeraEngaged(Player* bot)
+{
+    for (uint32 entry : MEGAERA_HEADS)
+        if (Creature* head = bot->FindNearestCreature(entry, 150.0f))
+            if (head->IsAlive() && head->IsInCombat())
+                return true;
+
+    return false;
+}
+
+bool MegaeraHazard(Player* bot, Hazard& out)
+{
+    // the Torrent of Ice's target keeps running from it, everybody else just keeps clear
+    float const torrent = bot->HasAura(TOT_SPELL_TORRENT_OF_ICE_TARGET) ? MG_TORRENT_KITE : MG_TORRENT_AVOID;
+    if (AwayFromAny(bot, TOT_NPC_TORRENT_OF_ICE, torrent, HazardKind::MgTorrent, out))
+        return true;
+
+    if (AwayFromAny(bot, TOT_NPC_CINDERS, SpellRadius(TOT_SPELL_CINDERS_DMG, MG_CINDERS_FALLBACK_RADIUS) + 1.5f,
+                     HazardKind::MgGround, out) ||
+        AwayFromAny(bot, TOT_NPC_ICY_GROUND, MG_ICY_GROUND_RADIUS + 1.5f, HazardKind::MgGround, out))
+        return true;
+
+    return (PlayerBotSpec::IsRanged(bot) || PlayerBotSpec::IsHeal(bot)) &&
+           AwayFromAny(bot, TOT_NPC_ACID_RAIN, MG_ACID_SAFE, HazardKind::MgGround, out);
+}
+
+ObjectGuid MegaeraFocus(Player* bot)
+{
+    Creature* best = nullptr;
+    for (uint32 entry : MEGAERA_HEADS)
+    {
+        std::list<Creature*> heads;
+        bot->GetCreatureListWithEntryInGrid(heads, entry, 150.0f);
+        for (Creature* head : heads)
+            if (head && head->IsAlive() && bot->IsValidAttackTarget(head) &&
+                (!best || head->GetHealthPct() < best->GetHealthPct()))
+                best = head;
+    }
+
+    return best ? best->GetGUID() : ObjectGuid::Empty;
+}
+
 uint8 StacksOf(Unit* unit, uint32 spellId)
 {
     Aura* aura = unit ? unit->GetAura(spellId) : nullptr;
@@ -411,6 +455,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
 
     if (Creature* tortos = FindTortos(bot))
         return TortosHazard(bot, tortos, out);
+
+    if (MegaeraEngaged(bot))
+        return MegaeraHazard(bot, out);
 
     return false;
 }
@@ -548,6 +595,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (CouncilEngaged(bot))
         return CouncilFocus(bot);
+
+    if (MegaeraEngaged(bot))
+        return MegaeraFocus(bot);
 
     if (!FindHorridon(bot))
         return ObjectGuid::Empty;
