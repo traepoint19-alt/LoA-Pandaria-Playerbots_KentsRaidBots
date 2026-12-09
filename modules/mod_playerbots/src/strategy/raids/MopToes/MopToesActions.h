@@ -37,4 +37,12 @@ public:
     bool Execute(Event event) override;
 };
 
+// Lei Shi tank swap: target her; the class "lose aggro" taunt then takes her (MopToesTauntMultiplier lets it through).
+class MopToesLeiShiTankSwapAction : public AttackAction
+{
+public:
+    MopToesLeiShiTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop toes ls tank swap") {}
+    bool Execute(Event event) override;
+};
+
 #endif

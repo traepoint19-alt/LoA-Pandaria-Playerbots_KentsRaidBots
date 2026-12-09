@@ -19,4 +19,12 @@ public:
     float GetValue(Action* action) override;
 };
 
+// Lei Shi: a tank may taunt her only when a swap is due, so the two tanks do not fight over her.
+class MopToesTauntMultiplier : public Multiplier
+{
+public:
+    MopToesTauntMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "mop toes taunt") {}
+    float GetValue(Action* action) override;
+};
+
 #endif

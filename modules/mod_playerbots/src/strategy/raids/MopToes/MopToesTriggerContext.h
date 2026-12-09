@@ -24,6 +24,8 @@ public:
         creators["mop toes ts shadow breath"] = &MopToesTriggerContext::mop_toes_ts_shadow_breath;
         creators["mop toes ts sunbeam"] = &MopToesTriggerContext::mop_toes_ts_sunbeam;
         creators["mop toes ts heal tsulong"] = &MopToesTriggerContext::mop_toes_ts_heal_tsulong;
+        creators["mop toes ls hide"] = &MopToesTriggerContext::mop_toes_ls_hide;
+        creators["mop toes ls tank swap"] = &MopToesTriggerContext::mop_toes_ls_tank_swap;
         creators["mop toes focus target"] = &MopToesTriggerContext::mop_toes_focus_target;
     }
 
@@ -54,6 +56,13 @@ private:
     }
 
     static Trigger* mop_toes_ts_heal_tsulong(PlayerbotAI* botAI) { return new MopToesHealTsulongTrigger(botAI); }
+
+    static Trigger* mop_toes_ls_hide(PlayerbotAI* botAI)
+    {
+        return new MopToesHazardTrigger(botAI, "mop toes ls hide", MopToes::HazardKind::LsHide);
+    }
+
+    static Trigger* mop_toes_ls_tank_swap(PlayerbotAI* botAI) { return new MopToesLeiShiTankSwapTrigger(botAI); }
 
     static Trigger* mop_toes_focus_target(PlayerbotAI* botAI) { return new MopToesFocusTrigger(botAI); }
 };

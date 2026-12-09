@@ -25,6 +25,14 @@
 //     nobody in the group is low. DPS: Unstable Sha (62962) close to Tsulong first, then Embodied Terror (62969),
 //     the other Unstable Sha, and the Fright Spawn (62977).
 //   Not covered (heroic): Dark of Night and Light of Day.
+//
+// Lei Shi (62983), boss_lei_shi.cpp:
+//   - Spray (123121) stacks on her target: the other tank takes her at LS_SWAP_STACKS once its own stacks are gone,
+//     and tanks do not taunt her otherwise.
+//   - Protect (123250): she is shielded while Animated Protectors (62995) are up; the DPS kill them, lowest first.
+//   - Hide (123244): she teleports to one of four spots and turns unselectable; melee and tanks walk to her so they
+//     are on her when she shows up again.
+//   Not covered: Get Away (the pushback only moves real clients), heroic Scary Fog.
 
 #ifndef PLAYERBOTS_MOPTOESSHARED_H
 #define PLAYERBOTS_MOPTOESSHARED_H
@@ -72,6 +80,16 @@ constexpr float TS_BREATH_LENGTH = 30.0f;
 constexpr float TS_UNSTABLE_SHA_CLOSE = 20.0f;   // an Unstable Sha this close to Tsulong is killed first
 constexpr float TS_HEAL_GROUP_SAFE_PCT = 50.0f;  // healers only heal Tsulong while nobody is below this
 
+// --- Lei Shi ---
+constexpr uint32 TOES_NPC_LEI_SHI = 62983;
+constexpr uint32 TOES_NPC_ANIMATED_PROTECTOR = 62995;
+
+constexpr uint32 TOES_SPELL_SPRAY = 123121;
+constexpr uint32 TOES_SPELL_HIDE = 123244;
+
+constexpr uint8 LS_SWAP_STACKS = 10;  // tank swap at this many Spray stacks
+constexpr float LS_HIDE_REACHED = 4.0f;
+
 constexpr float PR_WATER_FALLBACK_RADIUS = 8.0f;
 constexpr float PR_DEFILED_FALLBACK_RADIUS = 5.0f;
 constexpr float PR_ORB_FALLBACK_RADIUS = 4.0f;
@@ -84,7 +102,8 @@ enum class HazardKind
     PrCorruption,
     PrWaterDrag,
     TsShadowBreath,
-    TsSunbeam
+    TsSunbeam,
+    LsHide
 };
 
 struct Hazard
@@ -105,6 +124,15 @@ Creature* TsulongInDay(Player* bot);
 
 // Healers: Tsulong in the day phase when he needs healing and nobody in the group is low, else nullptr.
 Creature* TsulongToHeal(Player* bot);
+
+// Lei Shi tank swap: this tank should take her now (the tank holding her has LS_SWAP_STACKS, this one has none).
+bool LeiShiShouldTaunt(Player* bot);
+
+// Lei Shi: true while she is on another tank and no swap is due (this tank must not taunt).
+bool LeiShiBlockTaunt(Player* bot);
+
+// Lei Shi while engaged, else nullptr.
+Creature* FindLeiShi(Player* bot);
 }  // namespace MopToes
 
 #endif
