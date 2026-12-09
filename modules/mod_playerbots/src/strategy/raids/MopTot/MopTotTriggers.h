@@ -43,4 +43,20 @@ public:
     bool IsActive() override;
 };
 
+// Horridon: a swap is due and this tank is not on him yet.
+class MopTotHorridonTankSwapTrigger : public Trigger
+{
+public:
+    MopTotHorridonTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot hd tank swap") {}
+    bool IsActive() override;
+};
+
+// Horridon: an Orb of Control lies on the ground and this bot is the one to use it.
+class MopTotHorridonOrbTrigger : public Trigger
+{
+public:
+    MopTotHorridonOrbTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot hd use orb") {}
+    bool IsActive() override { return MopTot::HorridonOrbForBot(bot) != nullptr; }
+};
+
 #endif

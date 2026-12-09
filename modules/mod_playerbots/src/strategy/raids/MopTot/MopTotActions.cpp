@@ -7,6 +7,7 @@
 #include "MopTotActions.h"
 #include "AiObjectContext.h"
 #include "MopTotShared.h"
+#include "GameObject.h"
 #include "Playerbots.h"
 #include <cmath>
 
@@ -52,6 +53,30 @@ bool MopTotJinrokhTankSwapAction::Execute(Event /*event*/)
         return false;
 
     return Attack(jinrokh);
+}
+
+bool MopTotHorridonTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* horridon = MopTot::FindHorridon(bot);
+    if (!horridon || AI_VALUE(Unit*, "current target") == horridon)
+        return false;
+
+    return Attack(horridon);
+}
+
+bool MopTotHorridonOrbAction::Execute(Event /*event*/)
+{
+    GameObject* orb = MopTot::HorridonOrbForBot(bot);
+    if (!orb)
+        return false;
+
+    if (bot->GetExactDist2d(orb) > MopTot::HD_ORB_USE_DIST)
+        return MoveTo(orb->GetMapId(), orb->GetPositionX(), orb->GetPositionY(), orb->GetPositionZ(), false, false,
+                      false, true, MovementPriority::MOVEMENT_COMBAT);
+
+    bot->StopMoving();
+    orb->Use(bot);
+    return true;
 }
 
 bool MopTotFocusAction::Execute(Event /*event*/)

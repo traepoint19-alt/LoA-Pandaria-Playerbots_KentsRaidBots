@@ -22,12 +22,16 @@ public:
         creators["mop tot escape"] = &MopTotActionContext::mop_tot_escape;
         creators["mop tot focus target"] = &MopTotActionContext::mop_tot_focus_target;
         creators["mop tot jr tank swap"] = &MopTotActionContext::mop_tot_jr_tank_swap;
+        creators["mop tot hd tank swap"] = &MopTotActionContext::mop_tot_hd_tank_swap;
+        creators["mop tot hd use orb"] = &MopTotActionContext::mop_tot_hd_use_orb;
     }
 
 private:
     static Action* mop_tot_escape(PlayerbotAI* botAI) { return new MopTotEscapeAction(botAI); }
     static Action* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusAction(botAI); }
     static Action* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapAction(botAI); }
+    static Action* mop_tot_hd_tank_swap(PlayerbotAI* botAI) { return new MopTotHorridonTankSwapAction(botAI); }
+    static Action* mop_tot_hd_use_orb(PlayerbotAI* botAI) { return new MopTotHorridonOrbAction(botAI); }
 };
 
 #endif
