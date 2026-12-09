@@ -88,6 +88,20 @@ bool MopTotMalakkTankSwapAction::Execute(Event /*event*/)
     return Attack(malakk);
 }
 
+bool MopTotKickShellAction::Execute(Event /*event*/)
+{
+    Creature* shell = MopTot::TortosShellForBot(bot);
+    Creature* tortos = MopTot::FindTortos(bot);
+    if (!shell || !tortos || bot->GetExactDist2d(shell) > MopTot::TT_KICK_BEHIND + 2.0f)
+        return false;
+
+    // the shell flies along the kicker's facing, so face Tortos first
+    bot->StopMoving();
+    bot->SetFacingTo(bot->GetAngle(tortos));
+    bot->CastSpell(shell, MopTot::TOT_SPELL_KICK_SHELL, true);
+    return true;
+}
+
 bool MopTotFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop tot focus target"));

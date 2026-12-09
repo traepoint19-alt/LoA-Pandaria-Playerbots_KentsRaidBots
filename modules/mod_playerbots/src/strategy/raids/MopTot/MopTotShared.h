@@ -37,6 +37,15 @@
 //   - Malakk's Frigid Assault (136903) stuns at 15 stacks: the other tank takes him at CE_SWAP_STACKS; tanks do not
 //     taunt Malakk otherwise.
 //   Not covered: Frostbite / Biting Cold positioning, Reckless Charge lines, heroic Twisted Fate.
+//
+// Tortos (67977), boss_tortos.cpp:
+//   - Rockfall (npc 68219): keep out of the circle until the rock lands.
+//   - Whirl Turtles (67966) spin through the room (aura 133974): keep away from a spinning one.
+//   - At 5% a turtle hides in its shell (133971). One melee DPS (the one closest to it) stands behind it, facing
+//     Tortos, and kicks it (Kick Shell 134031, cast triggered: the turtle flies 80 yards along the kicker's facing);
+//     the shell hits Tortos and interrupts Furious Stone Breath.
+//   Not covered: interrupting Quake Stomp (left to the class interrupts), the Vampiric Cave Bats (normal combat),
+//   heroic Humming Crystal.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -119,6 +128,20 @@ constexpr uint32 TOT_SPELL_FRIGID_ASSAULT_STACK = 136903;
 constexpr uint8 CE_SWAP_STACKS = 10;
 constexpr float CE_QUICKSAND_RADIUS = 7.0f;
 
+// --- Tortos ---
+constexpr uint32 TOT_NPC_TORTOS = 67977;
+constexpr uint32 TOT_NPC_WHIRL_TURTLE = 67966;
+constexpr uint32 TOT_NPC_ROCKFALL = 68219;
+
+constexpr uint32 TOT_SPELL_SPINNING_SHELL_VISUAL = 133974;
+constexpr uint32 TOT_SPELL_SHELL_BLOCK = 133971;
+constexpr uint32 TOT_SPELL_KICK_SHELL = 134031;
+constexpr uint32 TOT_SPELL_ROCKFALL_LARGE_AOE = 134476;
+
+constexpr float TT_ROCKFALL_FALLBACK_RADIUS = 5.0f;
+constexpr float TT_SPIN_AVOID = 6.0f;
+constexpr float TT_KICK_BEHIND = 2.5f;  // the kicker stands this far behind the shell
+
 enum class HazardKind
 {
     None,
@@ -127,7 +150,9 @@ enum class HazardKind
     JrWater,
     HdSwipe,
     HdGround,
-    CeQuicksand
+    CeQuicksand,
+    TtGround,
+    TtKickSpot
 };
 
 struct Hazard
@@ -162,6 +187,12 @@ bool MalakkBlockTaunt(Player* bot);
 
 // Malakk while the council is engaged, else nullptr.
 Creature* FindMalakk(Player* bot);
+
+// Tortos: the shelled turtle this bot should kick (it is the melee DPS closest to it), else nullptr.
+Creature* TortosShellForBot(Player* bot);
+
+// Tortos while engaged, else nullptr.
+Creature* FindTortos(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);

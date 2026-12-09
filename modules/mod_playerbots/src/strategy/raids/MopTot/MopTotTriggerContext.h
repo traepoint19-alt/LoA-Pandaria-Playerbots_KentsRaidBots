@@ -28,6 +28,9 @@ public:
         creators["mop tot hd use orb"] = &MopTotTriggerContext::mop_tot_hd_use_orb;
         creators["mop tot ce quicksand"] = &MopTotTriggerContext::mop_tot_ce_quicksand;
         creators["mop tot ce tank swap"] = &MopTotTriggerContext::mop_tot_ce_tank_swap;
+        creators["mop tot tt ground"] = &MopTotTriggerContext::mop_tot_tt_ground;
+        creators["mop tot tt kick spot"] = &MopTotTriggerContext::mop_tot_tt_kick_spot;
+        creators["mop tot tt kick shell"] = &MopTotTriggerContext::mop_tot_tt_kick_shell;
         creators["mop tot focus target"] = &MopTotTriggerContext::mop_tot_focus_target;
     }
 
@@ -66,6 +69,18 @@ private:
     }
 
     static Trigger* mop_tot_ce_tank_swap(PlayerbotAI* botAI) { return new MopTotMalakkTankSwapTrigger(botAI); }
+
+    static Trigger* mop_tot_tt_ground(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot tt ground", MopTot::HazardKind::TtGround);
+    }
+
+    static Trigger* mop_tot_tt_kick_spot(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot tt kick spot", MopTot::HazardKind::TtKickSpot);
+    }
+
+    static Trigger* mop_tot_tt_kick_shell(PlayerbotAI* botAI) { return new MopTotKickShellTrigger(botAI); }
 
     static Trigger* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapTrigger(botAI); }
     static Trigger* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusTrigger(botAI); }

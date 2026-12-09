@@ -47,6 +47,16 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
     triggers.push_back(new TriggerNode("mop tot ce tank swap",
         NextAction::array(0, new NextAction("mop tot ce tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Tortos ---
+    // Everybody out of Rockfall and away from spinning turtles; the melee DPS closest to a shelled turtle walks
+    // behind it and kicks it into Tortos.
+    triggers.push_back(new TriggerNode("mop tot tt ground",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot tt kick spot",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_RAID + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot tt kick shell",
+        NextAction::array(0, new NextAction("mop tot tt kick shell", ACTION_RAID + 5), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

@@ -61,4 +61,12 @@ public:
     bool Execute(Event event) override;
 };
 
+// Tortos: kicks the shelled turtle toward Tortos once standing behind it (the escape action walks there).
+class MopTotKickShellAction : public Action
+{
+public:
+    MopTotKickShellAction(PlayerbotAI* botAI) : Action(botAI, "mop tot tt kick shell") {}
+    bool Execute(Event event) override;
+};
+
 #endif

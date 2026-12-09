@@ -6,6 +6,7 @@
 
 #include "MopTotTriggers.h"
 #include "AiObjectContext.h"
+#include "Creature.h"
 #include "Playerbots.h"
 
 bool MopTotHazardTrigger::IsActive()
@@ -52,4 +53,11 @@ bool MopTotMalakkTankSwapTrigger::IsActive()
 
     Unit* current = AI_VALUE(Unit*, "current target");
     return !current || current->GetEntry() != MopTot::TOT_NPC_MALAKK;
+}
+
+bool MopTotKickShellTrigger::IsActive()
+{
+    Creature* shell = MopTot::TortosShellForBot(bot);
+    return shell && bot->GetExactDist2d(shell) <= MopTot::TT_KICK_BEHIND + 2.0f &&
+           AI_VALUE_REF(MopTot::Hazard, "mop tot hazard").kind != MopTot::HazardKind::TtKickSpot;
 }

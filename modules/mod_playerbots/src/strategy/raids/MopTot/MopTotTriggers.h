@@ -67,4 +67,12 @@ public:
     bool IsActive() override;
 };
 
+// Tortos: this bot stands behind a shelled turtle it should kick.
+class MopTotKickShellTrigger : public Trigger
+{
+public:
+    MopTotKickShellTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot tt kick shell") {}
+    bool IsActive() override;
+};
+
 #endif

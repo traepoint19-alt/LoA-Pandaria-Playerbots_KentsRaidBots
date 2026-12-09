@@ -285,6 +285,55 @@ ObjectGuid CouncilFocus(Player* bot)
     return nearest ? nearest->GetGUID() : ObjectGuid::Empty;
 }
 
+// The spot behind `shell` as seen from `tortos`.
+void KickSpot(Creature* tortos, Creature* shell, float& x, float& y)
+{
+    float const dx = shell->GetPositionX() - tortos->GetPositionX();
+    float const dy = shell->GetPositionY() - tortos->GetPositionY();
+    float const d = std::max(std::hypot(dx, dy), 0.1f);
+    x = shell->GetPositionX() + dx / d * TT_KICK_BEHIND;
+    y = shell->GetPositionY() + dy / d * TT_KICK_BEHIND;
+}
+
+bool TortosHazard(Player* bot, Creature* tortos, Hazard& out)
+{
+    float const rock = SpellRadius(TOT_SPELL_ROCKFALL_LARGE_AOE, TT_ROCKFALL_FALLBACK_RADIUS) + 1.5f;
+    std::list<Creature*> rocks;
+    bot->GetCreatureListWithEntryInGrid(rocks, TOT_NPC_ROCKFALL, 30.0f);
+    for (Creature* r : rocks)
+        if (r && r->IsAlive() && SetAway(bot, r->GetPositionX(), r->GetPositionY(), rock, out.x, out.y))
+        {
+            out.kind = HazardKind::TtGround;
+            return true;
+        }
+
+    std::list<Creature*> turtles;
+    bot->GetCreatureListWithEntryInGrid(turtles, TOT_NPC_WHIRL_TURTLE, 30.0f);
+    for (Creature* t : turtles)
+        if (t && t->IsAlive() && t->HasAura(TOT_SPELL_SPINNING_SHELL_VISUAL) &&
+            SetAway(bot, t->GetPositionX(), t->GetPositionY(), TT_SPIN_AVOID, out.x, out.y))
+        {
+            out.kind = HazardKind::TtGround;
+            return true;
+        }
+
+    if (Creature* shell = TortosShellForBot(bot))
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        KickSpot(tortos, shell, x, y);
+        if (std::hypot(bot->GetPositionX() - x, bot->GetPositionY() - y) > 1.5f)
+        {
+            out.kind = HazardKind::TtKickSpot;
+            out.x = x;
+            out.y = y;
+            return true;
+        }
+    }
+
+    return false;
+}
+
 uint8 StacksOf(Unit* unit, uint32 spellId)
 {
     Aura* aura = unit ? unit->GetAura(spellId) : nullptr;
@@ -360,6 +409,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (CouncilEngaged(bot))
         return CouncilHazard(bot, out);
 
+    if (Creature* tortos = FindTortos(bot))
+        return TortosHazard(bot, tortos, out);
+
     return false;
 }
 
@@ -382,6 +434,50 @@ bool HorridonShouldTaunt(Player* bot)
 bool HorridonBlockTaunt(Player* bot)
 {
     return OtherTankOn(bot, FindHorridon(bot)) && !HorridonShouldTaunt(bot);
+}
+
+Creature* FindTortos(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* tortos = bot->FindNearestCreature(TOT_NPC_TORTOS, 150.0f);
+    return tortos && tortos->IsAlive() && tortos->IsInCombat() ? tortos : nullptr;
+}
+
+Creature* TortosShellForBot(Player* bot)
+{
+    if (!bot || !bot->IsAlive() || !PlayerBotSpec::IsDps(bot) || PlayerBotSpec::IsRanged(bot) || !FindTortos(bot))
+        return nullptr;
+
+    Creature* shell = nullptr;
+    std::list<Creature*> turtles;
+    bot->GetCreatureListWithEntryInGrid(turtles, TOT_NPC_WHIRL_TURTLE, 60.0f);
+    for (Creature* t : turtles)
+        if (t && t->IsAlive() && t->HasAura(TOT_SPELL_SHELL_BLOCK) &&
+            (!shell || bot->GetExactDist2d(t) < bot->GetExactDist2d(shell)))
+            shell = t;
+
+    if (!shell)
+        return nullptr;
+
+    // only the melee DPS closest to this shell goes (ties: lower guid)
+    float const mine = bot->GetExactDist2d(shell);
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || member == bot || !member->IsAlive() || !member->IsInWorld() ||
+                member->GetMapId() != bot->GetMapId() || !PlayerBotSpec::IsDps(member) ||
+                PlayerBotSpec::IsRanged(member))
+                continue;
+
+            float const theirs = member->GetExactDist2d(shell);
+            if (theirs < mine || (theirs == mine && member->GetGUID() < bot->GetGUID()))
+                return nullptr;
+        }
+
+    return shell;
 }
 
 Creature* FindMalakk(Player* bot)
