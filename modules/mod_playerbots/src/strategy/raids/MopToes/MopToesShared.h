@@ -33,6 +33,17 @@
 //   - Hide (123244): she teleports to one of four spots and turns unselectable; melee and tanks walk to her so they
 //     are on her when she shows up again.
 //   Not covered: Get Away (the pushback only moves real clients), heroic Scary Fog.
+//
+// Sha of Fear (60999), boss_sha_of_fear.cpp, normal (terrace phase):
+//   - Pure Light (60788) at SF_LIGHT_X/Y: the player within 3 yards becomes Champion of the Light (117866) and the
+//     Sha tanks on him; the main tank holds that spot.
+//   - Wall of Light (117999): everybody inside the 60 degree arc in front of the light (facing SF_LIGHT_O) is safe
+//     from Breath of Fear (119414), cast whenever the Sha's energy fills. Everybody else stays inside the arc.
+//   - Terror Spawns (61034) take 99% less damage from the front (Dark Bulwark 119083): melee DPS hit them from behind
+//     while the Sha's energy is below SF_SPAWN_ENERGY_PCT, then go back into the arc.
+//   - Ominous Cackle carries players to a shrine; once its bowman is dead, the bot uses the Return to Terrace
+//     (65736) there.
+//   Not covered: the heroic Dread Expanse phase, Eerie Skull, the bowmen's Dread Spray.
 
 #ifndef PLAYERBOTS_MOPTOESSHARED_H
 #define PLAYERBOTS_MOPTOESSHARED_H
@@ -90,6 +101,26 @@ constexpr uint32 TOES_SPELL_HIDE = 123244;
 constexpr uint8 LS_SWAP_STACKS = 10;  // tank swap at this many Spray stacks
 constexpr float LS_HIDE_REACHED = 4.0f;
 
+// --- Sha of Fear ---
+constexpr uint32 TOES_NPC_SHA_OF_FEAR = 60999;
+constexpr uint32 TOES_NPC_TERROR_SPAWN = 61034;
+constexpr uint32 TOES_NPC_RETURN_TO_TERRACE = 65736;
+
+constexpr uint32 TOES_SPELL_CHAMPION_OF_LIGHT = 117866;
+constexpr uint32 TOES_SPELL_OMINOUS_CACKLE_MORPH = 129147;
+
+constexpr float SF_LIGHT_X = -1017.835f;
+constexpr float SF_LIGHT_Y = -2771.984f;
+constexpr float SF_LIGHT_O = 4.718282f;
+constexpr float SF_LIGHT_REACHED = 2.5f;      // Champion of the Light needs 3 yards
+constexpr float SF_WALL_HALF_ARC = 0.35f;     // the wall is +-30 degrees; bots aim for +-20
+constexpr float SF_WALL_MIN_DIST = 6.0f;
+constexpr float SF_WALL_MAX_DIST = 30.0f;
+constexpr float SF_SPAWN_ENERGY_PCT = 70.0f;  // melee leave the wall for Terror Spawns only below this
+constexpr float SF_BEHIND_DIST = 3.0f;
+constexpr float SF_SHRINE_DIST = 100.0f;      // farther than this from the light means "at a shrine"
+constexpr float SF_RETURN_SEARCH = 40.0f;
+
 constexpr float PR_WATER_FALLBACK_RADIUS = 8.0f;
 constexpr float PR_DEFILED_FALLBACK_RADIUS = 5.0f;
 constexpr float PR_ORB_FALLBACK_RADIUS = 4.0f;
@@ -103,7 +134,10 @@ enum class HazardKind
     PrWaterDrag,
     TsShadowBreath,
     TsSunbeam,
-    LsHide
+    LsHide,
+    SfLight,
+    SfWall,
+    SfBehindSpawn
 };
 
 struct Hazard
@@ -133,6 +167,9 @@ bool LeiShiBlockTaunt(Player* bot);
 
 // Lei Shi while engaged, else nullptr.
 Creature* FindLeiShi(Player* bot);
+
+// Sha of Fear: the usable Return to Terrace next to a bot left at a shrine by Ominous Cackle, else nullptr.
+Creature* SfReturnToTerrace(Player* bot);
 }  // namespace MopToes
 
 #endif

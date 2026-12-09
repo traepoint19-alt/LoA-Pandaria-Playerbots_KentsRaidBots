@@ -51,4 +51,12 @@ public:
     bool IsActive() override;
 };
 
+// Sha of Fear: the bot is at a shrine and its Return to Terrace is usable.
+class MopToesShaReturnTrigger : public Trigger
+{
+public:
+    MopToesShaReturnTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop toes sf return") {}
+    bool IsActive() override { return MopToes::SfReturnToTerrace(bot) != nullptr; }
+};
+
 #endif
