@@ -13,6 +13,7 @@
 #include "MopHofStrategy.h"
 #include "MopMsvStrategy.h"
 #include "MopToesStrategy.h"
+#include "MopTotStrategy.h"
 #include "NamedObjectContext.h"
 #include "Strategy.h"
 
@@ -24,13 +25,15 @@ public:
         creators["mop-msv"] = &RaidStrategyContext::mop_msv;  // Mogu'shan Vaults (map 1008)
         creators["mop-hof"] = &RaidStrategyContext::mop_hof;  // Heart of Fear (map 1009)
         creators["mop-toes"] = &RaidStrategyContext::mop_toes;  // Terrace of Endless Spring (map 996)
-        // not yet: "mop-tot" Throne of Thunder (1098), "mop-soo" Siege of Orgrimmar (1136)
+        creators["mop-tot"] = &RaidStrategyContext::mop_tot;    // Throne of Thunder (map 1098)
+        // not yet: "mop-soo" Siege of Orgrimmar (1136)
     }
 
 private:
     static Strategy* mop_msv(PlayerbotAI* botAI) { return new MopMsvStrategy(botAI); }
     static Strategy* mop_hof(PlayerbotAI* botAI) { return new MopHofStrategy(botAI); }
     static Strategy* mop_toes(PlayerbotAI* botAI) { return new MopToesStrategy(botAI); }
+    static Strategy* mop_tot(PlayerbotAI* botAI) { return new MopTotStrategy(botAI); }
 };
 
 #endif
