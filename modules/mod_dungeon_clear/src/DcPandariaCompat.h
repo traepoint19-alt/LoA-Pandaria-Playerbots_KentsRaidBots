@@ -16,6 +16,7 @@
 #include "fmt/format.h"
 #include "fmt/printf.h"
 #include <string>
+#include <string_view>
 #include <utility>
 
 // ---- logging: AzerothCore LOG_* take {}-style fmt strings ------------------
@@ -122,6 +123,17 @@ namespace dc_compat
         else
             self->SetInCombatWith(enemy);
     }
+}
+
+// ---- ChatHandler::SendSysMessage(std::string) -------------------------------
+namespace dc_compat
+{
+    template <class H>
+    inline void SysMsg(H* h, std::string const& msg) { dc_compat::SysMsg(h, msg.c_str()); }
+    template <class H>
+    inline void SysMsg(H* h, char const* msg) { dc_compat::SysMsg(h, msg); }
+    template <class H>
+    inline void SysMsg(H* h, std::string_view msg) { dc_compat::SysMsg(h, std::string(msg).c_str()); }
 }
 
 // ---- Acore:: namespace -----------------------------------------------------

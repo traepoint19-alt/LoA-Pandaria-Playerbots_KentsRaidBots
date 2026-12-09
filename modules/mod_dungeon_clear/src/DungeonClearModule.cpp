@@ -50,6 +50,14 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Map.h"
+#include "Player.h"
+#include "AreaTrigger.h"
+#include "Corpse.h"
+#include "DynamicObject.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "ScriptMgr.h"
 #include "AllCreatureScript.h"
 #include "Cell.h"
@@ -874,7 +882,7 @@ public:
         std::list<Creature*> nearby;
         Acore::AnyUnitInObjectRangeCheck check(unit, SWEEP);
         Acore::CreatureListSearcher<Acore::AnyUnitInObjectRangeCheck> searcher(unit, nearby, check);
-        Cell::VisitObjects(unit, searcher, SWEEP);
+        Cell::VisitAllObjects(unit, searcher, SWEEP);
 
         uint32 released = 0;
         for (Creature* c : nearby)

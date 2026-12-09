@@ -836,7 +836,7 @@ void DcTestPlanManager::Finalize(Plan& plan)
              plan.abortReason.empty() ? std::string() : (" reason=" + plan.abortReason));
 
     if (Player* gm = ObjectAccessor::FindConnectedPlayer(plan.gmGuid))
-        ChatHandler(gm->GetSession()).SendSysMessage(Acore::StringFormat(
+        dc_compat::SysMsg(ChatHandler(gm->GetSession()), Acore::StringFormat(
             "Test plan {} {}: {} — {}/{} runs succeeded{}{}",
             plan.spec.planId, PlanLabel(plan), result, stats.succeeded, stats.launched,
             stats.succeeded ? Acore::StringFormat(", median {}s", stats.medianS) : std::string(),

@@ -4,6 +4,14 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Map.h"
+#include "Player.h"
+#include "AreaTrigger.h"
+#include "Corpse.h"
+#include "DynamicObject.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "Util/DcLosCompat.h"
 #include "PlayerbotSpec.h"
 #include "DcPullPlanner.h"
@@ -328,7 +336,7 @@ bool DcPullPlanner::ClassifyPullAdvanced(PlayerbotAI* botAI, Unit* target,
     Acore::AnyUnitInObjectRangeCheck check(target, searchRadius);
     Acore::CreatureListSearcher<Acore::AnyUnitInObjectRangeCheck> searcher(
         target, nearby, check);
-    Cell::VisitObjects(target, searcher, searchRadius);
+    Cell::VisitAllObjects(target, searcher, searchRadius);
 
     std::vector<Unit*> hostiles;
     hostiles.reserve(nearby.size() + 1);

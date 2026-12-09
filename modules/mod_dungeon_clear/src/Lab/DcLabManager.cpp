@@ -338,7 +338,7 @@ void DcLabManager::Report(LabRun const& run, Result const& result, std::string c
     ++b.done;
     b.results.push_back(result);
     if (Player* p = b.issuer ? ObjectAccessor::FindConnectedPlayer(b.issuer) : nullptr)
-        ChatHandler(p->GetSession()).SendSysMessage(Acore::StringFormat(
+        dc_compat::SysMsg(ChatHandler(p->GetSession()), Acore::StringFormat(
             "[lab {}/{}] {} {}{}: {} (end {}, {:.1f}s) {}", b.done, b.total, result.runId, result.scenario,
             result.sweepPoint.empty() ? "" : " @" + result.sweepPoint, result.verdict, result.end,
             result.durationMs / 1000.0, result.oracles));
@@ -460,7 +460,7 @@ void DcLabManager::FinishBatch(Batch& b)
     {
         LOG_INFO("playerbots.dungeonclear", "LAB {}", l);
         if (p)
-            ChatHandler(p->GetSession()).SendSysMessage(l);
+            dc_compat::SysMsg(ChatHandler(p->GetSession()), l);
     }
 }
 

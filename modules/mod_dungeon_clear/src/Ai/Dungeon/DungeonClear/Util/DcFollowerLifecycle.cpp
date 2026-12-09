@@ -4,6 +4,14 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Map.h"
+#include "Player.h"
+#include "AreaTrigger.h"
+#include "Corpse.h"
+#include "DynamicObject.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "PlayerbotSpec.h"
 #include "DcFollowerLifecycle.h"
 

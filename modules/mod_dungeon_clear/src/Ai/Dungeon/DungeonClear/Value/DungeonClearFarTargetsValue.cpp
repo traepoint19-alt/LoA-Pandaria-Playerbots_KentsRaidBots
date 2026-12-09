@@ -4,6 +4,14 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Map.h"
+#include "Player.h"
+#include "AreaTrigger.h"
+#include "Corpse.h"
+#include "DynamicObject.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "DungeonClearFarTargetsValue.h"
 
 #include "AttackersValue.h"
@@ -36,7 +44,7 @@ void DungeonClearFarTargetsValue::FindUnits(std::list<Unit*>& targets)
 {
     Acore::AnyUnfriendlyUnitInObjectRangeCheck check(bot, bot, range);
     Acore::UnitListSearcher<Acore::AnyUnfriendlyUnitInObjectRangeCheck> searcher(bot, targets, check);
-    Cell::VisitObjects(bot, searcher, range);
+    Cell::VisitAllObjects(bot, searcher, range);
 }
 
 bool DungeonClearFarTargetsValue::AcceptUnit(Unit* unit)

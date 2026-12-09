@@ -4,6 +4,14 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Map.h"
+#include "Player.h"
+#include "AreaTrigger.h"
+#include "Corpse.h"
+#include "DynamicObject.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "Lab/DcLabRecorder.h"
 
 #include <algorithm>
@@ -484,7 +492,7 @@ void DcLabRecorder::Discover(Player* leader)
     std::list<Creature*> nearby;
     Acore::AnyUnitInObjectRangeCheck check(leader, _discoverRadius);
     Acore::CreatureListSearcher<Acore::AnyUnitInObjectRangeCheck> searcher(leader, nearby, check);
-    Cell::VisitObjects(leader, searcher, _discoverRadius);
+    Cell::VisitAllObjects(leader, searcher, _discoverRadius);
     for (Creature* c : nearby)
     {
         if (!c || !c->IsAlive() || c->IsPet() || c->IsTotem() || !c->IsHostileTo(leader))

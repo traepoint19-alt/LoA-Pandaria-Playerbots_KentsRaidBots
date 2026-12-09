@@ -2622,11 +2622,11 @@ void DcTestRunJob::Teardown()
              _record.bossesKilled, _record.bossesTotal, _record.durationS);
 
     if (gm && _lab)
-        ChatHandler(gm->GetSession()).SendSysMessage(Acore::StringFormat(
+        dc_compat::SysMsg(ChatHandler(gm->GetSession()), Acore::StringFormat(
             "Lab party {} released: {} ({}s){}", _record.runId, _record.result, _record.durationS,
             _record.failReason.empty() ? "" : (" — " + _record.failReason)));
     else if (gm)
-        ChatHandler(gm->GetSession()).SendSysMessage(Acore::StringFormat(
+        dc_compat::SysMsg(ChatHandler(gm->GetSession()), Acore::StringFormat(
             "Test run {}: {} ({}/{} bosses, {}s){}", _record.dungeon, _record.result,
             _record.bossesKilled, _record.bossesTotal, _record.durationS,
             _record.failReason.empty() ? "" : (" — " + _record.failReason)));

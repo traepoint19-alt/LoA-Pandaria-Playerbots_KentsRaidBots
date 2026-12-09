@@ -4,6 +4,14 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Map.h"
+#include "Player.h"
+#include "AreaTrigger.h"
+#include "Corpse.h"
+#include "DynamicObject.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "DungeonClearHazardsValue.h"
 
 #include "CellImpl.h"
@@ -77,7 +85,7 @@ void DungeonClearHazardsValue::FindUnits(std::list<Unit*>& targets)
     // registry membership test rides inside the check so the list stays small.
     RegisteredHazardInRangeCheck check(bot, range);
     Acore::UnitListSearcher<RegisteredHazardInRangeCheck> searcher(bot, targets, check);
-    Cell::VisitObjects(bot, searcher, range);
+    Cell::VisitAllObjects(bot, searcher, range);
 }
 
 bool DungeonClearHazardsValue::AcceptUnit(Unit* unit)

@@ -4,6 +4,14 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Map.h"
+#include "Player.h"
+#include "AreaTrigger.h"
+#include "Corpse.h"
+#include "DynamicObject.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "PlayerbotSpec.h"
 #include "DcRezRecovery.h"
 
@@ -132,7 +140,7 @@ namespace
                                                          DC_REZ_CORPSE_HOSTILE_RADIUS);
         Acore::UnitListSearcher<Acore::AnyUnfriendlyUnitInObjectRangeCheck> searcher(
             corpse, nearby, check);
-        Cell::VisitObjects(corpse, searcher, DC_REZ_CORPSE_HOSTILE_RADIUS);
+        Cell::VisitAllObjects(corpse, searcher, DC_REZ_CORPSE_HOSTILE_RADIUS);
         for (Unit* u : nearby)
         {
             Creature* c = u ? u->ToCreature() : nullptr;

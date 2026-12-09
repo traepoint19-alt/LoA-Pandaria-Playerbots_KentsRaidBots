@@ -74,7 +74,7 @@ GuidVector DungeonClearGroundHazardsValue::Calculate()
     AnyDynamicObjectInRangeCheck check(bot, range);
     Acore::WorldObjectListSearcher<AnyDynamicObjectInRangeCheck> searcher(
         bot, found, check, GRID_MAP_TYPE_MASK_DYNAMICOBJECT);
-    Cell::VisitObjects(bot, searcher, range);
+    Cell::VisitAllObjects(bot, searcher, range);
 
     for (WorldObject* obj : found)
     {

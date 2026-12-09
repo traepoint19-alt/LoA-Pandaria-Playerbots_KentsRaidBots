@@ -4,6 +4,14 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Map.h"
+#include "Player.h"
+#include "AreaTrigger.h"
+#include "Corpse.h"
+#include "DynamicObject.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "Util/DcLosCompat.h"
 #include "DcEngageGeometry.h"
 
@@ -332,7 +340,7 @@ std::vector<DcEngageGeometry::AvoidSphere> DcEngageGeometry::BystanderSpheres(
     std::list<Creature*> nearby;
     Acore::AnyUnitInObjectRangeCheck check(bot, searchRadius);
     Acore::CreatureListSearcher<Acore::AnyUnitInObjectRangeCheck> searcher(bot, nearby, check);
-    Cell::VisitObjects(bot, searcher, searchRadius);
+    Cell::VisitAllObjects(bot, searcher, searchRadius);
 
     // The destination pack (`exclude`) must NEVER become an avoid sphere — it is
     // what the caller is walking to. Formation identity is the authority;
@@ -611,7 +619,7 @@ bool DcEngageGeometry::TargetInsideBystanderPack(Player* bot, Unit* target)
     Acore::AnyUnitInObjectRangeCheck check(target, searchRadius);
     Acore::CreatureListSearcher<Acore::AnyUnitInObjectRangeCheck> searcher(
         target, nearby, check);
-    Cell::VisitObjects(target, searcher, searchRadius);
+    Cell::VisitAllObjects(target, searcher, searchRadius);
 
     // Same packmate exclusions as BystanderSpheres: a formation-mate or anything
     // within the pack radius comes along with the pull anyway, so it can never
@@ -1136,7 +1144,7 @@ bool DcEngageGeometry::IsRangedAttacker(Player* bot, Unit* u)
         c->GetUInt32Value(UNIT_VIRTUAL_ITEM_SLOT_ID + uint32(RANGED_ATTACK));
     if (ItemEntry const* ie = sItemStore.LookupEntry(rangedItemId))
     {
-        if (ie->ClassID == ITEM_CLASS_WEAPON &&
+        if (ie->Class == ITEM_CLASS_WEAPON &&
             (ie->SubClass == ITEM_SUBCLASS_WEAPON_BOW ||
              ie->SubClass == ITEM_SUBCLASS_WEAPON_GUN ||
              ie->SubClass == ITEM_SUBCLASS_WEAPON_CROSSBOW ||

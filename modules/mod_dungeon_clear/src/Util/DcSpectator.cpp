@@ -121,7 +121,7 @@ namespace
     void Announce(Player* player, std::string const& msg)
     {
         if (player->GetSession())
-            ChatHandler(player->GetSession()).SendSysMessage(msg);
+            dc_compat::SysMsg(ChatHandler(player->GetSession()), msg);
     }
 
     bool Refuse(std::string* whyNot, std::string const& reason)
