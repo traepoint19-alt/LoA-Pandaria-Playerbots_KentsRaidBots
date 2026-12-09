@@ -725,6 +725,10 @@ void WorldSession::HandleAddonMessagechatOpcode(WorldPacket& recvData)
     if (prefix.empty() || prefix.length() > 16)
         return;
 
+    // Let scripts see (and optionally swallow) addon traffic.
+    if (!sScriptMgr->OnPlayerAddonMessage(sender, uint32(type), prefix, message))
+        return;
+
     // Logging enabled?
     if (sWorld->getBoolConfig(CONFIG_CHATLOG_ADDON))
     {

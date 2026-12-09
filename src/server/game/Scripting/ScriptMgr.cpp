@@ -1519,6 +1519,15 @@ void ScriptMgr::OnPlayerChat(Player* player, uint32 type, uint32 lang, std::stri
     FOREACH_SCRIPT(PlayerScript)->OnChat(player, type, lang, msg);
 }
 
+bool ScriptMgr::OnPlayerAddonMessage(Player* player, uint32 type, std::string const& prefix, std::string const& message)
+{
+    bool relay = true;
+    FOR_SCRIPTS_RET(PlayerScript, itr, end, true)
+        if (!itr->second->OnAddonMessage(player, type, prefix, message))
+            relay = false;
+    return relay;
+}
+
 void ScriptMgr::OnPlayerChat(Player* player, uint32 type, uint32 lang, std::string& msg, Player* receiver)
 {
     FOREACH_SCRIPT(PlayerScript)->OnChat(player, type, lang, msg, receiver);

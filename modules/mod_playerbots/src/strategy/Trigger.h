@@ -47,6 +47,12 @@ public:
     {
     }  // reorder args - whipowill
 
+    // AzerothCore playerbots style: TriggerNode("name", { NextAction(...), ... })
+    TriggerNode(std::string const name, std::vector<NextAction> const& handlers)
+        : trigger(nullptr), handlers(NextAction::fromVector(handlers)), name(name)
+    {
+    }
+
     virtual ~TriggerNode() { NextAction::destroy(handlers); }
 
     Trigger* getTrigger() { return trigger; }

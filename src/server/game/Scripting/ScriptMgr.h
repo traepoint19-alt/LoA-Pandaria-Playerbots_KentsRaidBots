@@ -776,6 +776,10 @@ public:
     // The following methods are called when a player sends a chat message.
     virtual void OnChat(Player* /*player*/, uint32 /*type*/, uint32 /*lang*/, std::string& /*msg*/) { }
 
+    // Called for every addon message (SendAddonMessage) before it is relayed.
+    // Return false to swallow it.
+    virtual bool OnAddonMessage(Player* /*player*/, uint32 /*type*/, std::string const& /*prefix*/, std::string const& /*message*/) { return true; }
+
     virtual void OnChat(Player* /*player*/, uint32 /*type*/, uint32 /*lang*/, std::string& /*msg*/, Player* /*receiver*/) { }
 
     virtual void OnChat(Player* /*player*/, uint32 /*type*/, uint32 /*lang*/, std::string& /*msg*/, Group* /*group*/) { }
@@ -1217,6 +1221,7 @@ public: /* PlayerScript */
     void OnPlayerDuelStart(Player* player1, Player* player2);
     void OnPlayerDuelEnd(Player* winner, Player* loser, DuelCompleteType type);
     void OnPlayerChat(Player* player, uint32 type, uint32 lang, std::string& msg);
+    bool OnPlayerAddonMessage(Player* player, uint32 type, std::string const& prefix, std::string const& message);
     void OnPlayerChat(Player* player, uint32 type, uint32 lang, std::string& msg, Player* receiver);
     void OnPlayerChat(Player* player, uint32 type, uint32 lang, std::string& msg, Group* group);
     void OnPlayerChat(Player* player, uint32 type, uint32 lang, std::string& msg, Guild* guild);

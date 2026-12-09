@@ -6,6 +6,8 @@
 #ifndef _PLAYERBOT_ACTION_H
 #define _PLAYERBOT_ACTION_H
 
+#include <vector>
+
 #include "AiObject.h"
 #include "Common.h"
 #include "Event.h"
@@ -29,6 +31,17 @@ public:
     static NextAction** merge(NextAction** what, NextAction** with);
     static NextAction** array(uint32 nil, ...);
     static void destroy(NextAction** actions);
+    // Builds a null-terminated array from a list, for code written against
+    // AzerothCore playerbots' std::vector<NextAction> handler lists
+    // (mod_dungeon_clear).
+    static NextAction** fromVector(std::vector<NextAction> const& actions)
+    {
+        NextAction** res = new NextAction*[actions.size() + 1];
+        for (size_t i = 0; i < actions.size(); ++i)
+            res[i] = new NextAction(actions[i]);
+        res[actions.size()] = nullptr;
+        return res;
+    }
 
 private:
     float relevance;
