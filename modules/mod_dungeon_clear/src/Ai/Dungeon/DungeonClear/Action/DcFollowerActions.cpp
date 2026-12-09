@@ -2238,7 +2238,7 @@ namespace
             botAI->GetAiObjectContext()->GetValue<uint32>("spell id", rezAction)->Get();
         SpellInfo const* const info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
 
-        char const* verdict = spellId ? "spell not in spellbook" : "no spell id for name";
+        std::string verdict = spellId ? "spell not in spellbook" : "no spell id for name";
         if (info)
         {
             // Same construction CanCastSpell uses for its probe: a throwaway Spell,
@@ -2248,7 +2248,7 @@ namespace
             probe->m_targets.SetUnitTarget(target);
             SpellCastResult const result = probe->CheckCast(true);
             delete probe;
-            verdict = EnumUtils::ToString(result).Constant;
+            verdict = "SpellCastResult " + std::to_string(uint32(result));  // no enum names on this core
         }
 
         uint32 const maxMana = bot->GetMaxPower(POWER_MANA);
