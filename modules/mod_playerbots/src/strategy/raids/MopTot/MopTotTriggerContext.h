@@ -1,0 +1,48 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+// Throne of Thunder strategy "mop-tot" - trigger context.
+
+#ifndef PLAYERBOTS_MOPTOTTRIGGERCONTEXT_H
+#define PLAYERBOTS_MOPTOTTRIGGERCONTEXT_H
+
+#include "AiObjectContext.h"
+#include "MopTotTriggers.h"
+#include "NamedObjectContext.h"
+
+class MopTotTriggerContext : public NamedObjectContext<Trigger>
+{
+public:
+    MopTotTriggerContext()
+    {
+        creators["mop tot jr orb kite"] = &MopTotTriggerContext::mop_tot_jr_orb_kite;
+        creators["mop tot jr fissure"] = &MopTotTriggerContext::mop_tot_jr_fissure;
+        creators["mop tot jr water"] = &MopTotTriggerContext::mop_tot_jr_water;
+        creators["mop tot jr tank swap"] = &MopTotTriggerContext::mop_tot_jr_tank_swap;
+        creators["mop tot focus target"] = &MopTotTriggerContext::mop_tot_focus_target;
+    }
+
+private:
+    static Trigger* mop_tot_jr_orb_kite(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot jr orb kite", MopTot::HazardKind::JrOrbKite);
+    }
+
+    static Trigger* mop_tot_jr_fissure(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot jr fissure", MopTot::HazardKind::JrFissure);
+    }
+
+    static Trigger* mop_tot_jr_water(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot jr water", MopTot::HazardKind::JrWater);
+    }
+
+    static Trigger* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapTrigger(botAI); }
+    static Trigger* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusTrigger(botAI); }
+};
+
+#endif

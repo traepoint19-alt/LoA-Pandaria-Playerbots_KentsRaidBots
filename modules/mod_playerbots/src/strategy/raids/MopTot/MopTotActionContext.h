@@ -1,0 +1,33 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+// Throne of Thunder strategy "mop-tot" - action context.
+
+#ifndef PLAYERBOTS_MOPTOTACTIONCONTEXT_H
+#define PLAYERBOTS_MOPTOTACTIONCONTEXT_H
+
+#include "Action.h"
+#include "AiObjectContext.h"
+#include "MopTotActions.h"
+#include "NamedObjectContext.h"
+
+class MopTotActionContext : public NamedObjectContext<Action>
+{
+public:
+    MopTotActionContext()
+    {
+        creators["mop tot escape"] = &MopTotActionContext::mop_tot_escape;
+        creators["mop tot focus target"] = &MopTotActionContext::mop_tot_focus_target;
+        creators["mop tot jr tank swap"] = &MopTotActionContext::mop_tot_jr_tank_swap;
+    }
+
+private:
+    static Action* mop_tot_escape(PlayerbotAI* botAI) { return new MopTotEscapeAction(botAI); }
+    static Action* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusAction(botAI); }
+    static Action* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapAction(botAI); }
+};
+
+#endif

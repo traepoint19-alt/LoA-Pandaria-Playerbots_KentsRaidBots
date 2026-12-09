@@ -12,6 +12,7 @@
 
 #include "ChatActionContext.h"
 #include "DungeonContexts.h"
+#include "RaidContexts.h"
 #include "AiObjectContextExtensions.h"
 #include "ChatTriggerContext.h"
 #include "SharedValueContext.h"
@@ -44,6 +45,12 @@ AiObjectContext::AiObjectContext(PlayerbotAI* botAI) : PlayerbotAIAware(botAI)
     DungeonContexts::AddActionContexts(actionContexts);
     DungeonContexts::AddTriggerContexts(triggerContexts);
     DungeonContexts::AddValueContexts(valueContexts);
+
+    // Mists of Pandaria raids (strategy/raids/RaidContexts.h)
+    RaidContexts::AddStrategyContexts(strategyContexts);
+    RaidContexts::AddActionContexts(actionContexts);
+    RaidContexts::AddTriggerContexts(triggerContexts);
+    RaidContexts::AddValueContexts(valueContexts);
 
     // Contexts other modules (mod_dungeon_clear) registered at startup.
     AiObjectContextExtensions::Apply(strategyContexts, actionContexts, triggerContexts, valueContexts);
