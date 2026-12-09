@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcPbApi.h"
 #include "DcTankForm.h"
 
 #include "Log.h"
@@ -42,7 +43,7 @@ namespace DcTankForm
         if (!botAI->HasStrategy("bear", BOT_STATE_COMBAT))
             return false;
 
-        return botAI->HasSpell(kDireBear) || botAI->HasSpell(kBear);
+        return dc_pb::HasSpell(botAI, kDireBear) || dc_pb::HasSpell(botAI, kBear);
     }
 
     bool EnsureBearForm(PlayerbotAI* botAI)
@@ -68,7 +69,7 @@ namespace DcTankForm
         if (form != FORM_NONE)
             botAI->RemoveShapeshift();
 
-        char const* const spell = botAI->HasSpell(kDireBear) ? kDireBear : kBear;
+        char const* const spell = dc_pb::HasSpell(botAI, kDireBear) ? kDireBear : kBear;
 
         // CanCastSpell first so the ordinary blocked cases — mid-GCD, out of
         // mana, silenced — cost a cheap predicate instead of a failed cast

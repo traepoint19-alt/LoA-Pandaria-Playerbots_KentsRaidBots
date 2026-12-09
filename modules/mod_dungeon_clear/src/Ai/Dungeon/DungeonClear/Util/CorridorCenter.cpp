@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "MMapFactory.h"
 #include "CorridorCenter.h"
 
 #include <algorithm>
@@ -281,7 +282,7 @@ void CorridorCenter::Center(Player* bot, std::vector<G3D::Vector3>& pts, Params 
     Map* map = bot->GetMap();
     if (!map)
         return;
-    dtNavMesh const* navMesh = map->GetMapCollisionData().GetMMapData().GetNavMesh();
+    dtNavMesh const* navMesh = MMAP::MMapFactory::createOrGetMMapManager()->GetNavMesh(map->GetId());
     if (!navMesh)
         return;
 

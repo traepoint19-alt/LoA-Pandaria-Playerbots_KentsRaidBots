@@ -203,9 +203,11 @@ namespace DcActionShared
         // land. (The provisioning side of the same bug — InitAmmo re-run only for
         // hunters after the spec re-gear swapped the weapon — is fixed in
         // DcTestRunJob; this is the guard for a real player's mismatched slot.)
-        if (needsAmmo)
+        // Pandaria port: Mists of Pandaria has no ammunition, so a ranged
+        // weapon always has what it needs.
+        if (needsAmmo && false)
         {
-            uint32 const ammoId = bot->GetUInt32Value(PLAYER_AMMO_ID);
+            uint32 const ammoId = 0;
             if (!ammoId)
                 return std::nullopt;
             ItemTemplate const* const ammo = sObjectMgr->GetItemTemplate(ammoId);
@@ -624,7 +626,7 @@ namespace DcActionShared
         {
             hasAnchorRoute = DungeonClearRouteRegistry::Get(target.mapId, map->GetDifficulty(),
                                                             target.entry) != nullptr;
-            directRoute = !DisableMgr::IsPathfindingEnabled(map);
+            directRoute = !DisableMgr::IsPathfindingEnabled(map ? map->GetId() : 0);
         }
 
         if (!asyncEnabled || hasAnchorRoute || directRoute)
@@ -655,8 +657,10 @@ namespace DcActionShared
 
         // Pin the navmesh alive across the worker round-trip. If the map has no
         // navmesh, fall back to a synchronous build so the bot never wedges.
-        std::shared_ptr<dtNavMesh> meshRef =
-            map ? map->GetMapCollisionData().GetMMapNavMeshSharedPtr() : std::shared_ptr<dtNavMesh>();
+        // Pandaria port: the 5.4.8 MMapManager owns its navmeshes outright and
+        // loads/unloads tiles on the map thread, so a worker thread may not
+        // query one concurrently. Always take the synchronous build.
+        std::shared_ptr<dtNavMesh> meshRef;
         if (!meshRef)
         {
             ChunkedPathfinder::Result built =
@@ -837,7 +841,7 @@ bool DcMovementAction::DcMoveTo(uint32 mapId, float x, float y, float z, bool id
         else if (DcMoveDeferred(priority))
             why = "deferred by the movement arbiter (an equal-or-higher priority move "
                   "still holds — this one is being starved)";
-        else if (IsDuplicateMove(x, y, destZ))
+        else if (IsDuplicateMove(bot->GetMapId(), x, y, destZ))
             why = "IsDuplicateMove (same destination re-issued inside maxWaitForMove)";
         else
             why = "no route / other — stock found no path it would walk to this "

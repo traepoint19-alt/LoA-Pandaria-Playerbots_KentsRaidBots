@@ -9,6 +9,7 @@
 #ifndef MOD_DUNGEONCLEAR_LOSCOMPAT_H
 #define MOD_DUNGEONCLEAR_LOSCOMPAT_H
 
+#include "DcPandariaCompat.h"
 #include "DisableMgr.h"
 #include "Map.h"
 #include "Object.h"

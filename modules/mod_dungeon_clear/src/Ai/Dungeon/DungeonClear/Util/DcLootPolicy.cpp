@@ -330,22 +330,22 @@ bool DcLootPolicy::CorpseHasTakeableLoot(Player* bot, Creature* creature, uint32
         // Won by / reserved for someone else. (A roll we WIN delivers the item
         // automatically; we never come back to the corpse for it, so skipping
         // here loses nothing.)
-        if (item.rollWinnerGUID && item.rollWinnerGUID != bot->GetGUID())
-            continue;
+        // (Pandaria port: LootItem keeps no roll winner; the is_blocked test
+        // below covers an unresolved roll.)
 
         // Above-threshold group-loot item under an unresolved roll: not
         // free-lootable by us now (and won items arrive without re-looting).
-        if (item.is_blocked && item.rollWinnerGUID != bot->GetGUID())
+        if (item.is_blocked)
             continue;
 
         // Round-robin / explicitly-allowed looter set that excludes us.
-        if (!item.freeforall && !item.GetAllowedLooters().empty() &&
-            !item.GetAllowedLooters().count(bot->GetGUID()))
+        if (!item.freeforall && !item.allowedGUIDs.empty() &&
+            !item.allowedGUIDs.count(bot->GetGUID()))
             continue;
 
         // Faction / condition / quest eligibility (mirrors the server's own
         // visibility check).
-        if (!item.AllowedForPlayer(bot, creature->GetGUID()))
+        if (!item.AllowedForPlayer(bot, creature))
             continue;
 
         ItemTemplate const* proto = sObjectMgr->GetItemTemplate(item.itemid);
@@ -397,7 +397,7 @@ std::string DcLootPolicy::DescribePendingBossLoot(Player* driver, std::vector<Du
         Creature* c = kv.second;
         if (!c || c->IsAlive() || !bossEntries.count(c->GetEntry()))
             continue;
-        if (!c->HasDynamicFlag(UNIT_DYNFLAG_LOOTABLE) || c->GetLootRecipientGroup() != group)
+        if (!c->HasFlag(OBJECT_FIELD_DYNAMIC_FLAGS, UNIT_DYNFLAG_LOOTABLE) || c->GetLootRecipientGroup() != group)
             continue;
         if (!c->IsWithinDist(driver, kPendingBossLootRange))
             continue;

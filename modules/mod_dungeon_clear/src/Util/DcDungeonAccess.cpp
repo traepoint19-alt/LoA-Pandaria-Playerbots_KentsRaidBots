@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "QuestDef.h"
 #include "Util/DcDungeonAccess.h"
 
 // Pandaria port: AzerothCore AreaDefines.h has no counterpart here.
@@ -64,19 +65,15 @@ namespace
 
 namespace DcDungeonAccess
 {
+    using dc_compat::MarkQuestRewarded;
+
     bool UnlockTravel(Player* bot)
     {
-        if (!bot || !bot->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_TELEPORT))
-            return false;
-        if (bot->GetMapId() != MAP_EBON_HOLD || bot->HasSpell(SPELL_DEATH_GATE))
-            return false;
-
-        bot->learnSpell(SPELL_DEATH_GATE);
-        LOG_INFO("playerbots.dungeonclear",
-                 "ACCESS {} is a death knight still on Acherus without Death Gate — taught it "
-                 "{} so it can leave the starting zone",
-                 bot->GetName(), SPELL_DEATH_GATE);
-        return true;
+        // Pandaria port: a fresh death knight in Mists of Pandaria leaves
+        // Acherus through its starting quest chain like any other start zone;
+        // there is no Death Gate lock to lift.
+        (void)bot;
+        return false;
     }
 
     std::string GrantEntry(Player* bot, std::uint32_t mapId, Difficulty difficulty)
@@ -85,65 +82,48 @@ namespace DcDungeonAccess
             return {};
 
         std::string summary;
-        if (UnlockTravel(bot))
-            Append(summary, Acore::StringFormat("spell {} (Death Gate)", SPELL_DEATH_GATE));
 
         // The Halls of Reflection intro shortcut — not an entry gate, so it is
         // granted BEFORE the requirement lookup and survives the `!ar` early
         // return below. See the note by the constants.
         if (mapId == MAP_HALLS_OF_REFLECTION)
         {
-            std::uint32_t const skip = bot->GetTeamId(true) == TEAM_HORDE
+            std::uint32_t const skip = bot->GetTeamId() == TEAM_HORDE
                                            ? QUEST_WRATH_OF_THE_LICH_KING_H
                                            : QUEST_WRATH_OF_THE_LICH_KING_A;
             if (!bot->GetQuestRewardStatus(skip))
             {
-                bot->SetRewardedQuest(skip);
+                MarkQuestRewarded(bot, skip);
                 Append(summary, Acore::StringFormat("quest {} (skips the 224.5s intro)", skip));
             }
         }
 
-        DungeonProgressionRequirements const* ar =
-            sObjectMgr->GetAccessRequirement(mapId, difficulty);
+        // Pandaria port: 5.4.8 keeps one flat AccessRequirement row per map
+        // and difficulty (an item or two, a quest per faction, an achievement).
+        AccessRequirement const* ar = sObjectMgr->GetAccessRequirement(mapId, difficulty);
         if (!ar)
             return summary;
 
-        // Satisfy() tests a row against the bot's ORIGINAL team, and treats a
-        // TEAM_NEUTRAL row as applying to everyone. Mirror both, so we never
-        // hand a bot the opposite faction's attunement.
-        TeamId const team = bot->GetTeamId(true);
-        auto applies = [team](ProgressionRequirement const* req)
-        { return req->faction == TEAM_NEUTRAL || req->faction == team; };
-
-        for (ProgressionRequirement const* req : ar->quests)
+        std::uint32_t const quest = bot->GetTeamId() == TEAM_HORDE ? ar->quest_H : ar->quest_A;
+        if (quest && !bot->GetQuestRewardStatus(quest))
         {
-            if (!applies(req) || bot->GetQuestRewardStatus(req->id))
-                continue;
-            // The requirement only ever reads GetQuestRewardStatus, so marking
-            // the quest rewarded is the whole grant — no reward items, no XP,
-            // no chain side effects. It persists with the character, so a
-            // recycled bot pays for it once.
-            bot->SetRewardedQuest(req->id);
-            Append(summary, Acore::StringFormat("quest {}", req->id));
+            MarkQuestRewarded(bot, quest);
+            Append(summary, Acore::StringFormat("quest {}", quest));
         }
 
-        for (ProgressionRequirement const* req : ar->achievements)
-        {
-            if (!applies(req) || bot->HasAchieved(req->id))
-                continue;
-            if (AchievementEntry const* entry = sAchievementStore.LookupEntry(req->id))
+        if (ar->achievement && !bot->HasAchieved(ar->achievement))
+            if (AchievementEntry const* entry = sAchievementStore.LookupEntry(ar->achievement))
             {
                 bot->CompletedAchievement(entry);
-                Append(summary, Acore::StringFormat("achievement {}", req->id));
+                Append(summary, Acore::StringFormat("achievement {}", ar->achievement));
             }
-        }
 
-        for (ProgressionRequirement const* req : ar->items)
+        for (std::uint32_t item : { ar->item, ar->item2 })
         {
-            if (!applies(req) || bot->HasItemCount(req->id, 1))
+            if (!item || bot->HasItemCount(item, 1))
                 continue;
-            if (bot->AddItem(req->id, 1))
-                Append(summary, Acore::StringFormat("item {}", req->id));
+            if (bot->AddItem(item, 1))
+                Append(summary, Acore::StringFormat("item {}", item));
         }
 
         if (!summary.empty())

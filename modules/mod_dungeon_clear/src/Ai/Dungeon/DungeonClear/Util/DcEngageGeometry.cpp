@@ -356,7 +356,7 @@ std::vector<DcEngageGeometry::AvoidSphere> DcEngageGeometry::BystanderSpheres(
     {
         if (!c || !c->IsAlive() || c == exclude)
             continue;
-        if (!bot->IsHostileTo(c) || c->IsCritter() || c->IsTotem() || IsDisplayedDead(c))
+        if (!bot->IsHostileTo(c) || (c->GetCreatureType() == CREATURE_TYPE_CRITTER) || c->IsTotem() || IsDisplayedDead(c))
             continue;
         // Already fighting us: its aggro is spent, and treating it as an obstacle
         // would make the tank orbit the pack it is currently tanking.
@@ -633,7 +633,7 @@ bool DcEngageGeometry::TargetInsideBystanderPack(Player* bot, Unit* target)
     {
         if (!c || !c->IsAlive() || c == target)
             continue;
-        if (!bot->IsHostileTo(c) || c->IsCritter() || c->IsTotem() || IsDisplayedDead(c))
+        if (!bot->IsHostileTo(c) || (c->GetCreatureType() == CREATURE_TYPE_CRITTER) || c->IsTotem() || IsDisplayedDead(c))
             continue;
         // Already fighting us: its aggro is spent — it is not a pack we can wake.
         if (c->IsInCombat())
@@ -1111,7 +1111,7 @@ bool DcEngageGeometry::TankReachedRoomByPath(Player* bot, AiObjectContext* ctx,
 
 bool DcEngageGeometry::IsDisplayedDead(Unit const* u)
 {
-    return u && u->HasDynamicFlag(UNIT_DYNFLAG_DEAD);
+    return u && u->HasFlag(OBJECT_FIELD_DYNAMIC_FLAGS, UNIT_DYNFLAG_DEAD);
 }
 
 bool DcEngageGeometry::IsRangedAttacker(Player* bot, Unit* u)
@@ -1141,7 +1141,7 @@ bool DcEngageGeometry::IsRangedAttacker(Player* bot, Unit* u)
     // mean the mob attacks from afar; thrown is excluded (short range — the mob
     // closes to throwing distance, which is effectively melee for our purposes).
     uint32 const rangedItemId =
-        c->GetUInt32Value(UNIT_VIRTUAL_ITEM_SLOT_ID + uint32(RANGED_ATTACK));
+        c->GetUInt32Value(UNIT_FIELD_VIRTUAL_ITEM_ID + uint32(RANGED_ATTACK));
     if (ItemEntry const* ie = sItemStore.LookupEntry(rangedItemId))
     {
         if (ie->Class == ITEM_CLASS_WEAPON &&

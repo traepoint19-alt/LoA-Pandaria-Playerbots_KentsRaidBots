@@ -145,7 +145,7 @@ namespace DcMovement
                 if (!escortGlide && !bot->isMoving())
                     return;
                 StopActiveSplineGlide(bot);
-                bot->StopMovingOnCurrentPos();
+                bot->StopMoving();
                 return;
             }
 
@@ -154,7 +154,7 @@ namespace DcMovement
                 // MOVEMENT_COMBAT MoveTo lurks under the CC generator and would
                 // resume the moment the impairment clears.
                 StopActiveSplineGlide(bot);
-                bot->StopMovingOnCurrentPos();
+                bot->StopMoving();
                 return;
         }
     }

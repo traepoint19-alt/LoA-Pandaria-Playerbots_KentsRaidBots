@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLfgCompat.h"
 #include "Util/DcPoolBots.h"
 
 #include <algorithm>
@@ -54,8 +55,7 @@ namespace
 
     SafeSpot CapitalSpot(bool alliance)
     {
-        if (GameTele const* tele = sObjectMgr->GetGameTele(alliance ? "Stormwind" : "Orgrimmar",
-                                                           /*exactSearch*/ true))
+        if (GameTele const* tele = sObjectMgr->GetGameTeleExactName(alliance ? "Stormwind" : "Orgrimmar"))
             return SafeSpot{tele->mapId, tele->position_x, tele->position_y, tele->position_z,
                             tele->orientation};
 
@@ -97,7 +97,7 @@ namespace DcPoolBots
                                   std::function<bool(ObjectGuid)> const& heldByCaller)
     {
         auto const& pool =
-            sRandomPlayerbotMgr.addclassCache[RandomPlayerbotMgr::GetTeamClassIdx(alliance, classId)];
+            sRandomPlayerbotMgr->AddclassCache()[RandomPlayerbotMgr::GetTeamClassIdx(alliance, classId)];
 
         std::vector<ObjectGuid> available;
         std::vector<ObjectGuid> fresh;  // available, and not on the avoid list
@@ -126,7 +126,7 @@ namespace DcPoolBots
         for (std::uint8_t classId = CLASS_WARRIOR; classId < MAX_CLASSES; ++classId)
         {
             auto const& pool =
-                sRandomPlayerbotMgr.addclassCache[RandomPlayerbotMgr::GetTeamClassIdx(alliance, classId)];
+                sRandomPlayerbotMgr->AddclassCache()[RandomPlayerbotMgr::GetTeamClassIdx(alliance, classId)];
             for (ObjectGuid const& guid : pool)
                 if (IsFree(guid, heldByCaller))
                     ++n;
@@ -183,12 +183,12 @@ namespace DcPoolBots
 
     bool CreditDeathKnightChain(Player* bot)
     {
-        if (!bot->IsClass(CLASS_DEATH_KNIGHT) || bot->IsQuestRewarded(kDkChainQuestAlliance) ||
+        if (!(bot->GetClass() == CLASS_DEATH_KNIGHT) || bot->IsQuestRewarded(kDkChainQuestAlliance) ||
             bot->IsQuestRewarded(kDkChainQuestHorde))
             return false;
 
-        bot->SetRewardedQuest(bot->GetTeamId(true) == TEAM_ALLIANCE ? kDkChainQuestAlliance
-                                                                   : kDkChainQuestHorde);
+        dc_compat::MarkQuestRewarded(bot, bot->GetTeamId() == TEAM_ALLIANCE ? kDkChainQuestAlliance
+                                                                            : kDkChainQuestHorde);
         return true;
     }
 
@@ -197,7 +197,7 @@ namespace DcPoolBots
         // Any LFG state at all is a queue we did not ask for (a leftover from
         // the random-bot rotation, or an earlier fill). Leave it and wait: the
         // packet is asynchronous, so the state clears a tick or two later.
-        if (sLFGMgr->GetState(bot->GetGUID()) != lfg::LFG_STATE_NONE)
+        if (dc_lfg::GetState(bot->GetGUID()) != lfg::LFG_STATE_NONE)
         {
             if (!lfgLeaveSent)
             {
@@ -234,7 +234,7 @@ namespace DcPoolBots
     {
         if (bot)
         {
-            if (sLFGMgr->GetState(guid) != lfg::LFG_STATE_NONE)
+            if (dc_lfg::GetState(guid) != lfg::LFG_STATE_NONE)
                 bot->GetSession()->QueuePacket(new WorldPacket(CMSG_LFG_LEAVE));
             if (Group* grp = bot->GetGroup())
                 grp->RemoveMember(guid);
@@ -246,8 +246,8 @@ namespace DcPoolBots
         // Whichever holder owns the login. The masterless path files these
         // under sRandomPlayerbotMgr, but check the map rather than assume it:
         // a bot handed to a player's party can have been re-filed since.
-        if (sRandomPlayerbotMgr.GetPlayerBot(guid))
-            sRandomPlayerbotMgr.LogoutPlayerBot(guid);
+        if (sRandomPlayerbotMgr->GetPlayerBot(guid))
+            sRandomPlayerbotMgr->LogoutPlayerBot(guid);
         else if (ObjectAccessor::FindConnectedPlayer(guid))
             LOG_WARN("playerbots.dungeonclear",
                      "{} {} bot {} is online but owned by no holder — left logged in", logTag,

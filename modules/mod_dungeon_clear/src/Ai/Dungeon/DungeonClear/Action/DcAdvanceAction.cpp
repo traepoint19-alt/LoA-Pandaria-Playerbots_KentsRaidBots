@@ -313,7 +313,7 @@ namespace
         // the first offset always "works": a blind 5yd step along +X, repeated
         // tick after tick, that walks the tank through walls
         // (tr-20260910-233100-1, out of the Trial of the Champion arena).
-        if (!DisableMgr::IsPathfindingEnabled(bot->GetMap()))
+        if (!DisableMgr::IsPathfindingEnabled(bot->GetMapId()))
             return false;
         float const x = bot->GetPositionX();
         float const y = bot->GetPositionY();
@@ -1536,7 +1536,7 @@ void DungeonClearAdvanceAction::FillHopObs(AdvanceState& st, DungeonClearApproac
         // Escort-aware halt is mandatory: Unit::StopMoving() does not cancel a
         // launched escort spline (see DcMovement.h) — StopMovingOnCurrentPos()
         // does. Getting this wrong reproduces the dc-stop-escort-spline bug class.
-        bot->StopMovingOnCurrentPos();
+        bot->StopMoving();
         obs.splineRunning = false;  // fall through to re-plan this tick
     }
 
@@ -1891,7 +1891,7 @@ DungeonClearAdvanceAction::Step DungeonClearAdvanceAction::DoOffLineRejoin(Advan
                       "[DC:{}] off-line rejoin refused while drifting ({:.1f}yd, best "
                       "{:.1f}yd) -> halting the stale move so the next tick can re-issue",
                       bot->GetName(), gap, appr.rejoinBestDev);
-            bot->StopMovingOnCurrentPos();
+            bot->StopMoving();
         }
         appr.rejoinBestDev = rv.bestDeviation;
     }

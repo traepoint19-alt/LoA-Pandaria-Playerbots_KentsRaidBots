@@ -49,7 +49,7 @@ void DungeonSpawnGraph::BuildStore()
         if (!entry)
             continue;
 
-        MapEntry const* mapEntry = sMapStore.LookupEntry(data.mapid);
+        MapEntry const* mapEntry = sMapStore.LookupEntry(data.mapId);
         if (!mapEntry || !mapEntry->IsDungeon())
             continue;
 
@@ -58,7 +58,7 @@ void DungeonSpawnGraph::BuildStore()
         node.y = data.posY;
         node.z = data.posZ;
         node.entry = entry;
-        store[data.mapid].push_back(node);
+        store[data.mapId].push_back(node);
     }
 
     // Cap pathological dungeons (CoT Strat / Old Hillsbrad have thousands of

@@ -7,6 +7,7 @@
 #ifndef MOD_DUNGEONCLEAR_DETOUREXTENDED_H
 #define MOD_DUNGEONCLEAR_DETOUREXTENDED_H
 
+#include "DcPandariaCompat.h"
 #include "DetourNavMeshQuery.h"
 
 class dtQueryFilterExt : public dtQueryFilter

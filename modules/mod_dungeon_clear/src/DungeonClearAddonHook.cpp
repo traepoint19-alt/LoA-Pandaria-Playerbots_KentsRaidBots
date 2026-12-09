@@ -20,8 +20,8 @@
 #include <cstdlib>
 
 #include "ScriptMgr.h"
-#include "PlayerScript.h"
 #include "Chat.h"
+#include "Util/DcAddonPacket.h"
 #include "Log.h"
 #include "Player.h"
 #include "ServerFacade.h"
@@ -44,12 +44,10 @@ namespace
         if (!player)
             return;
 
+        // Whisper-to-self reaches the player whether or not they are grouped.
         WorldPacket data;
-        ChatHandler::BuildChatPacket(data, CHAT_MSG_PARTY, LANG_ADDON, player->GetGUID(),
-                                     ObjectGuid::Empty, payload, CHAT_TAG_NONE,
-                                     player->GetName());
-
-        ServerFacade::instance()->SendPacket(player, &data);
+        dc_compat::BuildAddonPacket(data, CHAT_MSG_WHISPER, player, player, payload);
+        player->SendDirectMessage(&data);
     }
 
     // Send an error back to the player via the addon message channel.
@@ -164,11 +162,7 @@ class DungeonClearAddonHookScript : public PlayerScript
 {
 public:
     DungeonClearAddonHookScript()
-        : PlayerScript("DungeonClearAddonHookScript", {
-            PLAYERHOOK_ON_BEFORE_SEND_CHAT_MESSAGE,
-            PLAYERHOOK_CAN_PLAYER_USE_GROUP_CHAT,
-            PLAYERHOOK_ON_LOGOUT
-        }) {}
+        : PlayerScript("DungeonClearAddonHookScript") {}
 
     // True for the addon's client->server control messages, which ride in as an
     // addon chat line of the form "DC\tCMD\t<sub>[\t<param>]". Shared by the
@@ -199,7 +193,7 @@ public:
     // Per-run overrides are keyed by the leader tank's GUID; drop them when that
     // player logs out so stale leader GUIDs don't accumulate. A no-op for any
     // player who never owned a run.
-    void OnPlayerLogout(Player* player) override
+    void OnLogout(Player* player) override
     {
         if (!DcModule::IsEnabled())
             return;  // no run can exist, so no override store to clear
@@ -215,12 +209,24 @@ public:
     // fell through to the default and logged
     // "CHAT: unknown message type 4294967295, lang: 4294967295" — once per
     // command, and constantly from the addon's status-poll heartbeat.
-    bool OnPlayerCanUseChat(Player* /*player*/, uint32 type, uint32 lang, std::string& msg, Group* /*group*/) override
+    // Pandaria port: addon messages arrive with prefix and body split
+    // (SendAddonMessage("DC", "CMD\t...")). Rebuild the 3.3.5 one-line form
+    // the parser below expects, act on it, and swallow it so the core never
+    // relays our control traffic to the rest of the group.
+    bool OnAddonMessage(Player* player, uint32 type, std::string const& prefix,
+                        std::string const& message) override
     {
-        return !IsDcAddonCommand(type, lang, msg);
+        if (prefix != "DC")
+            return true;
+        std::string msg = "DC\t" + message;
+        uint32 lang = LANG_ADDON;
+        if (!IsDcAddonCommand(type, lang, msg))
+            return true;
+        OnPlayerBeforeSendChatMessage(player, type, lang, msg);
+        return false;
     }
 
-    void OnPlayerBeforeSendChatMessage(Player* player, uint32& type, uint32& lang, std::string& msg) override
+    void OnPlayerBeforeSendChatMessage(Player* player, uint32& type, uint32& lang, std::string& msg)
     {
         // Only our addon control messages ("DC\tCMD\t...", on party/raid addon
         // chat). The addon sends on RAID when the player is in a raid so the

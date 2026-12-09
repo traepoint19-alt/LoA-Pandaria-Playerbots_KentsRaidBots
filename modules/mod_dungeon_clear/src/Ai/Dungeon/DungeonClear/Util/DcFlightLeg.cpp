@@ -84,7 +84,7 @@ namespace DcFlightLeg
             return;
         st.ocBaseGuid = base->GetGUID();
 
-        bot->SetClientControl(base, /*allowMove*/ false, /*packetOnly*/ true);
+        dc_compat::SetClientControl(bot, base, /*allowMove*/ false, /*packetOnly*/ true);
         base->AddUnitState(UNIT_STATE_IGNORE_PATHFINDING);
 
         uint32 const flags = base->GetUnitMovementFlags();

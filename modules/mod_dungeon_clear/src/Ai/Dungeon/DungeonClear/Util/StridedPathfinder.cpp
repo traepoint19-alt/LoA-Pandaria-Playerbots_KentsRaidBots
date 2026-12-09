@@ -295,7 +295,7 @@ StridedPathfinder::Result StridedPathfinder::Build(Player* bot, uint32 mapId, ui
     // nudges between the Argent champion and the Black Knight marched the whole
     // party out through the Trial of the Champion arena's north side. The core
     // moves every unit on these maps in a straight line; route the same way.
-    if (!DisableMgr::IsPathfindingEnabled(map))
+    if (!DisableMgr::IsPathfindingEnabled(map->GetId()))
         return DirectRoute(tx, ty, tz);
 
     // Snap the target so its position is guaranteed on-mesh. The boss list

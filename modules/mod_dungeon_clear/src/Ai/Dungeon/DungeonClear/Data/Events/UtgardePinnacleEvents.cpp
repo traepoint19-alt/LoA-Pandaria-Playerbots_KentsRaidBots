@@ -126,7 +126,7 @@ namespace
         if (!inst || inst->GetData(DATA_SKADI) != IN_PROGRESS)
             return false;
 
-        Creature* grauf = inst->GetCreature(DATA_GRAUF);
+        Creature* grauf = dc_compat::InstCreature(inst, DATA_GRAUF);
         return grauf && grauf->IsAlive();
     }
 

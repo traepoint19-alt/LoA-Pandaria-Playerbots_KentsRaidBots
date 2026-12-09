@@ -261,7 +261,7 @@ namespace
         h.board.Clear(h.ourSide == DcChess::Side::Horde);
 
         std::list<Creature*> found;
-        leader->GetCreatureListWithEntryInGrid(
+        dc_compat::CreatureListInGrid(leader,
             found, std::vector<uint32>(PIECE_ENTRIES.begin(), PIECE_ENTRIES.end()), SCAN_YD);
         for (Creature* c : found)
         {
@@ -488,11 +488,13 @@ namespace
                 if (!trigger)
                     continue;
                 uint32 const spell = o.kind == DcChess::OrderKind::Move ? info->moveSpell : DcChess::SPELL_CHANGE_FACING;
-                SpellCastResult r = piece->CastSpell(trigger, spell, false);
+                piece->CastSpell(trigger, spell, false);  // Pandaria port: returns nothing
+                SpellCastResult r = SPELL_CAST_OK;
                 bool triggered = false;
                 if (r != SPELL_CAST_OK)
                 {
-                    r = piece->CastSpell(trigger, spell, true);
+                    piece->CastSpell(trigger, spell, true);
+                    r = SPELL_CAST_OK;
                     triggered = true;
                 }
                 ++ch.ordersIssued;
@@ -1141,7 +1143,7 @@ namespace DcKarazhan
                 float cx, cy;
                 BoardCentre(cx, cy);
                 bot->GetMotionMaster()->Clear();
-                bot->NearTeleportTo(x, y, HALL_FLOOR_Z + SEAT_DROP_YD, bot->GetAbsoluteAngle(cx, cy));
+                dc_compat::NearTeleport(bot, x, y, HALL_FLOOR_Z + SEAT_DROP_YD, bot->GetAbsoluteAngle(cx, cy));
                 LOG_DEBUG("playerbots.dungeonclear", "DC_CHESS {} holds its piece: to seat {}", bot->GetName(),
                           DcLeaderSignal::GetChessSeat(bot));
             }

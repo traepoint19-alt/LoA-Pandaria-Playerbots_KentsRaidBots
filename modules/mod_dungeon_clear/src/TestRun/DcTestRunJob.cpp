@@ -375,7 +375,7 @@ std::unique_ptr<DcTestRunJob> DcTestRunJob::CreateWithComp(Player* gm, DcTestDun
     }
 
     PlayerbotMgr* mgr = GET_PLAYERBOT_MGR(gm);
-    bool const isAlliance = gm->GetTeamId(true) == TEAM_ALLIANCE;
+    bool const isAlliance = gm->GetTeamId() == TEAM_ALLIANCE;
 
     // Claim one offline addclass-pool character of `classId` (the `addclass`
     // command's own selection rules), or Empty if none is free.
@@ -1886,7 +1886,7 @@ void DcTestRunJob::TrackPulls(Player* tank)
         if (!u || !u->IsAlive())
             return;
         Creature const* c = u->ToCreature();
-        if (!c || c->IsCritter() || c->IsTotem())
+        if (!c || (c->GetCreatureType() == CREATURE_TYPE_CRITTER) || c->IsTotem())
             return;
         if (engaged.insert(c->GetGUID()).second && c->isElite())
             ++elites;

@@ -8,6 +8,19 @@
 #ifndef MOD_DUNGEONCLEAR_PANDARIACOMPAT_H
 #define MOD_DUNGEONCLEAR_PANDARIACOMPAT_H
 
+#include "Common.h"
+#include "DatabaseEnv.h"
+#include "Map.h"
+#include "Player.h"
+#include "Creature.h"
+#include "CreatureAI.h"
+#include "DynamicObject.h"
+#include "Corpse.h"
+#include "AreaTrigger.h"
+#include "GameObject.h"
+#include "ObjectMgr.h"
+#include "ItemPrototype.h"
+#include "DBCStores.h"
 #include "Define.h"
 #include "Log.h"
 #include "Config.h"
@@ -129,11 +142,63 @@ namespace dc_compat
 namespace dc_compat
 {
     template <class H>
-    inline void SysMsg(H* h, std::string const& msg) { dc_compat::SysMsg(h, msg.c_str()); }
+    inline void SysMsg(H* h, std::string const& msg) { h->SendSysMessage(msg.c_str()); }
     template <class H>
-    inline void SysMsg(H* h, char const* msg) { dc_compat::SysMsg(h, msg); }
+    inline void SysMsg(H* h, char const* msg) { h->SendSysMessage(msg); }
     template <class H>
-    inline void SysMsg(H* h, std::string_view msg) { dc_compat::SysMsg(h, std::string(msg).c_str()); }
+    inline void SysMsg(H* h, std::string_view msg) { h->SendSysMessage(std::string(msg).c_str()); }
+    // ChatHandler(session).SendSysMessage(...) on a temporary
+    template <class H, class M>
+        requires(!std::is_pointer_v<std::remove_reference_t<H>>)
+    inline void SysMsg(H&& h, M&& msg) { SysMsg(&h, std::forward<M>(msg)); }
+}
+
+// ---- calls whose AzerothCore form has extra trailing arguments -------------
+namespace dc_compat
+{
+    // NearTeleportTo(x, y, z, o, casting, vehicleTeleport, withPet): 5.4.8 has (x, y, z, o, casting)
+    template <class P, class... Rest>
+    inline void NearTeleport(P* p, float x, float y, float z, float o, bool casting = false, Rest&&...)
+    {
+        p->NearTeleportTo(x, y, z, o, casting);
+    }
+
+    // SetClientControl(target, allowMove, packetOnly): 5.4.8 has (target, allowMove)
+    template <class P, class T, class... Rest>
+    inline void SetClientControl(P* p, T* target, bool allowMove, Rest&&...)
+    {
+        p->SetClientControl(target, allowMove);
+    }
+
+    // GetNearPoint(searcher, x, y, z, searcherSize, distance2d, absAngle):
+    // 5.4.8 has no searcherSize; it adds the searcher's size itself.
+    template <class O, class S>
+    inline void GetNearPoint(O* o, S* searcher, float& x, float& y, float& z, float /*searcherSize*/,
+                             float distance2d, float absAngle)
+    {
+        o->GetNearPoint(searcher, x, y, z, distance2d, absAngle);
+    }
+
+    // InstanceScript::GetPersistentData is AzerothCore-only; the 5.4.8
+    // instance scripts keep no such store.
+    template <class I>
+    inline uint32 GetPersistentData(I* inst, uint32 index)
+    {
+        if constexpr (requires { inst->GetPersistentData(index); })
+            return inst->GetPersistentData(index);
+        else
+            return 0;
+    }
+}
+
+// ---- InstanceScript::GetCreature(type) (AzerothCore) ------------------------
+namespace dc_compat
+{
+    template <class I>
+    inline auto InstCreature(I* inst, uint32 type)
+    {
+        return inst->instance->GetCreature(inst->GetGuidData(type));
+    }
 }
 
 // ---- Acore:: namespace -----------------------------------------------------
@@ -147,6 +212,22 @@ namespace Acore
     inline std::string StringFormat(std::string const& f, Args&&... args)
     {
         return dc_compat::Fmt(f, std::forward<Args>(args)...);
+    }
+}
+
+namespace dc_compat
+{
+    // Player has no public SetRewardedQuest on this core: run the quest
+    // through the ordinary add / complete / reward path instead.
+    inline void MarkQuestRewarded(Player* bot, uint32 questId)
+    {
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (!quest || bot->GetQuestRewardStatus(questId))
+            return;
+        if (bot->GetQuestStatus(questId) == QUEST_STATUS_NONE)
+            bot->AddQuest(quest, nullptr);
+        bot->CompleteQuest(questId);
+        bot->RewardQuest(quest, 0, bot, false);
     }
 }
 

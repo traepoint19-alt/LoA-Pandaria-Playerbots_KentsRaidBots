@@ -335,7 +335,7 @@ namespace
 
         // 1. The intro never replays. If it has run, this objective is spent —
         // whatever else is true of the leader.
-        if (inst->GetPersistentData(PERSISTENT_DATA_INTRO))
+        if (dc_compat::GetPersistentData(inst, PERSISTENT_DATA_INTRO))
             return ObjectiveArriveResult::Done;
 
         // 2. The leader, through the instance's GUID store rather than a grid
@@ -350,7 +350,7 @@ namespace
         // already landed.
         if (!leader->HasNpcFlag(UNIT_NPC_FLAG_GOSSIP))
         {
-            if (inst->GetPersistentData(PERSISTENT_DATA_BATTERED_HILT))
+            if (dc_compat::GetPersistentData(inst, PERSISTENT_DATA_BATTERED_HILT))
             {
                 LOG_INFO("playerbots.dungeonclear",
                          "[DC:{}] HoR — the intro gossip has already been taken; handing over "
@@ -368,7 +368,7 @@ namespace
         // try until its own stricter gate passes can sit one tick of drift outside
         // a range the server would have honoured. Trying costs one packet pair and
         // SelectGossip reports honestly.
-        bool const horde = bot->GetTeamId(true) == TEAM_HORDE;
+        bool const horde = bot->GetTeamId() == TEAM_HORDE;
         uint32 const skipQuest = horde ? QUEST_SKIP_HORDE : QUEST_SKIP_ALLIANCE;
         bool const canSkip = bot->GetQuestRewardStatus(skipQuest);
 
@@ -484,7 +484,7 @@ namespace
         HorPartyView const party = HorParty(bot, CENTER_X, CENTER_Y, CENTER_Z, LEASH_RESTART);
 
         DcHorWaves::Inputs in;
-        in.introDone = inst->GetPersistentData(PERSISTENT_DATA_INTRO) != 0;
+        in.introDone = dc_compat::GetPersistentData(inst, PERSISTENT_DATA_INTRO) != 0;
         in.falricDone = inst->GetBossState(DATA_FALRIC) == DONE;
         in.marwynDone = inst->GetBossState(DATA_MARWYN) == DONE;
         in.waveNumber = inst->GetData(DATA_WAVE_NUMBER);
@@ -624,7 +624,7 @@ namespace
         // part-2 leader carrying a gossip flag at LeaderEscapePos, ~21 seconds
         // after the trigger. Note the GUID key is 37554 on both factions, for the
         // same OnCreatureCreate reason as part 1.
-        if (inst->GetPersistentData(PERSISTENT_DATA_LK_INTRO))
+        if (dc_compat::GetPersistentData(inst, PERSISTENT_DATA_LK_INTRO))
         {
             Creature* leader =
                 inst->instance->GetCreature(inst->GetGuidData(NPC_LEADER_PART2));
@@ -643,7 +643,7 @@ namespace
         // this ever reads false the run has walked past him, which is a roster /
         // ordering failure rather than anything this hook can fix — so say it once
         // per throttle window rather than holding in silence.
-        if (!inst->GetPersistentData(PERSISTENT_DATA_FROSTSWORN_GENERAL))
+        if (!dc_compat::GetPersistentData(inst, PERSISTENT_DATA_FROSTSWORN_GENERAL))
         {
             if (!st.Throttled(DcThrottle::HorThroneLog, TELEMETRY_MS))
                 LOG_WARN("playerbots.dungeonclear",
@@ -695,7 +695,7 @@ namespace
 
         ForgeAreaTrigger(bot, AREATRIGGER_THRONE);
 
-        if (inst->GetPersistentData(PERSISTENT_DATA_LK_INTRO))
+        if (dc_compat::GetPersistentData(inst, PERSISTENT_DATA_LK_INTRO))
             LOG_INFO("playerbots.dungeonclear",
                      "[DC:{}] HoR — the throne-room cutscene has started (forged areatrigger "
                      "{} with {}/{} of the party at the door, furthest {:.1f}yd). ~21 seconds "

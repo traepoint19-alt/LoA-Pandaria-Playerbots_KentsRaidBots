@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLfgCompat.h"
 #include "DungeonQueueFill/DcDungeonQueueFillManager.h"
 
 #include "Group.h"
@@ -253,13 +254,13 @@ void DcDungeonQueueFillManager::TickDeferred(std::uint32_t diff)
         // the leader's guid, exactly as ForceFill reads it.
         ObjectGuid const lfgGuid =
             player->GetGroup() ? player->GetGroup()->GetLeaderGUID() : player->GetGUID();
-        if (sLFGMgr->GetState(lfgGuid) != LFG_STATE_QUEUED)
+        if (dc_lfg::GetState(lfgGuid) != LFG_STATE_QUEUED)
         {
             it = _deferred.erase(it);
             continue;
         }
 
-        lfg::LfgDungeonSet const& dungeons = sLFGMgr->GetSelectedDungeons(lfgGuid);
+        lfg::LfgDungeonSet const& dungeons = dc_lfg::GetSelectedDungeons(lfgGuid);
         if (dungeons.empty())
         {
             it = _deferred.erase(it);
@@ -287,7 +288,7 @@ void DcDungeonQueueFillManager::TickDeferred(std::uint32_t diff)
         }
 
         std::unique_ptr<DcDungeonQueueFillJob> job =
-            DcDungeonQueueFillJob::Observe(player, sLFGMgr->GetRoles(player->GetGUID()), dungeons);
+            DcDungeonQueueFillJob::Observe(player, dc_lfg::GetRoles(player->GetGUID()), dungeons);
         if (job)
         {
             LOG_INFO("playerbots.dungeonclear",
@@ -435,7 +436,7 @@ bool DcDungeonQueueFillManager::ForceFill(Player* player, std::string* msg)
         return false;
 
     lfg::LfgDungeonSet const& dungeons =
-        sLFGMgr->GetSelectedDungeons(player->GetGroup() ? player->GetGroup()->GetLeaderGUID()
+        dc_lfg::GetSelectedDungeons(player->GetGroup() ? player->GetGroup()->GetLeaderGUID()
                                                         : player->GetGUID());
     if (dungeons.empty())
     {
@@ -453,7 +454,7 @@ bool DcDungeonQueueFillManager::ForceFill(Player* player, std::string* msg)
     }
 
     std::unique_ptr<DcDungeonQueueFillJob> job = DcDungeonQueueFillJob::Observe(
-        player, sLFGMgr->GetRoles(player->GetGUID()), dungeons);
+        player, dc_lfg::GetRoles(player->GetGUID()), dungeons);
     if (!job)
     {
         if (msg)

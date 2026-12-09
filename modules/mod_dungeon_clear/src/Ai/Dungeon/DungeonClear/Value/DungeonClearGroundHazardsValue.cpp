@@ -40,8 +40,8 @@ namespace
 
         bool operator()(WorldObject* obj) const
         {
-            return obj && _source->IsWithinDist(obj, _range, /*is3D*/ false,
-                                                /*incOwnRadius*/ false, /*incTargetRadius*/ false);
+            // Pandaria port: centre-to-centre 2D distance (no radii).
+            return obj && _source->GetExactDist2d(obj) <= _range;
         }
 
         WorldObject const* _source;
@@ -78,7 +78,7 @@ GuidVector DungeonClearGroundHazardsValue::Calculate()
 
     for (WorldObject* obj : found)
     {
-        if (!obj || !obj->IsDynamicObject())
+        if (!obj || !obj->IsDynObject())
             continue;
 
         DynamicObject* dynObj = obj->ToDynObject();

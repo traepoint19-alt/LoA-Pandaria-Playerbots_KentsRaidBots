@@ -12,6 +12,7 @@
 #ifndef MOD_DUNGEONCLEAR_AREATRIGGERCOMPAT_H
 #define MOD_DUNGEONCLEAR_AREATRIGGERCOMPAT_H
 
+#include "DcPandariaCompat.h"
 #include "Define.h"
 #include "DBCStores.h"
 #include <unordered_map>

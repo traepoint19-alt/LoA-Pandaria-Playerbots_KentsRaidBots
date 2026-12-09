@@ -262,7 +262,7 @@ namespace
             // that boss: her engage flies her down from the cave, and MoveIdle
             // left her passive up there, never reaching the path end that turns
             // her aggressive (tr-20261027-001452-1, ten minutes at her ledge).
-            if (boss->AI() && boss->IsCombatMovementAllowed())
+            if (boss->AI() && boss->AI()->IsCombatMovementAllowed())
                 boss->AI()->AttackStart(bot);
         }
 
@@ -342,7 +342,7 @@ namespace
                 float const x = a.x + (b.x - a.x) * t;
                 float const y = a.y + (b.y - a.y) * t;
                 float const z = a.z + (b.z - a.z) * t;
-                if (map->IsInWater(phase, x, y, z, collision))
+                if (map->IsInWater(phase, x, y, z))
                 {
                     hitWater = true;    // first wet sample — the route ends here
                     break;
@@ -631,7 +631,7 @@ namespace
             return "feared";
         if (tank->HasUnitState(UNIT_STATE_CONFUSED))
             return "confused";
-        if (tank->IsRooted() || tank->HasUnitState(UNIT_STATE_ROOT))
+        if (tank->HasUnitState(UNIT_STATE_ROOT) || tank->HasUnitState(UNIT_STATE_ROOT))
             return "rooted";
         return nullptr;
     }
@@ -2836,7 +2836,7 @@ bool DungeonClearPullManeuverAction::Execute(Event /*event*/)
                              camp.GetPositionZ() - pulled->GetPositionZ(),
                              pulled->GetPositionZ(), camp.GetPositionZ(), tx, ty, tz);
 
-                    pulled->NearTeleportTo(tx, ty, tz, pulled->GetAngle(bot));
+                    dc_compat::NearTeleport(pulled, tx, ty, tz, pulled->GetAngle(bot));
                     return true;
                 }
 
@@ -2916,7 +2916,9 @@ bool DungeonClearPullManeuverAction::Execute(Event /*event*/)
         Unit* const pulled = pull.pullTarget.IsEmpty()
             ? nullptr : ObjectAccessor::GetUnit(*bot, pull.pullTarget);
         bool const planted = pulled && pulled->IsAlive() &&
-                             pulled->HasUnitState(UNIT_STATE_NO_COMBAT_MOVEMENT);
+                             // Pandaria port: combat movement is an AI setting here.
+                             pulled->ToCreature() && pulled->ToCreature()->AI() &&
+                             !pulled->ToCreature()->AI()->IsCombatMovementAllowed();
 
         uint32 plantedSinceOut = pull.packPlantedSince;
         bool const abandon = DungeonClearMath::ShouldAbandonPlantedDrag(

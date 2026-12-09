@@ -2269,7 +2269,7 @@ bool DungeonClearLootRollPendingTrigger::IsActive()
         if (!DcLootRoll::IsVotablePendingRoll(roll, bot))
             continue;
         ++votable;
-        signature = (signature ^ roll->itemGUID.GetRawValue()) * 1099511628211ull;
+        signature = (signature ^ (roll->lootGUID.GetRawValue() ^ (uint64(roll->itemid) << 1))) * 1099511628211ull;
     }
 
     // Starvation bound — see DungeonClearMath::LootRollRungMayFire.

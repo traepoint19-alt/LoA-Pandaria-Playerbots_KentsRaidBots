@@ -143,7 +143,7 @@ namespace
             // the hatch is correctly leaving alone.
             bool const alive = other->IsAlive();
             bool const sameMap = other->GetMap() == map;
-            bool const evading = other->GetCombatManager().IsInEvadeMode();
+            bool const evading = (other->ToCreature() && other->ToCreature()->IsInEvadeMode());
             bool const reachChecked = alive && sameMap && !evading;
             bool const reachable =
                 reachChecked &&

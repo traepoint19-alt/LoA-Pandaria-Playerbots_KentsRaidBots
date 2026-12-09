@@ -114,7 +114,13 @@ namespace
     {
         if (InstanceScript* inst = bot->GetInstanceScript())
         {
-            TeamId const stamped = inst->GetTeamIdInInstance();
+            // Pandaria port: no stamped instance team; use the team of the
+            // first player who entered, as AzerothCore stamps it.
+            TeamId stamped = TEAM_NEUTRAL;
+            Map::PlayerList const& players = inst->instance->GetPlayers();
+            if (!players.isEmpty())
+                if (Player* first = players.begin()->GetSource())
+                    stamped = first->GetTeamId();
             if (stamped != TEAM_NEUTRAL)
                 return stamped;
         }

@@ -149,7 +149,7 @@ namespace
             return;
         if (MotionMaster* mm = bot->GetMotionMaster())
             mm->Clear();
-        bot->StopMovingOnCurrentPos();
+        bot->StopMoving();
     }
 
     // Clears the in-flight advanced-pull maneuver (phase / dwell timer / camp /

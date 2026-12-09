@@ -150,7 +150,7 @@ namespace
         if (!inst)
             return false;
 
-        if (!inst->GetPersistentData(PERSISTENT_DATA_INTRO))
+        if (!dc_compat::GetPersistentData(inst, PERSISTENT_DATA_INTRO))
             return false;
 
         return inst->GetBossState(DATA_MARWYN) != DONE;

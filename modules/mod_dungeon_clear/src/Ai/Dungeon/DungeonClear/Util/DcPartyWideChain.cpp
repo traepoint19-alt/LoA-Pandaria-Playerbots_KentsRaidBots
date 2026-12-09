@@ -97,7 +97,7 @@ namespace
         bot->GetMotionMaster()->Clear();
         bot->RemoveUnitMovementFlag(MOVEMENTFLAG_FALLING | MOVEMENTFLAG_FALLING_FAR |
                                     MOVEMENTFLAG_SWIMMING);
-        bot->NearTeleportTo(tx, ty, tz, bot->GetOrientation(), /*casting*/ false,
+        dc_compat::NearTeleport(bot, tx, ty, tz, bot->GetOrientation(), /*casting*/ false,
                             /*vehicle*/ false, /*withPet*/ true);
         if (finalise)
             st.done = true;

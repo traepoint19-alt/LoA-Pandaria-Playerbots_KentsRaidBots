@@ -283,7 +283,7 @@ namespace
         if (!inst || inst->GetBossState(STATE_NIGHTBANE) != NOT_STARTED)
             return ObjectiveArriveResult::Done;
 
-        Creature* nb = inst->GetCreature(static_cast<uint32>(STATE_NIGHTBANE));
+        Creature* nb = dc_compat::InstCreature(inst, static_cast<uint32>(STATE_NIGHTBANE));
         if (!nb || nb->GetEntry() != NPC_NIGHTBANE || !nb->IsAlive() || nb->IsInEvadeMode())
             return ObjectiveArriveResult::Running;
 

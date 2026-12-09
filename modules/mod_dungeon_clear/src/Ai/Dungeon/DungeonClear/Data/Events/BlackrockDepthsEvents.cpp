@@ -401,7 +401,7 @@ namespace
             {
                 bot->RewardQuest(ale, 0, rocknot);
                 if (!sScriptMgr->OnQuestReward(bot, rocknot, ale, 0))
-                    rocknot->AI()->sQuestReward(bot, ale, 0);
+                    rocknot->AI()->OnQuestReward(bot, ale, 0);
                 handedIn = true;
             }
         }
@@ -420,7 +420,7 @@ namespace
                      "[DC:{}] Blackrock Depths — no Dark Iron Ale to hand in ({} mug(s), quest status {}); "
                      "counting the turn-in through npc_rocknot::sQuestReward", bot->GetName(),
                      bot->GetItemCount(ITEM_DARK_IRON_ALE_MUG), static_cast<uint32>(bot->GetQuestStatus(QUEST_ALE)));
-            rocknot->AI()->sQuestReward(bot, ale, 0);
+            rocknot->AI()->OnQuestReward(bot, ale, 0);
         }
 
         uint32 const now = inst->GetData(TYPE_BAR);
@@ -636,7 +636,7 @@ namespace
         {
             ForEachTorchIn(m, [&](Item* item)
             {
-                out.push_back({ m, item, item->GetUInt32Value(ITEM_FIELD_DURATION) * IN_MILLISECONDS });
+                out.push_back({ m, item, item->GetUInt32Value(ITEM_FIELD_EXPIRATION) * IN_MILLISECONDS });
             });
         });
         return out;
@@ -696,8 +696,11 @@ namespace
     // by a member standing at it (the Hakkari Blood precedent).
     void LootTorch(Player* bot, Player* looter, Creature* corpse, char const* when)
     {
-        InventoryResult msg = EQUIP_ERR_OK;
-        looter->StoreLootItem(static_cast<uint8>(TorchSlot(corpse)), &corpse->loot, msg);
+        // Pandaria port: StoreLootItem reports no result; read the slot back.
+        uint8 const torchSlot = static_cast<uint8>(TorchSlot(corpse));
+        looter->StoreLootItem(torchSlot, &corpse->loot, corpse);
+        InventoryResult msg = (torchSlot < corpse->loot.items.size() && corpse->loot.items[torchSlot].is_looted)
+            ? EQUIP_ERR_OK : EQUIP_ERR_INV_FULL;
         LOG_INFO("playerbots.dungeonclear",
                  "[DC:{}] Lyceum — {} looted a Shadowforge Torch from Flame Keeper {} {} "
                  "(result {}); party now holds {} of {} needed",
@@ -842,7 +845,7 @@ namespace
                 return ObjectiveArriveResult::Restart;
             }
             if (!DcRun::Of(context).Throttled(DcThrottle::BrdTorchNudge, BRD_TORCH_NUDGE_MS))
-                oldest->dc_compat::MovePoint(holder->GetMotionMaster(), 0, brazier->GetPositionX(),
+                dc_compat::MovePoint(oldest->holder->GetMotionMaster(), 0, brazier->GetPositionX(),
                                                              brazier->GetPositionY(), brazier->GetPositionZ(),
                                                              FORCED_MOVEMENT_NONE, 0.0f, 0.0f,
                                                              /*generatePath*/ true, false);
@@ -929,7 +932,14 @@ namespace DcLyceum
 
             CharmInfo* ci = pet->GetCharmInfo();
             if (pet->GetVictim() || (ci && !ci->HasCommandState(COMMAND_FOLLOW)))
-                ownerAI->PetFollow();
+            {
+                // Pandaria port: PlayerbotAI has no PetFollow(); do what it does.
+                (void)ownerAI;
+                if (ci)
+                    ci->SetCommandState(COMMAND_FOLLOW);
+                pet->AttackStop();
+                pet->GetMotionMaster()->MoveFollow(owner, PET_FOLLOW_DIST, pet->GetFollowAngle());
+            }
         }
 
         void ReleasePet(ObjectGuid ownerGuid, ReactStates prior)

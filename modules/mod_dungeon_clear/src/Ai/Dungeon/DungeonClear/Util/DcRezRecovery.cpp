@@ -72,7 +72,7 @@ namespace
         {
             Player const* member = ref->GetSource();
             if (member && member != p && member->GetMapId() == p->GetMapId() &&
-                member->isDead() && member->isResurrectRequestedBy(p->GetGUID()))
+                member->isDead() && member->IsRessurectRequestedBy(p->GetGUID()))
                 return true;
         }
         return false;
@@ -145,7 +145,7 @@ namespace
         {
             Creature* c = u ? u->ToCreature() : nullptr;
             if (!c || !c->IsAlive() || c->IsInCombat() || c->IsTotem() || c->IsCivilian() ||
-                c->IsCritter() || c->IsTrigger() || c->HasReactState(REACT_PASSIVE) ||
+                (c->GetCreatureType() == CREATURE_TYPE_CRITTER) || c->IsTrigger() || c->HasReactState(REACT_PASSIVE) ||
                 c->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_NOT_SELECTABLE))
                 continue;
             if (!c->IsHostileTo(corpse))
@@ -632,7 +632,7 @@ namespace DcRezRecovery
         std::vector<uint32> gated;
         for (auto const& [spellId, spell] : p->GetSpellMap())
         {
-            if (!spell || spell->State == PLAYERSPELL_REMOVED || !spell->Active)
+            if (!spell || spell->state == PLAYERSPELL_REMOVED || !spell->active)
                 continue;
             SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
             if (!info || info->IsPassive() || !IsResurrectSpell(info))
@@ -874,7 +874,7 @@ namespace DcRezRecovery
             member->GetThreatManager().ClearAllThreat();
             member->CombatStop(true);
             member->AttackStop();
-            member->SetTarget();
+            member->SetTarget(ObjectGuid::Empty);
             memberAI->GetAiObjectContext()
                 ->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(nullptr);
 

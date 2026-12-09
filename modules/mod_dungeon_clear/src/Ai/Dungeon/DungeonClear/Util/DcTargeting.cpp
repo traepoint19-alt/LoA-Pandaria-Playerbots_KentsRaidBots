@@ -859,7 +859,7 @@ bool DcTargeting::IsBossSummon(Unit const* u)
     Creature const* c = u ? u->ToCreature() : nullptr;
     if (!c || !c->IsSummon())
         return false;
-    Unit* const summoner = c->ToTempSummon()->GetSummonerUnit();
+    Unit* const summoner = c->ToTempSummon()->GetSummoner();
     Creature const* boss = summoner ? summoner->ToCreature() : nullptr;
     if (!boss || !boss->IsAlive())
         return false;

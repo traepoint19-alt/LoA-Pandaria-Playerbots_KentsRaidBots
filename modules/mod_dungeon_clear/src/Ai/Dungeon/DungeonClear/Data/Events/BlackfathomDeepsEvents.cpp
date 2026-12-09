@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "MMapFactory.h"
 #include "Ai/Dungeon/DungeonClear/Data/Events/DungeonEventTables.h"
 #include "Ai/Dungeon/DungeonClear/Data/Events/DungeonRosterBuilders.h"
 
@@ -202,7 +203,7 @@ namespace
     std::vector<G3D::Vector3> FloorCorridor(Player* bot, float floorZ)
     {
         Map* map = bot->GetMap();
-        dtNavMesh const* mesh = map ? map->GetMapCollisionData().GetMMapData().GetNavMesh() : nullptr;
+        dtNavMesh const* mesh = map ? MMAP::MMapFactory::createOrGetMMapManager()->GetNavMesh(map->GetId()) : nullptr;
         if (!mesh)
             return {};
         LongRangePathfinder::RawResult const raw = LongRangePathfinder::BuildCoreFromMesh(

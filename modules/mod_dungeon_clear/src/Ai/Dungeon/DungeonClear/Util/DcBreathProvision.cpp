@@ -269,7 +269,7 @@ void DcBreathProvision::WatchdogTick(Player* bot)
                 float const tx = bot->GetPositionX() + std::cos(angle) * off;
                 float const ty = bot->GetPositionY() + std::sin(angle) * off;
                 m->GetMotionMaster()->Clear();
-                m->NearTeleportTo(tx, ty, bot->GetPositionZ(), m->GetOrientation(),
+                dc_compat::NearTeleport(m, tx, ty, bot->GetPositionZ(), m->GetOrientation(),
                                   /*casting*/ false, /*vehicle*/ false, /*withPet*/ true);
                 ++moved;
                 run.underwaterSinceMs.erase(key);

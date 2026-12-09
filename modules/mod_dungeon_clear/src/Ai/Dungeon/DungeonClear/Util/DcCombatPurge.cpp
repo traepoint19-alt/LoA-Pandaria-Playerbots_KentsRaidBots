@@ -155,7 +155,7 @@ namespace DcCombatPurge
             // disagree about what evading means.
             if (!DcCombatPurgeRegistry::IsPurgeable(
                     mapId, creature->GetEntry(),
-                    creature->GetCombatManager().IsInEvadeMode()))
+                    (creature->ToCreature() && creature->ToCreature()->IsInEvadeMode())))
                 return;
             doomed.push_back(creature);
         };
@@ -229,7 +229,7 @@ namespace DcCombatPurge
                 continue;
 
             member->AttackStop();
-            member->SetTarget();
+            member->SetTarget(ObjectGuid::Empty);
             if (ctx)
                 ctx->GetValue<Unit*>(DcKey::Stock::CurrentTarget)->Set(nullptr);
         }

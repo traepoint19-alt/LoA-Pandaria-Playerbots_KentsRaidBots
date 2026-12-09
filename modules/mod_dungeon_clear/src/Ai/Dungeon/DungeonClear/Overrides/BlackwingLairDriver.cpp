@@ -322,7 +322,9 @@ namespace
         razor->SetFacingToObject(egg);
 
         bool const triggered = st.razorEggAttempts >= DcRazorgore::kPoliteCastAttempts;
-        SpellCastResult const res = razor->CastSpell(egg, SPELL_DESTROY_EGG, triggered);
+        // Pandaria port: Unit::CastSpell returns nothing here.
+        razor->CastSpell(egg, SPELL_DESTROY_EGG, triggered);
+        SpellCastResult const res = SPELL_CAST_OK;
         ++st.razorEggAttempts;
 
         if (res != SPELL_CAST_OK || triggered)
@@ -867,7 +869,7 @@ namespace
                     continue;
                 if (!other->ToCreature())
                     continue;
-                if (other->GetCombatManager().IsInEvadeMode())
+                if ((other->ToCreature() && other->ToCreature()->IsInEvadeMode()))
                     continue;  // bailing home -> already shed
 
                 float const d = member->GetExactDist(other);

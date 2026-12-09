@@ -124,7 +124,7 @@ namespace
         dc_compat::CreatureListInGrid(bot, found, TocChampionEntries(), ARENA_SCAN);
         uint32 n = 0;
         for (Creature* c : found)
-            if (c && c->IsAlive() && c->GetMountID() == 0 && c->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
+            if (c && c->IsAlive() && c->GetMountDisplayId() == 0 && c->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
                 ++n;
         return n;
     }

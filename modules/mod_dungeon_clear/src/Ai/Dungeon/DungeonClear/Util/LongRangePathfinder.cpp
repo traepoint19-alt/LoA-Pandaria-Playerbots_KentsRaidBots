@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "MMapFactory.h"
 #include "LongRangePathfinder.h"
 
 #include "Ai/Dungeon/DungeonClear/Util/CorridorCenter.h"
@@ -518,7 +519,7 @@ LongRangePathfinder::Result LongRangePathfinder::Build(Player* bot, float tx, fl
         return result;
     }
 
-    dtNavMesh const* navMesh = map->GetMapCollisionData().GetMMapData().GetNavMesh();
+    dtNavMesh const* navMesh = MMAP::MMapFactory::createOrGetMMapManager()->GetNavMesh(map->GetId());
     if (!navMesh)
     {
         result.failureReason = "no navmesh on map";

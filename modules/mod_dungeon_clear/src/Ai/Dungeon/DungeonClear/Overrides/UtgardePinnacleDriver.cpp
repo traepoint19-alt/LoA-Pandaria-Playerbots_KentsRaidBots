@@ -434,7 +434,7 @@ namespace
         // Read through the ObjectData store rather than a grid scan: he flies a lap
         // that takes him 200yd west and 30yd up, and any scan radius honest enough
         // to be called a room scan reads "not there" for most of it.
-        Creature* grauf = inst->GetCreature(DATA_GRAUF);
+        Creature* grauf = dc_compat::InstCreature(inst, DATA_GRAUF);
         if (!grauf || !grauf->IsAlive())
             return ObjectiveArriveResult::Done;
 

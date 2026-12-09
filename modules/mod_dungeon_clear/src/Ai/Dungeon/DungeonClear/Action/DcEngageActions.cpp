@@ -1051,7 +1051,7 @@ bool DungeonClearEngageBossAction::Execute(Event event)
             run.pausedDoor = ObjectGuid::Empty;
             if (MotionMaster* mm = bot->GetMotionMaster())
                 mm->Clear();
-            bot->StopMovingOnCurrentPos();
+            bot->StopMoving();
             LOG_INFO("playerbots.dungeonclear",
                      "[DC:{}] wait-at-boss: holding at {} '{}' for the player's resume",
                      bot->GetName(), boss->GetGUID().ToString(), next->name);
@@ -3031,7 +3031,7 @@ bool DungeonClearDoorBlockedAction::Execute(Event event)
                 door ? door->GetGUID() : ObjectGuid::Empty;
             if (MotionMaster* mm = bot->GetMotionMaster())
                 mm->Clear();
-            bot->StopMovingOnCurrentPos();
+            bot->StopMoving();
             LOG_INFO("playerbots.dungeonclear",
                      "[DC:{}] door-blocked: {} {} -> auto-pausing",
                      bot->GetName(),

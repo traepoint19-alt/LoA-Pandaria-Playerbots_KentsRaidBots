@@ -85,7 +85,7 @@ namespace DcCombatFlag
                 return false;
             if (p->GetExactDistSq(other) > radiusSq)
                 return false;
-            return !other->GetCombatManager().IsInEvadeMode();
+            return !(other->ToCreature() && other->ToCreature()->IsInEvadeMode());
         };
 
         if (inFight(p->GetVictim()))
@@ -200,7 +200,7 @@ namespace DcCombatFlag
             Unit* const other = ref->GetOther(p);
             if (!other || !other->IsAlive() || other->GetMap() != map)
                 continue;
-            if (other->GetCombatManager().IsInEvadeMode())
+            if ((other->ToCreature() && other->ToCreature()->IsInEvadeMode()))
                 continue;  // holder is bailing home -> not a real threat
             // RANGE FIRST, and it is not just an optimisation. DcEngageGeometry::
             // IsReachable delegates to the CHUNKED pathfinder, which by design

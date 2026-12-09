@@ -94,7 +94,7 @@ void BossSpawnIndex::Build()
             row.mapId = dbc->mapId;
             row.difficulty = Difficulty(dbc->difficulty);
             row.encounterIndex = dbc->encounterIndex;
-            row.name = dbc->encounterName[0] ? dbc->encounterName[0] : "";
+            row.name = dbc->encounterName ? dbc->encounterName : "";
             row.creditEntry = enc->creditEntry;
             byCreditEntry.emplace(row.creditEntry, std::move(row));
         }
@@ -117,7 +117,7 @@ void BossSpawnIndex::Build()
         for (auto it = range.first; it != range.second; ++it)
         {
             EncounterRow const& row = it->second;
-            if (row.mapId != data.mapid)
+            if (row.mapId != data.mapId)
                 continue;
 
             // A spawn belongs to a difficulty bucket only when its spawnMask

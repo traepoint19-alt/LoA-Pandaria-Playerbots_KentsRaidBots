@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "CreatureAI.h"
 #include "Util/DcMotionCompat.h"
 #include "PlayerbotSpec.h"
 #include "ObjectiveHookRegistry.h"
@@ -704,7 +705,7 @@ namespace
                     // actually matters is the 3D distance to Medivh re-tested above
                     // on the next tick.
                     float x, y, z;
-                    medivh->GetNearPoint(bot, x, y, z, bot->GetObjectSize(),
+                    dc_compat::GetNearPoint(medivh, bot, x, y, z, bot->GetObjectSize(),
                                          BM_START_APPROACH, medivh->GetAngle(bot));
                     BmTravelTo(bot, x, y, z, /*leash*/ 3.0f);
                 }

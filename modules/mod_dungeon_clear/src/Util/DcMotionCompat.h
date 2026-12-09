@@ -9,6 +9,7 @@
 #ifndef MOD_DUNGEONCLEAR_MOTIONCOMPAT_H
 #define MOD_DUNGEONCLEAR_MOTIONCOMPAT_H
 
+#include "DcPandariaCompat.h"
 #include "MotionMaster.h"
 #include "MoveSplineInitArgs.h"
 #include "Position.h"

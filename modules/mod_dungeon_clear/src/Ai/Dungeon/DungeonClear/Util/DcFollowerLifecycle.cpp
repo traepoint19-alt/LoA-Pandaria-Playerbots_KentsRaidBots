@@ -566,7 +566,7 @@ void DcFollowerLifecycle::ReapStrandedPassives()
                     if (!a || a == pullTarget)
                         continue;
                     Creature const* c = a->ToCreature();
-                    CreatureGroup const* grp = c ? c->GetFormation() : nullptr;
+                    CreatureGroup const* grp = c ? const_cast<Creature*>(c)->GetFormation() : nullptr;
                     if (targetFormation && grp && grp->GetId() == targetFormation)
                         continue;
                     if (pullTarget->GetExactDist2d(a) <= kPackRadius)

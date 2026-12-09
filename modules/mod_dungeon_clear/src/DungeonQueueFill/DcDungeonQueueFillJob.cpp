@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcLfgCompat.h"
 #include "DungeonQueueFill/DcDungeonQueueFillJob.h"
 
 #include <algorithm>
@@ -108,7 +109,7 @@ std::unique_ptr<DcDungeonQueueFillJob> DcDungeonQueueFillJob::Observe(
     job->_playerGuid = player->GetGUID();
     job->_playerName = player->GetName();
     job->_level = player->GetLevel();
-    job->_isAlliance = player->GetTeamId(true) == TEAM_ALLIANCE;
+    job->_isAlliance = player->GetTeamId() == TEAM_ALLIANCE;
     job->_requestedRoles = roles;
     job->_requestedDungeonCount = dungeons.size();
 
@@ -176,7 +177,7 @@ void DcDungeonQueueFillJob::Tick(std::uint32_t diff)
                 Release("player matched with other players before the fill was ready");
                 return;
             }
-        if (sLFGMgr->GetState(_lfgGuid) == lfg::LFG_STATE_NONE)
+        if (dc_lfg::GetState(_lfgGuid) == lfg::LFG_STATE_NONE)
         {
             Release("player left the queue");
             return;
@@ -212,7 +213,7 @@ void DcDungeonQueueFillJob::Tick(std::uint32_t diff)
 // silently: no bot was spawned, so there is nothing to undo.
 void DcDungeonQueueFillJob::TickObserved()
 {
-    LfgState const state = sLFGMgr->GetState(_lfgGuid);
+    LfgState const state = dc_lfg::GetState(_lfgGuid);
     if (state == LFG_STATE_QUEUED)
     {
         EnterStage(Stage::Planning);
@@ -246,7 +247,7 @@ std::vector<DcDungeonQueueFillPlanner::Human> DcDungeonQueueFillJob::ReadHumans(
     if (!grp)
     {
         DcDungeonQueueFillPlanner::Human h;
-        h.roleMask = sLFGMgr->GetRoles(_playerGuid);
+        h.roleMask = dc_lfg::GetRoles(_playerGuid);
         humans.push_back(h);
         return humans;
     }
@@ -257,7 +258,7 @@ std::vector<DcDungeonQueueFillPlanner::Human> DcDungeonQueueFillJob::ReadHumans(
         if (!member)
             continue;
         DcDungeonQueueFillPlanner::Human h;
-        h.roleMask = sLFGMgr->GetRoles(member->GetGUID());
+        h.roleMask = dc_lfg::GetRoles(member->GetGUID());
         humans.push_back(h);
     }
     return humans;
@@ -351,7 +352,7 @@ DcDungeonQueueFillJob::ReadAccessTargets() const
 // the bots land in the same queue bucket as the player.
 void DcDungeonQueueFillJob::TickPlanning()
 {
-    _dungeons = sLFGMgr->GetSelectedDungeons(_playerGuid);
+    _dungeons = dc_lfg::GetSelectedDungeons(_playerGuid);
     if (_dungeons.empty())
     {
         Release("no selected dungeons after validation");
@@ -881,7 +882,7 @@ void DcDungeonQueueFillJob::TickQueueing()
         // dungeon set will never match our player. Sending ours anyway is
         // harmless: JoinLfg's LFG_STATE_QUEUED case removes the old entry and
         // re-adds with the dungeons we asked for.
-        if (slot.queueSent && sLFGMgr->GetState(slot.guid) == lfg::LFG_STATE_QUEUED)
+        if (slot.queueSent && dc_lfg::GetState(slot.guid) == lfg::LFG_STATE_QUEUED)
         {
             slot.queued = true;
             continue;
@@ -955,7 +956,7 @@ std::size_t DcDungeonQueueFillJob::RequeueDroppedBots()
     std::size_t touched = 0;
     for (Slot& slot : _slots)
     {
-        if (sLFGMgr->GetState(slot.guid) != lfg::LFG_STATE_NONE)
+        if (dc_lfg::GetState(slot.guid) != lfg::LFG_STATE_NONE)
             continue;
 
         Player* const bot = ObjectAccessor::FindPlayer(slot.guid);
@@ -1034,7 +1035,7 @@ void DcDungeonQueueFillJob::TickWaiting()
     // 2. A proposal is up, or has just collapsed. A declined/expired proposal
     // re-queues the survivors (AddToQueue(..., true)) and the core tries
     // again, so one round trip is normal; a second is a pattern.
-    lfg::LfgState const state = sLFGMgr->GetState(_lfgGuid);
+    lfg::LfgState const state = dc_lfg::GetState(_lfgGuid);
     if (state == lfg::LFG_STATE_PROPOSAL)
     {
         _sawProposal = true;

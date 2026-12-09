@@ -351,7 +351,7 @@ bool DcPullPlanner::ClassifyPullAdvanced(PlayerbotAI* botAI, Unit* target,
         // the Leeroy/Advanced verdict on a pack that is really smaller. Live
         // evidence: tr-20260801-204608-7 logged pull verdicts for the Arcatraz
         // corpse props themselves. See DcEngageGeometry::IsDisplayedDead.
-        if (c->IsCritter() || c->IsTotem() || DcEngageGeometry::IsDisplayedDead(c))
+        if ((c->GetCreatureType() == CREATURE_TYPE_CRITTER) || c->IsTotem() || DcEngageGeometry::IsDisplayedDead(c))
             continue;
         hostiles.push_back(c);
     }

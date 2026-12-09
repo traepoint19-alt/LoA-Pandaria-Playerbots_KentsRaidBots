@@ -158,7 +158,7 @@ namespace DcSocialQuarantine
             // an engaged creature anyway (IsEngaged), and flipping the react state
             // of something currently swinging at the party would only change how it
             // re-acquires after its victim dies.
-            if (c->IsEngaged())
+            if (c->IsInCombat())
                 continue;
 
             HeldVolume const* hold = nullptr;

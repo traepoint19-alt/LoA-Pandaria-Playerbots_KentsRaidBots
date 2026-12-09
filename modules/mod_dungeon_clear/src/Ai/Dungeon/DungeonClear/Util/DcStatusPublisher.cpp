@@ -4,6 +4,8 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcAddonPacket.h"
+#include "Util/DcPbApi.h"
 #include "Map.h"
 #include "Player.h"
 #include "AreaTrigger.h"
@@ -200,13 +202,12 @@ void DcStatusPublisher::SendAddonMessage(PlayerbotAI* botAI, std::string const& 
 
     std::string const payload = "DC\t" + msg;
 
-    WorldPacket data;
-    ChatHandler::BuildChatPacket(data, CHAT_MSG_PARTY, LANG_ADDON, bot->GetGUID(),
-                                 ObjectGuid::Empty, payload, CHAT_TAG_NONE,
-                                 bot->GetName());
-
-    for (Player* receiver : botAI->GetRealPlayersInGroup())
-        ServerFacade::instance()->SendPacket(receiver, &data);
+    for (Player* receiver : dc_pb::GetRealPlayersInGroup(botAI))
+    {
+        WorldPacket data;
+        dc_compat::BuildAddonPacket(data, CHAT_MSG_PARTY, bot, receiver, payload);
+        receiver->SendDirectMessage(&data);
+    }
 }
 std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
 {

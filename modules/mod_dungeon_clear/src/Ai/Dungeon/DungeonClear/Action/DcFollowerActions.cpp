@@ -2286,7 +2286,7 @@ bool DungeonClearRezPartyAction::Execute(Event /*event*/)
     // a missing name waits until after it.
     if (!rezAction)
         if (SpellInfo const* known = DcRezRecovery::KnownResurrectSpell(bot))
-            rezAction = known->SpellName[0];
+            rezAction = known->SpellName;
 
     Player* target = ObjectAccessor::FindPlayer(targetGuid);
     if (!target || !target->isDead() || target->GetMapId() != bot->GetMapId())
@@ -2308,13 +2308,13 @@ bool DungeonClearRezPartyAction::Execute(Event /*event*/)
     // Accepting on the corpse's behalf is exactly what the client would have done,
     // and this is the right rung to do it from: we are the caster, so the offer is
     // ours, and we are already standing here every tick waiting on it.
-    if (target->isResurrectRequestedBy(bot->GetGUID()))
+    if (target->IsRessurectRequestedBy(bot->GetGUID()))
     {
         LOG_INFO("playerbots.dungeonclear",
                  "[DC:{}] rez party: {} has our resurrect offer standing — accepting it "
                  "for them (a bot has no client to answer the prompt)",
                  bot->GetName(), target->GetName());
-        target->ResurectUsingRequestData();
+        target->ResurrectUsingRequestData();
         return true;
     }
 

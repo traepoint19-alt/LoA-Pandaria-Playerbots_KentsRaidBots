@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Util/DcPbApi.h"
 #include "Map.h"
 #include "Player.h"
 #include "AreaTrigger.h"
@@ -371,7 +372,7 @@ Player* DcLeaderSignal::FindLeaderTank(Player* reference)
     //
     // Which tank is the main tank is mod-playerbots' call, so ask it instead of
     // keeping a second copy of its rule.
-    ObjectGuid const mainTankGuid = PlayerbotAI::GetMainTankGuid(group);
+    ObjectGuid const mainTankGuid = dc_pb::GetMainTankGuid(group);
 
     std::vector<Player*> members;
     std::vector<DcLeaderElection::Candidate> candidates;

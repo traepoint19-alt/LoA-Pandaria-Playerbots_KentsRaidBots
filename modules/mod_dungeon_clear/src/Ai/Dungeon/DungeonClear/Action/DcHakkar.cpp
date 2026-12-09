@@ -325,7 +325,7 @@ bool DungeonClearHakkarLootBloodAction::Execute(Event /*event*/)
     // opened yet; then StoreLootItem the blood slot.
     Loot& loot = keeper->loot;
     if (loot.items.empty() && loot.gold == 0)
-        loot.FillLoot(keeper->GetCreatureTemplate()->lootid, LootTemplates_Creature,
+        loot.FillLoot(keeper, keeper->GetCreatureTemplate()->lootid, LootTemplates_Creature,
                       bot, /*personal*/ true, /*noEmptyError*/ true);
 
     bool got = false;
@@ -336,9 +336,10 @@ bool DungeonClearHakkarLootBloodAction::Execute(Event /*event*/)
         if (li.itemid != DcHakkar::ITEM_HAKKARI_BLOOD || li.is_looted)
             continue;
         sawBlood = true;
-        InventoryResult msg = EQUIP_ERR_OK;
-        bot->StoreLootItem(slot, &loot, msg);
-        got = (msg == EQUIP_ERR_OK);
+        // Pandaria port: StoreLootItem reports no result; the slot is marked
+        // looted only when the item went into the bags.
+        bot->StoreLootItem(slot, &loot, keeper);
+        got = loot.items[slot].is_looted;
         break;
     }
 

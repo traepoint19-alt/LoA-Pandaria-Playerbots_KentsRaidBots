@@ -3,6 +3,9 @@
  * and/or modify it under version 3 of the License, or (at your option), any later version.
  */
 
+#include "DcPandariaCompat.h"
+#include "PlayerbotSpec.h"
+#include "Util/DcMotionCompat.h"
 #include <cmath>
 
 #include "Creature.h"
@@ -562,7 +565,7 @@ bool DungeonClearOculusRiderAction::Execute(Event /*event*/)
             {
                 gap = bot->GetPositionZ() - snap.z;
                 if (gap > 0.5f)
-                    bot->NearTeleportTo(snap.x, snap.y, snap.z + 0.1f, bot->GetOrientation());
+                    dc_compat::NearTeleport(bot, snap.x, snap.y, snap.z + 0.1f, bot->GetOrientation());
             }
             st.ClearOcLeg();
             st.ocBaseGuid.Clear();

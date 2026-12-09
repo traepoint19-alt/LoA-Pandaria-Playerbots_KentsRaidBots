@@ -302,7 +302,7 @@ namespace
                 // callback BEFORE any HP arithmetic, and Mellichar's override
                 // zeroes the value, so this cannot overkill him or otherwise
                 // perturb the script.
-                Unit::DealDamage(bot, mellichar, 1);
+                bot->DealDamage(mellichar, 1);
                 // Throttled: if the poke ever fails to take (another module's
                 // DealDamage hook zeroing damage ahead of the script, say) this
                 // retries every tick, and an unthrottled INFO would bury the log.

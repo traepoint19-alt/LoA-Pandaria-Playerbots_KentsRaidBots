@@ -249,7 +249,7 @@ namespace
             float const ty = ly + std::sin(angle) * off;
 
             member->GetMotionMaster()->Clear();
-            member->NearTeleportTo(tx, ty, lz, member->GetOrientation(),
+            dc_compat::NearTeleport(member, tx, ty, lz, member->GetOrientation(),
                                    /*casting*/ false, /*vehicle*/ false, /*withPet*/ true);
             ++idx;
 
@@ -395,7 +395,7 @@ namespace
 void DungeonEventExecutor::RelocateParty(Player* bot, AiObjectContext* context, float lx, float ly, float lz)
 {
     bot->GetMotionMaster()->Clear();
-    bot->NearTeleportTo(lx, ly, lz, bot->GetOrientation());
+    dc_compat::NearTeleport(bot, lx, ly, lz, bot->GetOrientation());
     PullStrandedFollowersAcross(bot, lx, ly, lz);
     // Backstop for whatever combat survived the caller's combat gate (a
     // follower flagged by something the leader was not, an add that landed on
@@ -680,7 +680,7 @@ StepResult DungeonEventExecutor::RunStep(Player* bot, AiObjectContext* context,
             {
                 InstanceScript* inst = DcTargeting::GetInstanceScript(bot);
                 uint32 const v =
-                    inst ? inst->GetPersistentData(static_cast<uint32>(step.persistentDataId)) : 0;
+                    inst ? dc_compat::GetPersistentData(inst, static_cast<uint32>(step.persistentDataId)) : 0;
                 return (v >= step.persistentDataMin) ? StepResult::Done : StepResult::Running;
             }
             // Boss-state gate: holding (Clear/Restart returned above).
@@ -828,7 +828,7 @@ StepResult DungeonEventExecutor::RunStep(Player* bot, AiObjectContext* context,
                 LOG_DEBUG("playerbots.dungeonclear",
                           "[dungeon-clear] {} event-step ReportUse GO {} '{}'",
                           bot->GetName(), go->GetGUID().ToString(), go->GetName());
-                go->AI()->GossipHello(bot, /*reportUse*/ true);
+                go->AI()->OnGossipHello(bot, /*isUse*/ true);
                 return StepResult::Done;
             }
             LOG_DEBUG("playerbots.dungeonclear",
@@ -845,7 +845,7 @@ StepResult DungeonEventExecutor::RunStep(Player* bot, AiObjectContext* context,
                      bot->GetName(), go->GetName(), go->GetEntry(), go->GetScriptId(),
                      static_cast<uint32>(GO_STATE_READY),
                      static_cast<uint32>(go->GetGoState()),
-                     static_cast<uint32>(go->GetGameObjectFlags()));
+                     static_cast<uint32>(go->GetUInt32Value(GAMEOBJECT_FIELD_FLAGS)));
             return StepResult::Done;
         }
 
@@ -1100,7 +1100,7 @@ StepResult DungeonEventExecutor::RunStep(Player* bot, AiObjectContext* context,
             // floor we routed to). Settle the leader exactly on the landing so stock
             // nav resumes cleanly (and the followers fan out around it there).
             if (std::fabs(bot->GetPositionZ() - step.landZ) > 3.0f)
-                bot->NearTeleportTo(step.landX, step.landY, step.landZ,
+                dc_compat::NearTeleport(bot, step.landX, step.landY, step.landZ,
                                     bot->GetOrientation());
             PullStrandedFollowersAcross(bot, step.landX, step.landY, step.landZ);
             return StepResult::Done;
@@ -1660,7 +1660,7 @@ EventDriveOutcome DungeonEventExecutor::Drive(Player* bot, AiObjectContext* cont
                 LOG_DEBUG("playerbots.dungeonclear",
                           "[DC:{}] event '{}' step {} persistent gate: data({})={} (need >= {})",
                           bot->GetName(), ev.name, prog.stepIndex, active.persistentDataId,
-                          inst ? inst->GetPersistentData(
+                          inst ? dc_compat::GetPersistentData(inst, 
                                      static_cast<uint32>(active.persistentDataId))
                                : 0u,
                           active.persistentDataMin);
@@ -1672,7 +1672,7 @@ EventDriveOutcome DungeonEventExecutor::Drive(Player* bot, AiObjectContext* cont
             {
                 InstanceScript* inst = DcTargeting::GetInstanceScript(bot);
                 uint32 const slot = static_cast<uint32>(active.bossStateId);
-                Creature* boss = inst ? inst->GetCreature(slot) : nullptr;
+                Creature* boss = inst ? dc_compat::InstCreature(inst, slot) : nullptr;
                 if (!boss)
                     LOG_DEBUG("playerbots.dungeonclear",
                               "[DC:{}] event '{}' step {} boss gate: slot {}={} boss not resolved",

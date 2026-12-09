@@ -311,7 +311,7 @@ namespace DcStrandedRecovery
             float const ty = ly + std::sin(angle) * off;
 
             member->GetMotionMaster()->Clear();
-            member->NearTeleportTo(tx, ty, lz, member->GetOrientation(),
+            dc_compat::NearTeleport(member, tx, ty, lz, member->GetOrientation(),
                                    /*casting*/ false, /*vehicle*/ false, /*withPet*/ true);
             ++moved;
 

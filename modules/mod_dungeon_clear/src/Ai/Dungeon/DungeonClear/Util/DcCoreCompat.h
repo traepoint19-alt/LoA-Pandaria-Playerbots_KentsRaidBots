@@ -33,6 +33,7 @@
 #ifndef _DUNGEONCLEAR_DCCORECOMPAT_H
 #define _DUNGEONCLEAR_DCCORECOMPAT_H
 
+#include "DcPandariaCompat.h"
 #include "WorldSession.h"
 
 namespace DcCoreCompat

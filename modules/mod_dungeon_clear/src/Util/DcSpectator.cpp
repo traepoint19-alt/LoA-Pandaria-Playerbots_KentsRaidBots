@@ -171,7 +171,7 @@ namespace
         else
         {
             player->SetSeer(player);
-            player->SetGuidValue(PLAYER_FARSIGHT, ObjectGuid::Empty);
+            player->SetGuidValue(PLAYER_FIELD_FARSIGHT_OBJECT, ObjectGuid::Empty);
         }
     }
 
@@ -310,7 +310,7 @@ namespace DcSpectator
             return nullptr;
 
         // Exact name first — an unambiguous request always wins.
-        if (Player* exact = ObjectAccessor::FindPlayerByName(name, false))
+        if (Player* exact = ObjectAccessor::FindPlayerByName(name))
             if (IsWatchable(viewer, exact))
                 return exact;
 
@@ -498,9 +498,9 @@ namespace DcSpectator
         if (!dummy)
             return Refuse(whyNot, "Failed to summon the camera.");
 
-        dummy->SetFaction(FACTION_FRIENDLY);
-        dummy->SetImmuneToAll(true);
-        dummy->SetUnitFlag(UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_NOT_SELECTABLE);
+        dummy->SetFaction(35);  // friendly to all (AzerothCore FACTION_FRIENDLY)
+        dummy->SetUnitFlag(UnitFlags(UNIT_FLAG_IMMUNE_TO_PC | UNIT_FLAG_IMMUNE_TO_NPC));
+        dummy->SetUnitFlag(UnitFlags(UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_NOT_SELECTABLE));
         dummy->SetReactState(REACT_PASSIVE);
 
         // Two separate things hide the camera, because the pilot defeats the

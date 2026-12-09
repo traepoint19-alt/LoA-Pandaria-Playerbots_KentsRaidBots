@@ -13,7 +13,6 @@
 #include "ObjectMgr.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
-#include "RandomItemMgr.h"
 #include "StatsWeightCalculator.h"
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcPlayerbotCompat.h"
@@ -200,19 +199,19 @@ bool DungeonClearBetterLootRollAction::IsFutureWearable(ItemTemplate const* prot
         switch (proto->SubClass)
         {
             case ITEM_SUBCLASS_ARMOR_IDOL:
-                if (!bot->IsClass(CLASS_DRUID, CLASS_CONTEXT_EQUIP_RELIC))
+                if (!(bot->GetClass() == CLASS_DRUID))
                     return false;
                 break;
             case ITEM_SUBCLASS_ARMOR_TOTEM:
-                if (!bot->IsClass(CLASS_SHAMAN, CLASS_CONTEXT_EQUIP_RELIC))
+                if (!(bot->GetClass() == CLASS_SHAMAN))
                     return false;
                 break;
             case ITEM_SUBCLASS_ARMOR_LIBRAM:
-                if (!bot->IsClass(CLASS_PALADIN, CLASS_CONTEXT_EQUIP_RELIC))
+                if (!(bot->GetClass() == CLASS_PALADIN))
                     return false;
                 break;
             case ITEM_SUBCLASS_ARMOR_SIGIL:
-                if (!bot->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_EQUIP_RELIC))
+                if (!(bot->GetClass() == CLASS_DEATH_KNIGHT))
                     return false;
                 break;
             default:
@@ -229,9 +228,10 @@ RollVote DungeonClearBetterLootRollAction::CalculateFutureVote(ItemTemplate cons
 {
     // Proficiency judged at the item's required level, not the bot's current
     // one — a 35 warrior WILL wear level-42 plate (plate unlocks at 40).
-    bool proficient = proto->Class == ITEM_CLASS_WEAPON
-        ? DcCanEquipWeapon(sRandomItemMgr, bot->GetClass(), proto, 0)
-        : DcCanEquipArmor(sRandomItemMgr, bot->GetClass(), proto->RequiredLevel, proto, 0);
+    // Pandaria port: no RandomItemMgr here. CanUseItem checks class, skill
+    // and proficiency before level, so "only the level is missing" counts.
+    InventoryResult const use = bot->CanUseItem(proto);
+    bool proficient = use == EQUIP_ERR_OK || use == EQUIP_ERR_CANT_EQUIP_LEVEL_I;
 
     if (!proficient)
         return GREED;  // never their gear, but still vendor/AH value
@@ -240,8 +240,6 @@ RollVote DungeonClearBetterLootRollAction::CalculateFutureVote(ItemTemplate cons
     calculator.SetItemSetBonus(false);
     calculator.SetOverflowPenalty(false);
 
-    if (sRandomPlayerbotMgr.IsSpecPvp(bot->GetGUID().GetCounter(), bot->GetClass()))
-        calculator.SetPvpSpec(true);
 
     return calculator.CalculateItem(proto->ItemId, randomProperty) > 0 ? NEED : GREED;
 }

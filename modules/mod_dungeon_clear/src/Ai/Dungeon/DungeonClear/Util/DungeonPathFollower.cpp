@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "MMapFactory.h"
 #include "Util/DcLosCompat.h"
 #include "DungeonPathFollower.h"
 
@@ -388,7 +389,7 @@ namespace
         Map* map = bot->GetMap();
         if (!map)
             return true;  // no map data — never block on an unqueryable check
-        dtNavMesh const* navMesh = map->GetMapCollisionData().GetMMapData().GetNavMesh();
+        dtNavMesh const* navMesh = MMAP::MMapFactory::createOrGetMMapManager()->GetNavMesh(map->GetId());
         if (!navMesh)
             return true;
 

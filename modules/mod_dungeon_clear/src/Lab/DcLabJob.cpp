@@ -391,7 +391,7 @@ void DcLabJob::ResetParty()
         float z = p->GetMap()->GetHeight(p->GetPhaseMask(), x, y, sc.start.z + 2.0f, true, 10.0f);
         if (z <= INVALID_HEIGHT || std::fabs(z - sc.start.z) > 4.0f)
             z = sc.start.z;
-        p->NearTeleportTo(x, y, z + 0.1f, o);
+        dc_compat::NearTeleport(p, x, y, z + 0.1f, o);
 
         if (PlayerbotAI* ai = GET_PLAYERBOT_AI(p))
         {
@@ -411,7 +411,7 @@ bool DcLabJob::ResetKept(Creature* c)
     c->RemoveAllAuras();  // the last run's DoTs would keep it in combat
     c->SetFullHealth();
     Position const& home = c->GetHomePosition();
-    c->NearTeleportTo(home.GetPositionX(), home.GetPositionY(), home.GetPositionZ(), home.GetOrientation());
+    dc_compat::NearTeleport(c, home.GetPositionX(), home.GetPositionY(), home.GetPositionZ(), home.GetOrientation());
     c->GetMotionMaster()->Initialize();
     return true;
 }
@@ -559,7 +559,7 @@ namespace
     bool SummonBelongs(Creature* c, std::set<uint64> const& keep, uint32 objective)
     {
         TempSummon* ts = c->ToTempSummon();
-        Unit* summoner = ts ? ts->GetSummonerUnit() : nullptr;
+        Unit* summoner = ts ? ts->GetSummoner() : nullptr;
         if (!summoner)
             summoner = c->GetVehicleBase();
         if (!summoner)

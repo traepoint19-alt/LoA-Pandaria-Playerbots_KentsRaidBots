@@ -371,8 +371,7 @@ namespace
         auto& held = g_watchBinds[gm->GetGUID()];
         for (DcWatchHop::Bind const& b : binds)
         {
-            sInstanceSaveMgr->PlayerUnbindInstance(gm->GetGUID(), b.mapId,
-                                                   Difficulty(b.difficulty), true, gm);
+            gm->UnbindInstance(b.mapId, Difficulty(b.difficulty), true);
             held.erase(std::remove_if(held.begin(), held.end(),
                                       [&b](DcWatchHop::Bind const& h)
                                       {
@@ -802,7 +801,7 @@ public:
             return true;
         }
 
-        Player* const target = ObjectAccessor::FindPlayerByName(name, false);
+        Player* const target = ObjectAccessor::FindPlayerByName(name);
         if (!target)
         {
             handler->PSendSysMessage("No player named '%s' is online.", name.c_str());
@@ -864,7 +863,7 @@ public:
             return true;
         }
 
-        Player* const target = ObjectAccessor::FindPlayerByName(name, false);
+        Player* const target = ObjectAccessor::FindPlayerByName(name);
         if (!target)
         {
             handler->PSendSysMessage("No player named '%s' is online.", name.c_str());
@@ -1015,8 +1014,8 @@ public:
         // and either way it is what PlayerGetDestinationInstanceId will hand
         // the teleport unless we clear it.
         uint32 boundInstanceId = 0;
-        if (InstancePlayerBind* bind = sInstanceSaveMgr->PlayerGetBoundInstance(
-                gm->GetGUID(), target.mapId, Difficulty(target.difficulty)))
+        if (InstancePlayerBind* bind = gm->GetBoundInstance(
+                target.mapId, Difficulty(target.difficulty)))
             if (bind->save)
                 boundInstanceId = bind->save->GetInstanceId();
 
@@ -1063,8 +1062,7 @@ public:
         ReleaseWatchBinds(gm, plan.release);
         if (plan.bindToTarget && targetSave)
         {
-            sInstanceSaveMgr->PlayerBindToInstance(gm->GetGUID(), targetSave,
-                                                   !targetSave->CanReset(), gm);
+            gm->BindToInstance(targetSave, !targetSave->CanReset());
             g_watchBinds[gm->GetGUID()].push_back(target);
         }
 
@@ -1110,7 +1108,7 @@ public:
             tz = row->z;
             to = row->o;
         }
-        else if (AreaTriggerTeleport const* at = sObjectMgr->GetMapEntranceTrigger(tank->GetMapId()))
+        else if (AreaTriggerStruct const* at = sObjectMgr->GetMapEntranceTrigger(tank->GetMapId()))
         {
             tx = at->target_X;
             ty = at->target_Y;
@@ -1127,8 +1125,9 @@ public:
         // map: TeleportTo's near-teleport branch triggers on the map id alone,
         // so without it the GM would just slide around inside the copy they
         // are trying to leave.
-        if (!gm->TeleportTo(tank->GetMapId(), tx, ty, tz, to, 0, nullptr,
-                            plan.forceNewInstance))
+        if (!gm->TeleportTo(tank->GetMapId(), tx, ty, tz, to, 0))
+            // MoP core: no forceNewInstance flag, so a same-map hop between
+            // two copies is not supported here.
         {
             if (gmModeApplied)
                 gm->SetGameMaster(false);
