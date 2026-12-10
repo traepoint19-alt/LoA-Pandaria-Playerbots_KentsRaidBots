@@ -115,4 +115,12 @@ public:
     bool IsActive() override;
 };
 
+// Iron Qon: a quilen swap is due and this tank is not on it yet.
+class MopTotQuilenTankSwapTrigger : public Trigger
+{
+public:
+    MopTotQuilenTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot iq tank swap") {}
+    bool IsActive() override;
+};
+
 #endif

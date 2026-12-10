@@ -650,6 +650,57 @@ bool AnimusEngaged(Player* bot)
     return false;
 }
 
+bool IronQonEngaged(Player* bot)
+{
+    Creature* qon = bot->FindNearestCreature(TOT_NPC_IRON_QON, 150.0f);
+    return qon && qon->IsAlive() && qon->IsInCombat();
+}
+
+bool IronQonHazard(Player* bot, Hazard& out)
+{
+    // Dead Zone: out of Dam'ren's shielded sides
+    if (Creature* damren = bot->FindNearestCreature(TOT_NPC_DAMREN, 100.0f))
+    {
+        static std::pair<uint32, float> const sides[] = {{TOT_SPELL_DEAD_ZONE_LEFT, float(M_PI) / 2.0f},
+                                                         {TOT_SPELL_DEAD_ZONE_RIGHT, -float(M_PI) / 2.0f},
+                                                         {TOT_SPELL_DEAD_ZONE_BACK, float(M_PI)},
+                                                         {TOT_SPELL_DEAD_ZONE_FRONT, 0.0f}};
+        for (auto const& side : sides)
+            if (damren->IsAlive() && damren->GetAreaTrigger(side.first) &&
+                EscapeFromCone(damren->GetPositionX(), damren->GetPositionY(), damren->GetOrientation() + side.second,
+                               IQ_DEAD_ZONE_HALF_ANGLE, IQ_DEAD_ZONE_LENGTH, 1.5f, bot->GetPositionX(),
+                               bot->GetPositionY(), out.x, out.y))
+            {
+                out.kind = HazardKind::IqDeadZone;
+                return true;
+            }
+    }
+
+    // Throw Spear waves (area triggers owned by the spear)
+    std::list<Creature*> spears;
+    bot->GetCreatureListWithEntryInGrid(spears, TOT_NPC_IRON_SPEAR, 120.0f);
+    for (Creature* spear : spears)
+    {
+        if (!spear)
+            continue;
+
+        for (uint32 spellId : {TOT_SPELL_BURNING_CINDERS_AT, TOT_SPELL_STORM_CLOUD_AT, TOT_SPELL_FROZEN_BLOOD_AT})
+        {
+            std::list<AreaTrigger*> patches;
+            spear->GetAreaTriggerList(patches, spellId);
+            for (AreaTrigger* patch : patches)
+                if (patch && SetAway(bot, patch->GetPositionX(), patch->GetPositionY(), IQ_SPEAR_GROUND_RADIUS + 1.5f,
+                                     out.x, out.y))
+                {
+                    out.kind = HazardKind::IqGround;
+                    return true;
+                }
+        }
+    }
+
+    return false;
+}
+
 uint8 StacksOf(Unit* unit, uint32 spellId)
 {
     Aura* aura = unit ? unit->GetAura(spellId) : nullptr;
@@ -736,6 +787,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
 
     if (Creature* primordius = FindPrimordius(bot))
         return PrimordiusHazard(bot, primordius, out);
+
+    if (IronQonEngaged(bot))
+        return IronQonHazard(bot, out);
 
     if (AnimusEngaged(bot))
         return AwayFromAny(bot, TOT_NPC_CRIMSON_WAKE,
@@ -904,6 +958,35 @@ bool AnimusJoltCasting(Player* bot)
 
     Creature* animus = bot->FindNearestCreature(TOT_NPC_DARK_ANIMUS, 150.0f);
     return animus && animus->IsAlive() && CurrentCast(animus, TOT_SPELL_INTERRUPTING_JOLT);
+}
+
+Creature* FindActiveQuilen(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    for (uint32 entry : {TOT_NPC_ROSHAK, TOT_NPC_QUETZAL, TOT_NPC_DAMREN})
+        if (Creature* quilen = bot->FindNearestCreature(entry, 150.0f))
+            if (quilen->IsAlive() && quilen->IsInCombat() && bot->IsValidAttackTarget(quilen))
+                return quilen;
+
+    return nullptr;
+}
+
+bool QuilenShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindActiveQuilen(bot));
+    return holder && StacksOf(holder, TOT_SPELL_IMPALE) >= IQ_SWAP_STACKS && StacksOf(bot, TOT_SPELL_IMPALE) == 0;
+}
+
+bool QuilenBlockTaunt(Player* bot)
+{
+    Creature* quilen = FindActiveQuilen(bot);
+    if (!OtherTankOn(bot, quilen))
+        return false;
+
+    Unit* target = bot->GetSelectedUnit();
+    return target && target == quilen && !QuilenShouldTaunt(bot);
 }
 
 Creature* FindMalakk(Player* bot)

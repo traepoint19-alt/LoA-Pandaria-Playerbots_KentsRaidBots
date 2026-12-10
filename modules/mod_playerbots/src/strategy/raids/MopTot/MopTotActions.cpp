@@ -146,6 +146,15 @@ bool MopTotStopCastingAction::Execute(Event /*event*/)
     return true;
 }
 
+bool MopTotQuilenTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* quilen = MopTot::FindActiveQuilen(bot);
+    if (!quilen || AI_VALUE(Unit*, "current target") == quilen)
+        return false;
+
+    return Attack(quilen);
+}
+
 bool MopTotFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop tot focus target"));

@@ -109,4 +109,12 @@ public:
     bool Execute(Event event) override;
 };
 
+// Iron Qon tank swap: target the active quilen; the class "lose aggro" taunt then takes it.
+class MopTotQuilenTankSwapAction : public AttackAction
+{
+public:
+    MopTotQuilenTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot iq tank swap") {}
+    bool Execute(Event event) override;
+};
+
 #endif
