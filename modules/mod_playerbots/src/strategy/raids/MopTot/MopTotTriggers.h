@@ -123,4 +123,12 @@ public:
     bool IsActive() override;
 };
 
+// Twin Consorts: a Suen swap is due and this tank is not on her yet.
+class MopTotSuenTankSwapTrigger : public Trigger
+{
+public:
+    MopTotSuenTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot tc tank swap") {}
+    bool IsActive() override;
+};
+
 #endif

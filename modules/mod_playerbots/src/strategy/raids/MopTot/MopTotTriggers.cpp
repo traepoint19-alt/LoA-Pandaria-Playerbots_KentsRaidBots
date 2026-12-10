@@ -108,3 +108,12 @@ bool MopTotQuilenTankSwapTrigger::IsActive()
     Unit* current = AI_VALUE(Unit*, "current target");
     return !current || current != MopTot::FindActiveQuilen(bot);
 }
+
+bool MopTotSuenTankSwapTrigger::IsActive()
+{
+    if (!MopTot::SuenShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopTot::TOT_NPC_SUEN;
+}

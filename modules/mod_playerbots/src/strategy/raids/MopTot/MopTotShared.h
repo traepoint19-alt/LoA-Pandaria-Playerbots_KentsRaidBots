@@ -111,6 +111,14 @@
 //     90 degree cones from his facing); everybody steps out of the shielded sides.
 //   Not covered: soaking Unleashed Flame, Quet'zal's Windstorm and Arcing Lightning, Dam'ren's Freeze, the last phase's
 //   quilen pathing and Fist Smash.
+//
+// Twin Consorts (Lu'lin 68905, Suen 68904), boss_twin_consorts.cpp:
+//   - Fan of Flames (137408) stacks on Suen's target: the other tank takes her at TC_SWAP_STACKS once its own stacks
+//     are gone; a tank whose target is Suen does not taunt her otherwise.
+//   - Keep out of Flames of Passion (area triggers 137416 left by Suen's charge), away from the drifting Moon Lotus
+//     waves (69340) and from a blooming Moon Lotus (69456 with 137192).
+//   Not covered: Tidal Force (its wave faces a random way from a trigger), Crashing Stars, Beast of Nightmares (only
+//   its target can hit it), Ice Comets / Light of Day soaking, the Celestial spirits.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -320,6 +328,21 @@ constexpr float IQ_SPEAR_GROUND_RADIUS = 3.0f;  // assumed radius of a wave patc
 constexpr float IQ_DEAD_ZONE_HALF_ANGLE = 0.7854f;
 constexpr float IQ_DEAD_ZONE_LENGTH = 40.0f;
 
+// --- Twin Consorts ---
+constexpr uint32 TOT_NPC_LULIN = 68905;
+constexpr uint32 TOT_NPC_SUEN = 68904;
+constexpr uint32 TOT_NPC_MOON_LOTUS = 69456;
+constexpr uint32 TOT_NPC_MOON_LOTUS_WAVE = 69340;
+
+constexpr uint32 TOT_SPELL_FAN_OF_FLAMES = 137408;
+constexpr uint32 TOT_SPELL_FLAMES_OF_PASSION_AT = 137416;
+constexpr uint32 TOT_SPELL_MOON_LOTUS_BLOOM_AURA = 137192;
+
+constexpr uint8 TC_SWAP_STACKS = 2;             // assumed: Fan of Flames stacks at which the tanks swap
+constexpr float TC_PASSION_RADIUS = 4.0f;       // assumed radius of a Flames of Passion patch
+constexpr float TC_LOTUS_WAVE_AVOID = 5.0f;
+constexpr float TC_LOTUS_BLOOM_AVOID = 6.0f;
+
 enum class HazardKind
 {
     None,
@@ -343,7 +366,8 @@ enum class HazardKind
     PrSpread,
     DaWake,
     IqGround,
-    IqDeadZone
+    IqDeadZone,
+    TcGround
 };
 
 struct Hazard
@@ -422,6 +446,11 @@ Creature* FindActiveQuilen(Player* bot);
 // Iron Qon: tank swap / taunt block on the active quilen, as for Malakk.
 bool QuilenShouldTaunt(Player* bot);
 bool QuilenBlockTaunt(Player* bot);
+
+// Twin Consorts: Suen while engaged, else nullptr; tank swap / taunt block on her, as for Malakk.
+Creature* FindSuen(Player* bot);
+bool SuenShouldTaunt(Player* bot);
+bool SuenBlockTaunt(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);
