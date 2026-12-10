@@ -44,3 +44,12 @@ bool MopTotHorridonTankSwapTrigger::IsActive()
     Unit* current = AI_VALUE(Unit*, "current target");
     return !current || current->GetEntry() != MopTot::TOT_NPC_HORRIDON;
 }
+
+bool MopTotMalakkTankSwapTrigger::IsActive()
+{
+    if (!MopTot::MalakkShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopTot::TOT_NPC_MALAKK;
+}

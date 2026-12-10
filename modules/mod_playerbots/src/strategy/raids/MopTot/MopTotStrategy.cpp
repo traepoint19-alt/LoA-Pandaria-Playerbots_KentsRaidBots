@@ -39,6 +39,14 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot hd tank swap", ACTION_RAID + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop tot hd use orb",
         NextAction::array(0, new NextAction("mop tot hd use orb", ACTION_RAID + 5), nullptr)));
+
+    // --- Council of Elders ---
+    // Everybody out of Quicksand; tanks swap Malakk at 10 Frigid Assault stacks; DPS on the Loa Spirits, then the
+    // possessed councillor, never on an Overloaded Kazra'jin (see the focus value).
+    triggers.push_back(new TriggerNode("mop tot ce quicksand",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot ce tank swap",
+        NextAction::array(0, new NextAction("mop tot ce tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

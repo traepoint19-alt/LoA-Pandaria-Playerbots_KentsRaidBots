@@ -53,4 +53,12 @@ public:
     bool Execute(Event event) override;
 };
 
+// Council of Elders: Malakk tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotMalakkTankSwapAction : public AttackAction
+{
+public:
+    MopTotMalakkTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot ce tank swap") {}
+    bool Execute(Event event) override;
+};
+
 #endif

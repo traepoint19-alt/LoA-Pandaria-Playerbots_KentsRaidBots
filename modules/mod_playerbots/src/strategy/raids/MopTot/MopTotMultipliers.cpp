@@ -34,7 +34,9 @@ float MopTotTauntMultiplier::GetValue(Action* action)
     if (!IsTaunt(action))
         return 1.0f;
 
-    return MopTot::JinrokhBlockTaunt(bot) || MopTot::HorridonBlockTaunt(bot) ? 0.0f : 1.0f;
+    return MopTot::JinrokhBlockTaunt(bot) || MopTot::HorridonBlockTaunt(bot) || MopTot::MalakkBlockTaunt(bot)
+               ? 0.0f
+               : 1.0f;
 }
 
 float MopTotHazardMultiplier::GetValue(Action* action)

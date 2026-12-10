@@ -79,6 +79,15 @@ bool MopTotHorridonOrbAction::Execute(Event /*event*/)
     return true;
 }
 
+bool MopTotMalakkTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* malakk = MopTot::FindMalakk(bot);
+    if (!malakk || AI_VALUE(Unit*, "current target") == malakk)
+        return false;
+
+    return Attack(malakk);
+}
+
 bool MopTotFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop tot focus target"));
