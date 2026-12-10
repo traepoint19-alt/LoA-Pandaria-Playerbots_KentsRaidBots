@@ -88,3 +88,14 @@ bool MopTotPrimordiusTankSwapTrigger::IsActive()
     Unit* current = AI_VALUE(Unit*, "current target");
     return !current || current->GetEntry() != MopTot::TOT_NPC_PRIMORDIUS;
 }
+
+bool MopTotMassiveGolemTankSwapTrigger::IsActive()
+{
+    if (!MopTot::MassiveGolemShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopTot::TOT_NPC_MASSIVE_ANIMA_GOLEM;
+}
+
+bool MopTotJoltTrigger::IsActive() { return MopTot::AnimusJoltCasting(bot); }

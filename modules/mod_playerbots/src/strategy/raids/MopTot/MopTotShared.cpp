@@ -638,6 +638,18 @@ bool PrimordiusHazard(Player* bot, Creature* primordius, Hazard& out)
     return false;
 }
 
+bool AnimusEngaged(Player* bot)
+{
+    static uint32 const entries[] = {TOT_NPC_DARK_ANIMUS, TOT_NPC_ANIMA_GOLEM, TOT_NPC_LARGE_ANIMA_GOLEM,
+                                     TOT_NPC_MASSIVE_ANIMA_GOLEM};
+    for (uint32 entry : entries)
+        if (Creature* c = bot->FindNearestCreature(entry, 150.0f))
+            if (c->IsAlive() && c->IsInCombat())
+                return true;
+
+    return false;
+}
+
 uint8 StacksOf(Unit* unit, uint32 spellId)
 {
     Aura* aura = unit ? unit->GetAura(spellId) : nullptr;
@@ -724,6 +736,11 @@ bool ComputeHazard(Player* bot, Hazard& out)
 
     if (Creature* primordius = FindPrimordius(bot))
         return PrimordiusHazard(bot, primordius, out);
+
+    if (AnimusEngaged(bot))
+        return AwayFromAny(bot, TOT_NPC_CRIMSON_WAKE,
+                           bot->HasAura(TOT_SPELL_CRIMSON_WAKE_FIXATE) ? DA_WAKE_KITE : DA_WAKE_AVOID,
+                           HazardKind::DaWake, out);
 
     if (FindJikun(bot))
         return AwayFromAny(bot, TOT_NPC_POOL_OF_FEED,
@@ -854,6 +871,41 @@ bool PrimordiusBlockTaunt(Player* bot)
     return OtherTankOn(bot, FindPrimordius(bot)) && !PrimordiusShouldTaunt(bot);
 }
 
+Creature* FindMassiveGolem(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* golem = bot->FindNearestCreature(TOT_NPC_MASSIVE_ANIMA_GOLEM, 150.0f);
+    return golem && golem->IsAlive() && golem->IsInCombat() ? golem : nullptr;
+}
+
+bool MassiveGolemShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindMassiveGolem(bot));
+    return holder && StacksOf(holder, TOT_SPELL_EXPLOSIVE_SLAM) >= DA_SWAP_STACKS &&
+           StacksOf(bot, TOT_SPELL_EXPLOSIVE_SLAM) == 0;
+}
+
+bool MassiveGolemBlockTaunt(Player* bot)
+{
+    if (!OtherTankOn(bot, FindMassiveGolem(bot)))
+        return false;
+
+    // only while this tank's target is the Massive golem (it may taunt Dark Animus or the other golems)
+    Unit* target = bot->GetSelectedUnit();
+    return target && target->GetEntry() == TOT_NPC_MASSIVE_ANIMA_GOLEM && !MassiveGolemShouldTaunt(bot);
+}
+
+bool AnimusJoltCasting(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return false;
+
+    Creature* animus = bot->FindNearestCreature(TOT_NPC_DARK_ANIMUS, 150.0f);
+    return animus && animus->IsAlive() && CurrentCast(animus, TOT_SPELL_INTERRUPTING_JOLT);
+}
+
 Creature* FindMalakk(Player* bot)
 {
     if (!bot || bot->GetMapId() != TOT_MAP_ID)
@@ -925,6 +977,27 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (MegaeraEngaged(bot))
         return MegaeraFocus(bot);
+
+    if (AnimusEngaged(bot))
+    {
+        // the smallest woken golem first (dormant ones are immune), nearest within each size; then Dark Animus
+        static uint32 const order[] = {TOT_NPC_ANIMA_GOLEM, TOT_NPC_LARGE_ANIMA_GOLEM, TOT_NPC_MASSIVE_ANIMA_GOLEM};
+        for (uint32 entry : order)
+        {
+            std::list<Creature*> golems;
+            bot->GetCreatureListWithEntryInGrid(golems, entry, 80.0f);
+            Creature* best = nullptr;
+            for (Creature* golem : golems)
+                if (golem && golem->IsAlive() && golem->IsInCombat() && bot->IsValidAttackTarget(golem) &&
+                    (!best || bot->GetExactDist2d(golem) < bot->GetExactDist2d(best)))
+                    best = golem;
+
+            if (best)
+                return best->GetGUID();
+        }
+
+        return ObjectGuid::Empty;
+    }
 
     if (FindPrimordius(bot))
     {

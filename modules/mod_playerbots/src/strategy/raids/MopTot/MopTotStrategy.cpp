@@ -99,6 +99,16 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 2), nullptr)));
     triggers.push_back(new TriggerNode("mop tot pr tank swap",
         NextAction::array(0, new NextAction("mop tot pr tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Dark Animus ---
+    // Everybody stops casting during Interrupting Jolt; the Crimson Wake's target kites it and the rest keep clear;
+    // tanks swap the Massive golem at 4 Explosive Slam stacks; DPS kill the small golems first (see the focus value).
+    triggers.push_back(new TriggerNode("mop tot da jolt",
+        NextAction::array(0, new NextAction("mop tot da stop casting", ACTION_EMERGENCY + 7), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot da wake",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot da tank swap",
+        NextAction::array(0, new NextAction("mop tot da tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

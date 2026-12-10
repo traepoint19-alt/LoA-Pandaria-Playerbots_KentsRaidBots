@@ -44,6 +44,9 @@ public:
         creators["mop tot pr pool"] = &MopTotTriggerContext::mop_tot_pr_pool;
         creators["mop tot pr spread"] = &MopTotTriggerContext::mop_tot_pr_spread;
         creators["mop tot pr tank swap"] = &MopTotTriggerContext::mop_tot_pr_tank_swap;
+        creators["mop tot da wake"] = &MopTotTriggerContext::mop_tot_da_wake;
+        creators["mop tot da tank swap"] = &MopTotTriggerContext::mop_tot_da_tank_swap;
+        creators["mop tot da jolt"] = &MopTotTriggerContext::mop_tot_da_jolt;
         creators["mop tot focus target"] = &MopTotTriggerContext::mop_tot_focus_target;
     }
 
@@ -142,6 +145,12 @@ private:
         return new MopTotHazardTrigger(botAI, "mop tot pr spread", MopTot::HazardKind::PrSpread);
     }
     static Trigger* mop_tot_pr_tank_swap(PlayerbotAI* botAI) { return new MopTotPrimordiusTankSwapTrigger(botAI); }
+    static Trigger* mop_tot_da_wake(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot da wake", MopTot::HazardKind::DaWake);
+    }
+    static Trigger* mop_tot_da_tank_swap(PlayerbotAI* botAI) { return new MopTotMassiveGolemTankSwapTrigger(botAI); }
+    static Trigger* mop_tot_da_jolt(PlayerbotAI* botAI) { return new MopTotJoltTrigger(botAI); }
     static Trigger* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapTrigger(botAI); }
     static Trigger* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusTrigger(botAI); }
 };

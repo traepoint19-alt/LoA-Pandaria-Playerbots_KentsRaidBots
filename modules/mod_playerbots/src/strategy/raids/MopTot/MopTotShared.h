@@ -90,6 +90,17 @@
 //     ranged and healers keep PR_SPREAD apart.
 //   Not covered: Volatile Pools (left alone), Caustic Gas soaking (melee already stand together), Volatile Pathogen
 //   (left to the healers), heroic Viscous Horrors and Black Blood.
+//
+// Dark Animus (69427), boss_dark_animus.cpp:
+//   - DPS: the smallest active golem first (Anima Golem 69701, then Large 69700, then Massive 69699), then Dark
+//     Animus. A dormant golem is immune, so only the woken ones count.
+//   - Crimson Wake (69951, from the Large golems) fixates a player (138486): that player kites it DA_WAKE_KITE away,
+//     everybody else keeps DA_WAKE_AVOID away.
+//   - Explosive Slam (138569) stacks on the Massive golem's target: the other tank takes it at DA_SWAP_STACKS once its
+//     own stacks are gone; a tank whose target is the Massive golem does not taunt it otherwise.
+//   - Interrupting Jolt (138763) hurts whoever is casting when it lands: every bot stops casting while he casts it.
+//   Not covered: Anima Ring (the rooted tank cannot dodge the orbs), Anima Font, Matter Swap dispels, heroic
+//   Empower Golem.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -263,6 +274,21 @@ constexpr float PR_SPREAD_FALLBACK = 5.0f;
 constexpr float PR_POOL_REACH = 1.5f;         // close enough to the pool's centre
 constexpr float PR_POOL_SEARCH = 30.0f;
 
+// --- Dark Animus ---
+constexpr uint32 TOT_NPC_DARK_ANIMUS = 69427;
+constexpr uint32 TOT_NPC_ANIMA_GOLEM = 69701;
+constexpr uint32 TOT_NPC_LARGE_ANIMA_GOLEM = 69700;
+constexpr uint32 TOT_NPC_MASSIVE_ANIMA_GOLEM = 69699;
+constexpr uint32 TOT_NPC_CRIMSON_WAKE = 69951;
+
+constexpr uint32 TOT_SPELL_CRIMSON_WAKE_FIXATE = 138486;
+constexpr uint32 TOT_SPELL_EXPLOSIVE_SLAM = 138569;
+constexpr uint32 TOT_SPELL_INTERRUPTING_JOLT = 138763;
+
+constexpr uint8 DA_SWAP_STACKS = 4;     // assumed: Explosive Slam stacks at which the tanks swap the Massive golem
+constexpr float DA_WAKE_KITE = 10.0f;
+constexpr float DA_WAKE_AVOID = 6.0f;
+
 enum class HazardKind
 {
     None,
@@ -283,7 +309,8 @@ enum class HazardKind
     DuFogSpot,
     DuGround,
     PrPool,
-    PrSpread
+    PrSpread,
+    DaWake
 };
 
 struct Hazard
@@ -345,6 +372,16 @@ bool PrimordiusBlockTaunt(Player* bot);
 
 // Primordius while engaged, else nullptr.
 Creature* FindPrimordius(Player* bot);
+
+// Dark Animus encounter: the Massive Anima Golem tank swap / taunt block, as for Malakk.
+bool MassiveGolemShouldTaunt(Player* bot);
+bool MassiveGolemBlockTaunt(Player* bot);
+
+// The Massive Anima Golem while in combat, else nullptr.
+Creature* FindMassiveGolem(Player* bot);
+
+// Dark Animus is casting Interrupting Jolt near this bot.
+bool AnimusJoltCasting(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);

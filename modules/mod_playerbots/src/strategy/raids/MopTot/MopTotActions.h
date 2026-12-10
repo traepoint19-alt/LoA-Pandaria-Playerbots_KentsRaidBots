@@ -93,4 +93,20 @@ public:
     bool Execute(Event event) override;
 };
 
+// Dark Animus encounter: target the Massive golem; the class "lose aggro" taunt then takes it.
+class MopTotMassiveGolemTankSwapAction : public AttackAction
+{
+public:
+    MopTotMassiveGolemTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot da tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Interrupting Jolt: stop casting and hold (this action wins every tick while he casts it).
+class MopTotStopCastingAction : public Action
+{
+public:
+    MopTotStopCastingAction(PlayerbotAI* botAI) : Action(botAI, "mop tot da stop casting") {}
+    bool Execute(Event event) override;
+};
+
 #endif
