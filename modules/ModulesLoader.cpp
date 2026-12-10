@@ -22,6 +22,7 @@
 void AddSC_mod_dungeon_clear();
 void AddSC_mod_exemple();
 void AddSC_mod_playerbots();
+void AddSC_mod_token_turnin();
 
 
 #include "ModulesLoader.h"
@@ -33,5 +34,6 @@ void AddModulesScripts()
         AddSC_mod_dungeon_clear();
     AddSC_mod_exemple();
     AddSC_mod_playerbots();
+    AddSC_mod_token_turnin();
 
 }
