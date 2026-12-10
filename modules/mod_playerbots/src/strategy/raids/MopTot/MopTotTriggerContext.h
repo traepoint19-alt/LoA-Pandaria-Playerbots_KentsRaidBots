@@ -41,6 +41,9 @@ public:
         creators["mop tot du fog spot"] = &MopTotTriggerContext::mop_tot_du_fog_spot;
         creators["mop tot du ground"] = &MopTotTriggerContext::mop_tot_du_ground;
         creators["mop tot du tank swap"] = &MopTotTriggerContext::mop_tot_du_tank_swap;
+        creators["mop tot pr pool"] = &MopTotTriggerContext::mop_tot_pr_pool;
+        creators["mop tot pr spread"] = &MopTotTriggerContext::mop_tot_pr_spread;
+        creators["mop tot pr tank swap"] = &MopTotTriggerContext::mop_tot_pr_tank_swap;
         creators["mop tot focus target"] = &MopTotTriggerContext::mop_tot_focus_target;
     }
 
@@ -130,6 +133,15 @@ private:
         return new MopTotHazardTrigger(botAI, "mop tot du ground", MopTot::HazardKind::DuGround);
     }
     static Trigger* mop_tot_du_tank_swap(PlayerbotAI* botAI) { return new MopTotDurumuTankSwapTrigger(botAI); }
+    static Trigger* mop_tot_pr_pool(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot pr pool", MopTot::HazardKind::PrPool);
+    }
+    static Trigger* mop_tot_pr_spread(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot pr spread", MopTot::HazardKind::PrSpread);
+    }
+    static Trigger* mop_tot_pr_tank_swap(PlayerbotAI* botAI) { return new MopTotPrimordiusTankSwapTrigger(botAI); }
     static Trigger* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapTrigger(botAI); }
     static Trigger* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusTrigger(botAI); }
 };

@@ -380,6 +380,8 @@ ObjectGuid MegaeraFocus(Player* bot)
     return best ? best->GetGUID() : ObjectGuid::Empty;
 }
 
+uint8 StacksOf(Unit* unit, uint32 spellId);
+
 // --- Durumu ---
 float NormalizeAngle(float a)
 {
@@ -408,6 +410,28 @@ Player* GroupMemberWithAura(Player* bot, uint32 spellId, bool includeBot)
     }
 
     return nullptr;
+}
+
+// Away from the nearest living group member closer than `dist`.
+bool SpreadFrom(Player* bot, float dist, HazardKind kind, Hazard& out)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member != bot && member->IsAlive() && member->IsInWorld() &&
+            member->GetMapId() == bot->GetMapId() &&
+            SetAway(bot, member->GetPositionX(), member->GetPositionY(), dist, out.x, out.y))
+        {
+            out.kind = kind;
+            return true;
+        }
+    }
+
+    return false;
 }
 
 // Disintegration Beam: run ahead of the sweep (it turns counter-clockwise) when it is about to reach the bot.
@@ -542,19 +566,74 @@ bool DurumuHazard(Player* bot, Creature* durumu, Hazard& out)
     }
 
     // a marked player drops its pool where it stands: keep clear of the others
-    if (bot->HasAura(TOT_SPELL_LINGERING_GAZE_MARK))
+    return bot->HasAura(TOT_SPELL_LINGERING_GAZE_MARK) && SpreadFrom(bot, DU_SPREAD, HazardKind::DuGround, out);
+}
+
+// --- Primordius ---
+uint32 PositiveMutations(Player* player)
+{
+    static uint32 const positive[] = {136180, 136182, 136184, 136186};  // Keen Eyesight, Improved Synapses,
+                                                                         // Thick Bones, Clear Mind
+    uint32 count = 0;
+    for (uint32 spellId : positive)
+        count += StacksOf(player, spellId);
+
+    return count;
+}
+
+bool WantsMutation(Player* player)
+{
+    return player && player->IsAlive() && !PlayerBotSpec::IsTank(player) &&
+           !player->HasAura(TOT_SPELL_FULLY_MUTATED) && PositiveMutations(player) < 5;
+}
+
+// The usable Mutagenic Pool this bot should take: it wants a mutation and is the closest such group member.
+Creature* PoolForBot(Player* bot)
+{
+    if (!WantsMutation(bot))
+        return nullptr;
+
+    std::list<Creature*> stalkers;
+    bot->GetCreatureListWithEntryInGrid(stalkers, TOT_NPC_PRIMORDIUS_AT_STALKER, PR_POOL_SEARCH);
+    stalkers.sort([bot](Creature* a, Creature* b) { return bot->GetExactDist2d(a) < bot->GetExactDist2d(b); });
+    for (Creature* stalker : stalkers)
+    {
+        if (!stalker || !stalker->GetAreaTrigger(TOT_SPELL_MUTAGENIC_POOL))
+            continue;
+
+        float const mine = bot->GetExactDist2d(stalker);
+        bool closest = true;
         if (Group* group = bot->GetGroup())
-            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+            for (GroupReference* ref = group->GetFirstMember(); ref && closest; ref = ref->next())
             {
                 Player* member = ref->GetSource();
-                if (member && member != bot && member->IsAlive() && member->IsInWorld() &&
-                    member->GetMapId() == bot->GetMapId() &&
-                    SetAway(bot, member->GetPositionX(), member->GetPositionY(), DU_SPREAD, out.x, out.y))
-                {
-                    out.kind = HazardKind::DuGround;
-                    return true;
-                }
+                if (member && member != bot && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
+                    WantsMutation(member) && member->GetExactDist2d(stalker) < mine)
+                    closest = false;
             }
+
+        if (closest)
+            return stalker;
+    }
+
+    return nullptr;
+}
+
+bool PrimordiusHazard(Player* bot, Creature* primordius, Hazard& out)
+{
+    if (Creature* pool = PoolForBot(bot))
+        if (bot->GetExactDist2d(pool) > PR_POOL_REACH)
+        {
+            out.x = pool->GetPositionX();
+            out.y = pool->GetPositionY();
+            out.kind = HazardKind::PrPool;
+            return true;
+        }
+
+    if ((PlayerBotSpec::IsRanged(bot) || PlayerBotSpec::IsHeal(bot)) &&
+        (primordius->HasAura(TOT_SPELL_ACIDIC_SPINES) || primordius->HasAura(TOT_SPELL_ERUPTING_PUSTULES)))
+        return SpreadFrom(bot, SpellRadius(TOT_SPELL_ACIDIC_SPINES_DMG, PR_SPREAD_FALLBACK) + 1.0f,
+                          HazardKind::PrSpread, out);
 
     return false;
 }
@@ -642,6 +721,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
 
     if (Creature* durumu = FindDurumu(bot))
         return DurumuHazard(bot, durumu, out);
+
+    if (Creature* primordius = FindPrimordius(bot))
+        return PrimordiusHazard(bot, primordius, out);
 
     if (FindJikun(bot))
         return AwayFromAny(bot, TOT_NPC_POOL_OF_FEED,
@@ -751,6 +833,27 @@ bool DurumuShouldTaunt(Player* bot)
 
 bool DurumuBlockTaunt(Player* bot) { return OtherTankOn(bot, FindDurumu(bot)) && !DurumuShouldTaunt(bot); }
 
+Creature* FindPrimordius(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* primordius = bot->FindNearestCreature(TOT_NPC_PRIMORDIUS, 150.0f);
+    return primordius && primordius->IsAlive() && primordius->IsInCombat() ? primordius : nullptr;
+}
+
+bool PrimordiusShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindPrimordius(bot));
+    return holder && StacksOf(holder, TOT_SPELL_MALFORMED_BLOOD) >= PR_SWAP_STACKS &&
+           StacksOf(bot, TOT_SPELL_MALFORMED_BLOOD) == 0;
+}
+
+bool PrimordiusBlockTaunt(Player* bot)
+{
+    return OtherTankOn(bot, FindPrimordius(bot)) && !PrimordiusShouldTaunt(bot);
+}
+
 Creature* FindMalakk(Player* bot)
 {
     if (!bot || bot->GetMapId() != TOT_MAP_ID)
@@ -822,6 +925,20 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (MegaeraEngaged(bot))
         return MegaeraFocus(bot);
+
+    if (FindPrimordius(bot))
+    {
+        // Living Fluids before they reach him (a volatile one turns unselectable when "killed")
+        std::list<Creature*> fluids;
+        bot->GetCreatureListWithEntryInGrid(fluids, TOT_NPC_LIVING_FLUID, 60.0f);
+        Creature* best = nullptr;
+        for (Creature* fluid : fluids)
+            if (fluid && fluid->IsAlive() && bot->IsValidAttackTarget(fluid) &&
+                (!best || bot->GetExactDist2d(fluid) < bot->GetExactDist2d(best)))
+                best = fluid;
+
+        return best ? best->GetGUID() : ObjectGuid::Empty;
+    }
 
     if (FindDurumu(bot))
     {

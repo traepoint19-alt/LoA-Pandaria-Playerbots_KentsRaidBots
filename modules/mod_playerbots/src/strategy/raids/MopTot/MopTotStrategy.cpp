@@ -89,6 +89,16 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
     triggers.push_back(new TriggerNode("mop tot du tank swap",
         NextAction::array(0, new NextAction("mop tot du tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Primordius ---
+    // The closest non-tank who is not Fully Mutated walks into each Mutagenic Pool; ranged spread while he has
+    // Acidic Spines or Erupting Pustules; tanks swap at 6 Malformed Blood stacks; DPS on Living Fluids first.
+    triggers.push_back(new TriggerNode("mop tot pr pool",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_RAID + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot pr spread",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 2), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot pr tank swap",
+        NextAction::array(0, new NextAction("mop tot pr tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

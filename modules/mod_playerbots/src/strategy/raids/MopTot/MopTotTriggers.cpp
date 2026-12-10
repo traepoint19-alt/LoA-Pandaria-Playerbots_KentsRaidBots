@@ -79,3 +79,12 @@ bool MopTotDurumuTankSwapTrigger::IsActive()
     Unit* current = AI_VALUE(Unit*, "current target");
     return !current || current->GetEntry() != MopTot::TOT_NPC_DURUMU;
 }
+
+bool MopTotPrimordiusTankSwapTrigger::IsActive()
+{
+    if (!MopTot::PrimordiusShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopTot::TOT_NPC_PRIMORDIUS;
+}

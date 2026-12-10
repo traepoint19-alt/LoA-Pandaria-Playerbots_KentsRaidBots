@@ -120,6 +120,15 @@ bool MopTotDurumuTankSwapAction::Execute(Event /*event*/)
     return Attack(durumu);
 }
 
+bool MopTotPrimordiusTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* primordius = MopTot::FindPrimordius(bot);
+    if (!primordius || AI_VALUE(Unit*, "current target") == primordius)
+        return false;
+
+    return Attack(primordius);
+}
+
 bool MopTotFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop tot focus target"));

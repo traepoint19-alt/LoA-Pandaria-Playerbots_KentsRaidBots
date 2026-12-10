@@ -85,4 +85,12 @@ public:
     bool Execute(Event event) override;
 };
 
+// Primordius tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotPrimordiusTankSwapAction : public AttackAction
+{
+public:
+    MopTotPrimordiusTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot pr tank swap") {}
+    bool Execute(Event event) override;
+};
+
 #endif

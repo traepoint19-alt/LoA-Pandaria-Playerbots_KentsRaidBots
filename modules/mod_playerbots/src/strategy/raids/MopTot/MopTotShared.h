@@ -78,6 +78,18 @@
 //     about to reach runs DU_MAZE_LEAD radians ahead of it.
 //   Not covered: the maze's dark Eye Sore cones (bots only outrun the beam), blocking Life Drain from the Hungry Eye,
 //   heroic Ice Walls, Amber fog and Dark Parasite.
+//
+// Primordius (69017), boss_primordius.cpp:
+//   - Malformed Blood (136050) stacks on his target every 15 s: the other tank takes him at PR_SWAP_STACKS once its
+//     own stacks are gone; tanks do not taunt him otherwise.
+//   - Living Fluids (69069) walk to him and mutate him on arrival: the DPS kill them first, nearest first.
+//   - A dead Fluid leaves a Mutagenic Pool (area trigger 136049 on an AT stalker 69081, one use in 10-player). The
+//     non-tank closest to it who is not yet Fully Mutated (140546) walks in for a mutation; a Fully Mutated player
+//     never takes another one (it would be a harmful one).
+//   - Acidic Spines (136218) and Erupting Pustules (136246) hit ranged players with splash: while he has either,
+//     ranged and healers keep PR_SPREAD apart.
+//   Not covered: Volatile Pools (left alone), Caustic Gas soaking (melee already stand together), Volatile Pathogen
+//   (left to the healers), heroic Viscous Horrors and Black Blood.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -234,6 +246,23 @@ constexpr float DU_FOG_BEYOND = 5.0f;             // the beam holder stands this
 constexpr float DU_MAZE_DANGER = 0.6f;            // radians ahead of the disintegration beam that count as in danger
 constexpr float DU_MAZE_LEAD = 1.1f;              // radians ahead of the beam the bot runs to
 
+// --- Primordius ---
+constexpr uint32 TOT_NPC_PRIMORDIUS = 69017;
+constexpr uint32 TOT_NPC_LIVING_FLUID = 69069;
+constexpr uint32 TOT_NPC_PRIMORDIUS_AT_STALKER = 69081;
+
+constexpr uint32 TOT_SPELL_MALFORMED_BLOOD = 136050;
+constexpr uint32 TOT_SPELL_MUTAGENIC_POOL = 136049;
+constexpr uint32 TOT_SPELL_FULLY_MUTATED = 140546;
+constexpr uint32 TOT_SPELL_ACIDIC_SPINES = 136218;
+constexpr uint32 TOT_SPELL_ACIDIC_SPINES_DMG = 136220;
+constexpr uint32 TOT_SPELL_ERUPTING_PUSTULES = 136246;
+
+constexpr uint8 PR_SWAP_STACKS = 6;           // assumed: Malformed Blood stacks at which the tanks swap
+constexpr float PR_SPREAD_FALLBACK = 5.0f;
+constexpr float PR_POOL_REACH = 1.5f;         // close enough to the pool's centre
+constexpr float PR_POOL_SEARCH = 30.0f;
+
 enum class HazardKind
 {
     None,
@@ -252,7 +281,9 @@ enum class HazardKind
     DuForce,
     DuBeam,
     DuFogSpot,
-    DuGround
+    DuGround,
+    PrPool,
+    PrSpread
 };
 
 struct Hazard
@@ -307,6 +338,13 @@ bool DurumuBlockTaunt(Player* bot);
 
 // Durumu while engaged, else nullptr.
 Creature* FindDurumu(Player* bot);
+
+// Primordius tank swap / taunt block, as for Jin'rokh.
+bool PrimordiusShouldTaunt(Player* bot);
+bool PrimordiusBlockTaunt(Player* bot);
+
+// Primordius while engaged, else nullptr.
+Creature* FindPrimordius(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);

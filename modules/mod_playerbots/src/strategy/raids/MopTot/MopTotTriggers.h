@@ -91,4 +91,12 @@ public:
     bool IsActive() override;
 };
 
+// Primordius: a swap is due and this tank is not on him yet.
+class MopTotPrimordiusTankSwapTrigger : public Trigger
+{
+public:
+    MopTotPrimordiusTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot pr tank swap") {}
+    bool IsActive() override;
+};
+
 #endif
