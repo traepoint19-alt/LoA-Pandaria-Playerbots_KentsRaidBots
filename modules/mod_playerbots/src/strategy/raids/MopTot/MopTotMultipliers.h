@@ -19,7 +19,7 @@ public:
     float GetValue(Action* action) override;
 };
 
-// Jin'rokh, Horridon and Malakk: a tank may taunt the boss only when a swap is due, so the two tanks do not fight over him.
+// Jin'rokh, Horridon, Malakk and Ji-Kun: a tank may taunt the boss only when a swap is due, so the two tanks do not fight over him.
 class MopTotTauntMultiplier : public Multiplier
 {
 public:

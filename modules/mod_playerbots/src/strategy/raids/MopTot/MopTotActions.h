@@ -69,4 +69,28 @@ public:
     bool Execute(Event event) override;
 };
 
+// Ji-Kun tank swap: target her; the class "lose aggro" taunt then takes her.
+class MopTotJikunTankSwapAction : public AttackAction
+{
+public:
+    MopTotJikunTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot jk tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Durumu tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotDurumuTankSwapAction : public AttackAction
+{
+public:
+    MopTotDurumuTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot du tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Primordius tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotPrimordiusTankSwapAction : public AttackAction
+{
+public:
+    MopTotPrimordiusTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot pr tank swap") {}
+    bool Execute(Event event) override;
+};
+
 #endif

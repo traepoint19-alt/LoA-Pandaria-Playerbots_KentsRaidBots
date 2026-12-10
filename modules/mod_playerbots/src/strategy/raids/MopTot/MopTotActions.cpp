@@ -102,6 +102,33 @@ bool MopTotKickShellAction::Execute(Event /*event*/)
     return true;
 }
 
+bool MopTotJikunTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* jikun = MopTot::FindJikun(bot);
+    if (!jikun || AI_VALUE(Unit*, "current target") == jikun)
+        return false;
+
+    return Attack(jikun);
+}
+
+bool MopTotDurumuTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* durumu = MopTot::FindDurumu(bot);
+    if (!durumu || AI_VALUE(Unit*, "current target") == durumu)
+        return false;
+
+    return Attack(durumu);
+}
+
+bool MopTotPrimordiusTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* primordius = MopTot::FindPrimordius(bot);
+    if (!primordius || AI_VALUE(Unit*, "current target") == primordius)
+        return false;
+
+    return Attack(primordius);
+}
+
 bool MopTotFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop tot focus target"));

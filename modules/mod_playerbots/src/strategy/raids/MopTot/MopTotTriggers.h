@@ -75,4 +75,28 @@ public:
     bool IsActive() override;
 };
 
+// Ji-Kun: a swap is due and this tank is not on her yet.
+class MopTotJikunTankSwapTrigger : public Trigger
+{
+public:
+    MopTotJikunTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot jk tank swap") {}
+    bool IsActive() override;
+};
+
+// Durumu: a swap is due and this tank is not on him yet.
+class MopTotDurumuTankSwapTrigger : public Trigger
+{
+public:
+    MopTotDurumuTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot du tank swap") {}
+    bool IsActive() override;
+};
+
+// Primordius: a swap is due and this tank is not on him yet.
+class MopTotPrimordiusTankSwapTrigger : public Trigger
+{
+public:
+    MopTotPrimordiusTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot pr tank swap") {}
+    bool IsActive() override;
+};
+
 #endif

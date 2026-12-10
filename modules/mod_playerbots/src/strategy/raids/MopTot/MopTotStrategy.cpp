@@ -65,6 +65,40 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop tot mg ground",
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+
+    // --- Ji-Kun ---
+    // Everybody out of the Pools of Feed; tanks swap at 2 Talon Rake stacks; DPS on Juveniles reaching the platform.
+    triggers.push_back(new TriggerNode("mop tot jk pool",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot jk tank swap",
+        NextAction::array(0, new NextAction("mop tot jk tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Durumu the Forgotten ---
+    // Outrun the Disintegration Beam; out of the Mind Eye's Force of Will cone and the spectrum beams; red / blue
+    // beam holders walk their beam onto the hidden fogs; out of Lingering Gaze pools (marked bots spread); tanks
+    // swap at 5 Serious Wound stacks; DPS on revealed fogs (see the focus value).
+    triggers.push_back(new TriggerNode("mop tot du maze",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 6), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot du force",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot du beam",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot du fog spot",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_RAID + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot du ground",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot du tank swap",
+        NextAction::array(0, new NextAction("mop tot du tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Primordius ---
+    // The closest non-tank who is not Fully Mutated walks into each Mutagenic Pool; ranged spread while he has
+    // Acidic Spines or Erupting Pustules; tanks swap at 6 Malformed Blood stacks; DPS on Living Fluids first.
+    triggers.push_back(new TriggerNode("mop tot pr pool",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_RAID + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot pr spread",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 2), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot pr tank swap",
+        NextAction::array(0, new NextAction("mop tot pr tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
