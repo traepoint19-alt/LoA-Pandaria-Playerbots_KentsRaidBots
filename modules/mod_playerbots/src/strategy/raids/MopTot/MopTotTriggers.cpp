@@ -61,3 +61,12 @@ bool MopTotKickShellTrigger::IsActive()
     return shell && bot->GetExactDist2d(shell) <= MopTot::TT_KICK_BEHIND + 2.0f &&
            AI_VALUE_REF(MopTot::Hazard, "mop tot hazard").kind != MopTot::HazardKind::TtKickSpot;
 }
+
+bool MopTotJikunTankSwapTrigger::IsActive()
+{
+    if (!MopTot::JikunShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopTot::TOT_NPC_JIKUN;
+}

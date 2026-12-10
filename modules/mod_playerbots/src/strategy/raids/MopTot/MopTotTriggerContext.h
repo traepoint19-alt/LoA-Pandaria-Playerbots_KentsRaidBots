@@ -33,6 +33,8 @@ public:
         creators["mop tot tt kick shell"] = &MopTotTriggerContext::mop_tot_tt_kick_shell;
         creators["mop tot mg ground"] = &MopTotTriggerContext::mop_tot_mg_ground;
         creators["mop tot mg torrent"] = &MopTotTriggerContext::mop_tot_mg_torrent;
+        creators["mop tot jk pool"] = &MopTotTriggerContext::mop_tot_jk_pool;
+        creators["mop tot jk tank swap"] = &MopTotTriggerContext::mop_tot_jk_tank_swap;
         creators["mop tot focus target"] = &MopTotTriggerContext::mop_tot_focus_target;
     }
 
@@ -93,6 +95,13 @@ private:
     {
         return new MopTotHazardTrigger(botAI, "mop tot mg torrent", MopTot::HazardKind::MgTorrent);
     }
+
+    static Trigger* mop_tot_jk_pool(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot jk pool", MopTot::HazardKind::JkPool);
+    }
+
+    static Trigger* mop_tot_jk_tank_swap(PlayerbotAI* botAI) { return new MopTotJikunTankSwapTrigger(botAI); }
 
     static Trigger* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapTrigger(botAI); }
     static Trigger* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusTrigger(botAI); }

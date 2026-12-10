@@ -65,6 +65,13 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop tot mg ground",
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+
+    // --- Ji-Kun ---
+    // Everybody out of the Pools of Feed; tanks swap at 2 Talon Rake stacks; DPS on Juveniles reaching the platform.
+    triggers.push_back(new TriggerNode("mop tot jk pool",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot jk tank swap",
+        NextAction::array(0, new NextAction("mop tot jk tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

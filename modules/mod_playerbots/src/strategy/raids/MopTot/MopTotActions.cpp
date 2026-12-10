@@ -102,6 +102,15 @@ bool MopTotKickShellAction::Execute(Event /*event*/)
     return true;
 }
 
+bool MopTotJikunTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* jikun = MopTot::FindJikun(bot);
+    if (!jikun || AI_VALUE(Unit*, "current target") == jikun)
+        return false;
+
+    return Attack(jikun);
+}
+
 bool MopTotFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop tot focus target"));

@@ -69,4 +69,12 @@ public:
     bool Execute(Event event) override;
 };
 
+// Ji-Kun tank swap: target her; the class "lose aggro" taunt then takes her.
+class MopTotJikunTankSwapAction : public AttackAction
+{
+public:
+    MopTotJikunTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot jk tank swap") {}
+    bool Execute(Event event) override;
+};
+
 #endif

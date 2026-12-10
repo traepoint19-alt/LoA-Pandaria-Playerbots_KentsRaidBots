@@ -459,6 +459,10 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (MegaeraEngaged(bot))
         return MegaeraHazard(bot, out);
 
+    if (FindJikun(bot))
+        return AwayFromAny(bot, TOT_NPC_POOL_OF_FEED,
+                           SpellRadius(TOT_SPELL_FEED_POOL_DMG, JK_POOL_FALLBACK_RADIUS) + 1.5f, HazardKind::JkPool, out);
+
     return false;
 }
 
@@ -526,6 +530,24 @@ Creature* TortosShellForBot(Player* bot)
 
     return shell;
 }
+
+Creature* FindJikun(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* jikun = bot->FindNearestCreature(TOT_NPC_JIKUN, 150.0f);
+    return jikun && jikun->IsAlive() && jikun->IsInCombat() ? jikun : nullptr;
+}
+
+bool JikunShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindJikun(bot));
+    return holder && StacksOf(holder, TOT_SPELL_TALON_RAKE) >= JK_SWAP_STACKS &&
+           StacksOf(bot, TOT_SPELL_TALON_RAKE) == 0;
+}
+
+bool JikunBlockTaunt(Player* bot) { return OtherTankOn(bot, FindJikun(bot)) && !JikunShouldTaunt(bot); }
 
 Creature* FindMalakk(Player* bot)
 {
@@ -598,6 +620,15 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (MegaeraEngaged(bot))
         return MegaeraFocus(bot);
+
+    if (FindJikun(bot))
+    {
+        if (Creature* juvenile = bot->FindNearestCreature(TOT_NPC_JIKUN_JUVENILE, 40.0f))
+            if (bot->IsValidAttackTarget(juvenile) && std::fabs(juvenile->GetPositionZ() - bot->GetPositionZ()) < 8.0f)
+                return juvenile->GetGUID();
+
+        return ObjectGuid::Empty;
+    }
 
     if (!FindHorridon(bot))
         return ObjectGuid::Empty;

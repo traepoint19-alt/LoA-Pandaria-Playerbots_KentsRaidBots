@@ -54,6 +54,14 @@
 //   - DPS: the attackable head with the least health, so one head at a time goes down.
 //   Not covered: the per-head tank swaps (Ignite Flesh, Arctic Freeze, Rot Armor), Rampage, heroic Arcane Head and
 //   Nether Wyrms.
+//
+// Ji-Kun (69712), boss_jikun.cpp:
+//   - Talon Rake (134366) stacks on her target: the other tank takes her at JK_SWAP_STACKS once its own stacks are
+//     gone; tanks do not taunt her otherwise.
+//   - Pools of Feed (68188) on the platform: keep out.
+//   - DPS: a Juvenile (70095) that reaches the platform first, then Ji-Kun.
+//   Not covered: the nest teams (bots cannot use the Daedalian Wings or jump down to the nests), Down Draft (its push
+//   only moves real clients), Feed Young globules.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -168,6 +176,17 @@ constexpr float MG_TORRENT_AVOID = 8.0f;
 constexpr float MG_TORRENT_KITE = 12.0f;
 constexpr float MG_ACID_SAFE = 10.0f;
 
+// --- Ji-Kun ---
+constexpr uint32 TOT_NPC_JIKUN = 69712;
+constexpr uint32 TOT_NPC_POOL_OF_FEED = 68188;
+constexpr uint32 TOT_NPC_JIKUN_JUVENILE = 70095;
+
+constexpr uint32 TOT_SPELL_TALON_RAKE = 134366;
+constexpr uint32 TOT_SPELL_FEED_POOL_DMG = 138319;
+
+constexpr uint8 JK_SWAP_STACKS = 2;
+constexpr float JK_POOL_FALLBACK_RADIUS = 4.0f;
+
 enum class HazardKind
 {
     None,
@@ -180,7 +199,8 @@ enum class HazardKind
     TtGround,
     TtKickSpot,
     MgGround,
-    MgTorrent
+    MgTorrent,
+    JkPool
 };
 
 struct Hazard
@@ -221,6 +241,13 @@ Creature* TortosShellForBot(Player* bot);
 
 // Tortos while engaged, else nullptr.
 Creature* FindTortos(Player* bot);
+
+// Ji-Kun tank swap / taunt block, as for Jin'rokh.
+bool JikunShouldTaunt(Player* bot);
+bool JikunBlockTaunt(Player* bot);
+
+// Ji-Kun while engaged, else nullptr.
+Creature* FindJikun(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);
