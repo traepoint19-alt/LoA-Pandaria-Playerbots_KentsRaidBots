@@ -25,6 +25,7 @@ public:
         creators["mop tot hd tank swap"] = &MopTotActionContext::mop_tot_hd_tank_swap;
         creators["mop tot hd use orb"] = &MopTotActionContext::mop_tot_hd_use_orb;
         creators["mop tot ce tank swap"] = &MopTotActionContext::mop_tot_ce_tank_swap;
+        creators["mop tot tt kick shell"] = &MopTotActionContext::mop_tot_tt_kick_shell;
     }
 
 private:
@@ -34,6 +35,7 @@ private:
     static Action* mop_tot_hd_tank_swap(PlayerbotAI* botAI) { return new MopTotHorridonTankSwapAction(botAI); }
     static Action* mop_tot_hd_use_orb(PlayerbotAI* botAI) { return new MopTotHorridonOrbAction(botAI); }
     static Action* mop_tot_ce_tank_swap(PlayerbotAI* botAI) { return new MopTotMalakkTankSwapAction(botAI); }
+    static Action* mop_tot_tt_kick_shell(PlayerbotAI* botAI) { return new MopTotKickShellAction(botAI); }
 };
 
 #endif
