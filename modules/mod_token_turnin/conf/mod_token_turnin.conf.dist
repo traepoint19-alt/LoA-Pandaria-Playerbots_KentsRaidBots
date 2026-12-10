@@ -1,0 +1,24 @@
+###################################################################################################
+# mod_token_turnin
+#
+# Optional. Copy this file to mod_token_turnin.conf next to worldserver.conf to change a setting;
+# without it the defaults below are used.
+#
+#    TokenTurnIn.Enable
+#        Description: Turn the .tokenturnin check / redeem commands on or off.
+#        Default:     1 - On
+#
+#    TokenTurnIn.IncludeSelf
+#        Description: Also convert the tokens in your own bags, not only your bots'.
+#        Default:     0 - Bots only
+#
+#    TokenTurnIn.IncludeRealPlayers
+#        Description: Also convert the tokens of other real players in your group.
+#                     They are not asked first, so only turn this on if everyone agrees.
+#        Default:     0 - Bots only
+###################################################################################################
+
+[worldserver]
+TokenTurnIn.Enable = 1
+TokenTurnIn.IncludeSelf = 0
+TokenTurnIn.IncludeRealPlayers = 0
