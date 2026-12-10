@@ -99,4 +99,20 @@ public:
     bool IsActive() override;
 };
 
+// Dark Animus encounter: a Massive golem swap is due and this tank is not on it yet.
+class MopTotMassiveGolemTankSwapTrigger : public Trigger
+{
+public:
+    MopTotMassiveGolemTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot da tank swap") {}
+    bool IsActive() override;
+};
+
+// Dark Animus is casting Interrupting Jolt.
+class MopTotJoltTrigger : public Trigger
+{
+public:
+    MopTotJoltTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot da jolt") {}
+    bool IsActive() override;
+};
+
 #endif

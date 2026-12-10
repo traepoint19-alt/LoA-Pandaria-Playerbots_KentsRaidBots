@@ -29,6 +29,8 @@ public:
         creators["mop tot jk tank swap"] = &MopTotActionContext::mop_tot_jk_tank_swap;
         creators["mop tot du tank swap"] = &MopTotActionContext::mop_tot_du_tank_swap;
         creators["mop tot pr tank swap"] = &MopTotActionContext::mop_tot_pr_tank_swap;
+        creators["mop tot da tank swap"] = &MopTotActionContext::mop_tot_da_tank_swap;
+        creators["mop tot da stop casting"] = &MopTotActionContext::mop_tot_da_stop_casting;
     }
 
 private:
@@ -42,6 +44,8 @@ private:
     static Action* mop_tot_jk_tank_swap(PlayerbotAI* botAI) { return new MopTotJikunTankSwapAction(botAI); }
     static Action* mop_tot_du_tank_swap(PlayerbotAI* botAI) { return new MopTotDurumuTankSwapAction(botAI); }
     static Action* mop_tot_pr_tank_swap(PlayerbotAI* botAI) { return new MopTotPrimordiusTankSwapAction(botAI); }
+    static Action* mop_tot_da_tank_swap(PlayerbotAI* botAI) { return new MopTotMassiveGolemTankSwapAction(botAI); }
+    static Action* mop_tot_da_stop_casting(PlayerbotAI* botAI) { return new MopTotStopCastingAction(botAI); }
 };
 
 #endif

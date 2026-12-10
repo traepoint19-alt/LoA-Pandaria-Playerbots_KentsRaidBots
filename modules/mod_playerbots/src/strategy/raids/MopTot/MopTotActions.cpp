@@ -129,6 +129,23 @@ bool MopTotPrimordiusTankSwapAction::Execute(Event /*event*/)
     return Attack(primordius);
 }
 
+bool MopTotMassiveGolemTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* golem = MopTot::FindMassiveGolem(bot);
+    if (!golem || AI_VALUE(Unit*, "current target") == golem)
+        return false;
+
+    return Attack(golem);
+}
+
+bool MopTotStopCastingAction::Execute(Event /*event*/)
+{
+    if (bot->IsNonMeleeSpellCasted(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return true;
+}
+
 bool MopTotFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop tot focus target"));
