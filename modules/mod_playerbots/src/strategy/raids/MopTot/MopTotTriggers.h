@@ -83,4 +83,12 @@ public:
     bool IsActive() override;
 };
 
+// Durumu: a swap is due and this tank is not on him yet.
+class MopTotDurumuTankSwapTrigger : public Trigger
+{
+public:
+    MopTotDurumuTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot du tank swap") {}
+    bool IsActive() override;
+};
+
 #endif

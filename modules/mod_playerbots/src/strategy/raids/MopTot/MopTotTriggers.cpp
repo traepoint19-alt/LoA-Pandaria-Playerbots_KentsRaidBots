@@ -70,3 +70,12 @@ bool MopTotJikunTankSwapTrigger::IsActive()
     Unit* current = AI_VALUE(Unit*, "current target");
     return !current || current->GetEntry() != MopTot::TOT_NPC_JIKUN;
 }
+
+bool MopTotDurumuTankSwapTrigger::IsActive()
+{
+    if (!MopTot::DurumuShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopTot::TOT_NPC_DURUMU;
+}

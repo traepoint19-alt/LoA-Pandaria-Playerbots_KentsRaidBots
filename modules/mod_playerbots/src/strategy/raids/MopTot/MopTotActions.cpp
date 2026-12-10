@@ -111,6 +111,15 @@ bool MopTotJikunTankSwapAction::Execute(Event /*event*/)
     return Attack(jikun);
 }
 
+bool MopTotDurumuTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* durumu = MopTot::FindDurumu(bot);
+    if (!durumu || AI_VALUE(Unit*, "current target") == durumu)
+        return false;
+
+    return Attack(durumu);
+}
+
 bool MopTotFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop tot focus target"));

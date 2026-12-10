@@ -62,6 +62,22 @@
 //   - DPS: a Juvenile (70095) that reaches the platform first, then Ji-Kun.
 //   Not covered: the nest teams (bots cannot use the Daedalian Wings or jump down to the nests), Down Draft (its push
 //   only moves real clients), Feed Young globules.
+//
+// Durumu the Forgotten (68036), boss_durumu.cpp:
+//   - Hard Stare hits his target every 13 s; the other tank takes him at DU_SWAP_STACKS Serious Wound (133767)
+//     stacks once its own stacks are gone; tanks do not taunt him otherwise.
+//   - Lingering Gaze: the Appraising Eye (67858) marks players (134626); a marked bot moves DU_SPREAD away from the
+//     others so its pool lands clear of them, and everybody keeps out of the pools (area trigger 133793).
+//   - Force of Will: the Mind Eye (67875) faces a player (aura 136932) and knocks back everybody in front of it when
+//     the aura ends; everybody, the target included, steps out of its front cone.
+//   - Light Spectrum: the Red, Blue and Yellow Eyes (67855 / 67854 / 67856) beam a player each (134123 / 134122 /
+//     134124); the beam is a 55 degree cone that hurts every other player in it. The red and blue beam holders walk
+//     to the far side of the nearest living fog of their colour (Crimson Fog 69050 / Azure Fog 69052) so the beam
+//     reveals it; everybody else keeps out of the beams; the DPS kill revealed fogs.
+//   - Disintegration Beam (maze): Durumu sweeps a killing beam counter-clockwise round the room; a bot the beam is
+//     about to reach runs DU_MAZE_LEAD radians ahead of it.
+//   Not covered: the maze's dark Eye Sore cones (bots only outrun the beam), blocking Life Drain from the Hungry Eye,
+//   heroic Ice Walls, Amber fog and Dark Parasite.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -187,6 +203,37 @@ constexpr uint32 TOT_SPELL_FEED_POOL_DMG = 138319;
 constexpr uint8 JK_SWAP_STACKS = 2;
 constexpr float JK_POOL_FALLBACK_RADIUS = 4.0f;
 
+// --- Durumu the Forgotten ---
+constexpr uint32 TOT_NPC_DURUMU = 68036;
+constexpr uint32 TOT_NPC_MIND_EYE = 67875;
+constexpr uint32 TOT_NPC_APPRAISING_EYE = 67858;
+constexpr uint32 TOT_NPC_RED_EYE = 67855;
+constexpr uint32 TOT_NPC_BLUE_EYE = 67854;
+constexpr uint32 TOT_NPC_YELLOW_EYE = 67856;
+constexpr uint32 TOT_NPC_CRIMSON_FOG = 69050;
+constexpr uint32 TOT_NPC_AZURE_FOG = 69052;
+
+constexpr uint32 TOT_SPELL_SERIOUS_WOUND = 133767;
+constexpr uint32 TOT_SPELL_LINGERING_GAZE_MARK = 134626;
+constexpr uint32 TOT_SPELL_LINGERING_GAZE_AT = 133793;
+constexpr uint32 TOT_SPELL_FORCE_OF_WILL = 136932;
+constexpr uint32 TOT_SPELL_INFRARED_FOCUS = 134123;
+constexpr uint32 TOT_SPELL_BLUE_RAYS_FOCUS = 134122;
+constexpr uint32 TOT_SPELL_BRIGHT_LIGHT_FOCUS = 134124;
+constexpr uint32 TOT_SPELL_DISINTEGRATION_PRECAST = 134169;
+constexpr uint32 TOT_SPELL_DISINTEGRATION_BEAM = 133776;
+
+constexpr uint8 DU_SWAP_STACKS = 5;               // assumed: Serious Wound stacks at which the tanks swap
+constexpr float DU_GAZE_POOL_RADIUS = 6.0f;       // assumed pool radius (the area trigger carries none we can read)
+constexpr float DU_SPREAD = 8.0f;
+constexpr float DU_FORCE_HALF_ANGLE = 0.5236f;    // assumed 60 degree knockback cone
+constexpr float DU_FORCE_LENGTH = 50.0f;
+constexpr float DU_BEAM_HALF_ANGLE = 0.48f;       // sat_optic_spectrum: HasInArc(55 degrees)
+constexpr float DU_BEAM_LENGTH = 80.0f;
+constexpr float DU_FOG_BEYOND = 5.0f;             // the beam holder stands this far past its fog, seen from the eye
+constexpr float DU_MAZE_DANGER = 0.6f;            // radians ahead of the disintegration beam that count as in danger
+constexpr float DU_MAZE_LEAD = 1.1f;              // radians ahead of the beam the bot runs to
+
 enum class HazardKind
 {
     None,
@@ -200,7 +247,12 @@ enum class HazardKind
     TtKickSpot,
     MgGround,
     MgTorrent,
-    JkPool
+    JkPool,
+    DuMaze,
+    DuForce,
+    DuBeam,
+    DuFogSpot,
+    DuGround
 };
 
 struct Hazard
@@ -248,6 +300,13 @@ bool JikunBlockTaunt(Player* bot);
 
 // Ji-Kun while engaged, else nullptr.
 Creature* FindJikun(Player* bot);
+
+// Durumu tank swap / taunt block, as for Jin'rokh.
+bool DurumuShouldTaunt(Player* bot);
+bool DurumuBlockTaunt(Player* bot);
+
+// Durumu while engaged, else nullptr.
+Creature* FindDurumu(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);

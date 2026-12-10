@@ -77,4 +77,12 @@ public:
     bool Execute(Event event) override;
 };
 
+// Durumu tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotDurumuTankSwapAction : public AttackAction
+{
+public:
+    MopTotDurumuTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot du tank swap") {}
+    bool Execute(Event event) override;
+};
+
 #endif
