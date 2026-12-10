@@ -36,7 +36,8 @@ float MopTotTauntMultiplier::GetValue(Action* action)
 
     return MopTot::JinrokhBlockTaunt(bot) || MopTot::HorridonBlockTaunt(bot) || MopTot::MalakkBlockTaunt(bot) ||
                        MopTot::JikunBlockTaunt(bot) || MopTot::DurumuBlockTaunt(bot) ||
-                       MopTot::PrimordiusBlockTaunt(bot) || MopTot::MassiveGolemBlockTaunt(bot)
+                       MopTot::PrimordiusBlockTaunt(bot) || MopTot::MassiveGolemBlockTaunt(bot) ||
+                       MopTot::QuilenBlockTaunt(bot)
                ? 0.0f
                : 1.0f;
 }

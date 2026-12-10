@@ -101,6 +101,16 @@
 //   - Interrupting Jolt (138763) hurts whoever is casting when it lands: every bot stops casting while he casts it.
 //   Not covered: Anima Ring (the rooted tank cannot dodge the orbs), Anima Font, Matter Swap dispels, heroic
 //   Empower Golem.
+//
+// Iron Qon (68078, riding Ro'shak 68079, then Quet'zal 68080, then Dam'ren 68081), boss_iron_qon.cpp:
+//   - Impale (134691) stacks on the active quilen's target: the other tank takes the quilen at IQ_SWAP_STACKS once its
+//     own stacks are gone; a tank whose target is that quilen does not taunt it otherwise.
+//   - Throw Spear: the spear (68480) sends waves of Burning Cinders / Storm Cloud / Frozen Blood (area triggers
+//     134758 / 136421 / 136451) across the floor: keep out of them.
+//   - Dead Zone: Dam'ren shields two of his sides (area triggers 135199 left, 135223 right, 135225 back, 135361 front;
+//     90 degree cones from his facing); everybody steps out of the shielded sides.
+//   Not covered: soaking Unleashed Flame, Quet'zal's Windstorm and Arcing Lightning, Dam'ren's Freeze, the last phase's
+//   quilen pathing and Fist Smash.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -289,6 +299,27 @@ constexpr uint8 DA_SWAP_STACKS = 4;     // assumed: Explosive Slam stacks at whi
 constexpr float DA_WAKE_KITE = 10.0f;
 constexpr float DA_WAKE_AVOID = 6.0f;
 
+// --- Iron Qon ---
+constexpr uint32 TOT_NPC_IRON_QON = 68078;
+constexpr uint32 TOT_NPC_ROSHAK = 68079;
+constexpr uint32 TOT_NPC_QUETZAL = 68080;
+constexpr uint32 TOT_NPC_DAMREN = 68081;
+constexpr uint32 TOT_NPC_IRON_SPEAR = 68480;
+
+constexpr uint32 TOT_SPELL_IMPALE = 134691;
+constexpr uint32 TOT_SPELL_BURNING_CINDERS_AT = 134758;
+constexpr uint32 TOT_SPELL_STORM_CLOUD_AT = 136421;
+constexpr uint32 TOT_SPELL_FROZEN_BLOOD_AT = 136451;
+constexpr uint32 TOT_SPELL_DEAD_ZONE_LEFT = 135199;
+constexpr uint32 TOT_SPELL_DEAD_ZONE_RIGHT = 135223;
+constexpr uint32 TOT_SPELL_DEAD_ZONE_BACK = 135225;
+constexpr uint32 TOT_SPELL_DEAD_ZONE_FRONT = 135361;
+
+constexpr uint8 IQ_SWAP_STACKS = 2;          // assumed: Impale stacks at which the tanks swap
+constexpr float IQ_SPEAR_GROUND_RADIUS = 3.0f;  // assumed radius of a wave patch
+constexpr float IQ_DEAD_ZONE_HALF_ANGLE = 0.7854f;
+constexpr float IQ_DEAD_ZONE_LENGTH = 40.0f;
+
 enum class HazardKind
 {
     None,
@@ -310,7 +341,9 @@ enum class HazardKind
     DuGround,
     PrPool,
     PrSpread,
-    DaWake
+    DaWake,
+    IqGround,
+    IqDeadZone
 };
 
 struct Hazard
@@ -382,6 +415,13 @@ Creature* FindMassiveGolem(Player* bot);
 
 // Dark Animus is casting Interrupting Jolt near this bot.
 bool AnimusJoltCasting(Player* bot);
+
+// Iron Qon: the quilen he rides now (the one players can attack), else nullptr.
+Creature* FindActiveQuilen(Player* bot);
+
+// Iron Qon: tank swap / taunt block on the active quilen, as for Malakk.
+bool QuilenShouldTaunt(Player* bot);
+bool QuilenBlockTaunt(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);

@@ -47,6 +47,9 @@ public:
         creators["mop tot da wake"] = &MopTotTriggerContext::mop_tot_da_wake;
         creators["mop tot da tank swap"] = &MopTotTriggerContext::mop_tot_da_tank_swap;
         creators["mop tot da jolt"] = &MopTotTriggerContext::mop_tot_da_jolt;
+        creators["mop tot iq ground"] = &MopTotTriggerContext::mop_tot_iq_ground;
+        creators["mop tot iq dead zone"] = &MopTotTriggerContext::mop_tot_iq_dead_zone;
+        creators["mop tot iq tank swap"] = &MopTotTriggerContext::mop_tot_iq_tank_swap;
         creators["mop tot focus target"] = &MopTotTriggerContext::mop_tot_focus_target;
     }
 
@@ -151,6 +154,15 @@ private:
     }
     static Trigger* mop_tot_da_tank_swap(PlayerbotAI* botAI) { return new MopTotMassiveGolemTankSwapTrigger(botAI); }
     static Trigger* mop_tot_da_jolt(PlayerbotAI* botAI) { return new MopTotJoltTrigger(botAI); }
+    static Trigger* mop_tot_iq_ground(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot iq ground", MopTot::HazardKind::IqGround);
+    }
+    static Trigger* mop_tot_iq_dead_zone(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot iq dead zone", MopTot::HazardKind::IqDeadZone);
+    }
+    static Trigger* mop_tot_iq_tank_swap(PlayerbotAI* botAI) { return new MopTotQuilenTankSwapTrigger(botAI); }
     static Trigger* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapTrigger(botAI); }
     static Trigger* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusTrigger(botAI); }
 };

@@ -99,3 +99,12 @@ bool MopTotMassiveGolemTankSwapTrigger::IsActive()
 }
 
 bool MopTotJoltTrigger::IsActive() { return MopTot::AnimusJoltCasting(bot); }
+
+bool MopTotQuilenTankSwapTrigger::IsActive()
+{
+    if (!MopTot::QuilenShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current != MopTot::FindActiveQuilen(bot);
+}

@@ -109,6 +109,15 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop tot da tank swap",
         NextAction::array(0, new NextAction("mop tot da tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Iron Qon ---
+    // Everybody out of the spear waves and Dam'ren's Dead Zone sides; tanks swap the quilen at 2 Impale stacks.
+    triggers.push_back(new TriggerNode("mop tot iq dead zone",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot iq ground",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot iq tank swap",
+        NextAction::array(0, new NextAction("mop tot iq tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
