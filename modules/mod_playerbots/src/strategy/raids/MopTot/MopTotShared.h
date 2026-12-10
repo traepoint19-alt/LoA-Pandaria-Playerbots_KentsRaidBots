@@ -119,6 +119,15 @@
 //     waves (69340) and from a blooming Moon Lotus (69456 with 137192).
 //   Not covered: Tidal Force (its wave faces a random way from a trigger), Crashing Stars, Beast of Nightmares (only
 //   its target can hit it), Ice Comets / Light of Day soaking, the Celestial spirits.
+//
+// Lei Shen (68397), boss_lei_shen.cpp:
+//   - Decapitate (134912, then the 135000 mark) on his target: the hit loses 2.5% per yard up to 75% at 30 yards.
+//     The marked tank runs LS_DECAPITATE_RUN away from him and the other tank takes him. Fusion Slash (136478) in
+//     the second phase is swapped the same way. Tanks do not taunt him otherwise.
+//   - Crashing Thunder patches (area triggers 135150): keep out.
+//   - Lightning Whip: while he channels it (136845 / 136850) non-tanks keep out of the line in front of him.
+//   Not covered: the conduits (Static Shock soaking, Diffusion Chain, Overcharge, Bouncing Bolt), Thunderstruck,
+//   Ball Lightning, the intermission's Overloaded Circuits and Violent Gale Winds, heroic Helm of Command.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -343,6 +352,21 @@ constexpr float TC_PASSION_RADIUS = 4.0f;       // assumed radius of a Flames of
 constexpr float TC_LOTUS_WAVE_AVOID = 5.0f;
 constexpr float TC_LOTUS_BLOOM_AVOID = 6.0f;
 
+// --- Lei Shen ---
+constexpr uint32 TOT_NPC_LEI_SHEN = 68397;
+
+constexpr uint32 TOT_SPELL_DECAPITATE = 134912;
+constexpr uint32 TOT_SPELL_DECAPITATE_MARK = 135000;
+constexpr uint32 TOT_SPELL_FUSION_SLASH = 136478;
+constexpr uint32 TOT_SPELL_CRASHING_THUNDER_AT = 135150;
+constexpr uint32 TOT_SPELL_LIGHTNING_WHIP_SELECTOR = 136845;
+constexpr uint32 TOT_SPELL_LIGHTNING_WHIP = 136850;
+
+constexpr float LS_DECAPITATE_RUN = 32.0f;
+constexpr float LS_THUNDER_RADIUS = 5.0f;     // assumed radius of a Crashing Thunder patch
+constexpr float LS_WHIP_HALF_ANGLE = 0.35f;   // assumed: the whip is a line, ~20 degrees either side
+constexpr float LS_WHIP_LENGTH = 60.0f;
+
 enum class HazardKind
 {
     None,
@@ -367,7 +391,10 @@ enum class HazardKind
     DaWake,
     IqGround,
     IqDeadZone,
-    TcGround
+    TcGround,
+    LsDecapitate,
+    LsWhip,
+    LsGround
 };
 
 struct Hazard
@@ -451,6 +478,11 @@ bool QuilenBlockTaunt(Player* bot);
 Creature* FindSuen(Player* bot);
 bool SuenShouldTaunt(Player* bot);
 bool SuenBlockTaunt(Player* bot);
+
+// Lei Shen while engaged, else nullptr; tank swap on Decapitate / Fusion Slash and taunt block.
+Creature* FindLeiShen(Player* bot);
+bool LeiShenShouldTaunt(Player* bot);
+bool LeiShenBlockTaunt(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);

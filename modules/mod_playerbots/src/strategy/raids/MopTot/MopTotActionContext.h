@@ -33,6 +33,7 @@ public:
         creators["mop tot da stop casting"] = &MopTotActionContext::mop_tot_da_stop_casting;
         creators["mop tot iq tank swap"] = &MopTotActionContext::mop_tot_iq_tank_swap;
         creators["mop tot tc tank swap"] = &MopTotActionContext::mop_tot_tc_tank_swap;
+        creators["mop tot ls tank swap"] = &MopTotActionContext::mop_tot_ls_tank_swap;
     }
 
 private:
@@ -50,6 +51,7 @@ private:
     static Action* mop_tot_da_stop_casting(PlayerbotAI* botAI) { return new MopTotStopCastingAction(botAI); }
     static Action* mop_tot_iq_tank_swap(PlayerbotAI* botAI) { return new MopTotQuilenTankSwapAction(botAI); }
     static Action* mop_tot_tc_tank_swap(PlayerbotAI* botAI) { return new MopTotSuenTankSwapAction(botAI); }
+    static Action* mop_tot_ls_tank_swap(PlayerbotAI* botAI) { return new MopTotLeiShenTankSwapAction(botAI); }
 };
 
 #endif

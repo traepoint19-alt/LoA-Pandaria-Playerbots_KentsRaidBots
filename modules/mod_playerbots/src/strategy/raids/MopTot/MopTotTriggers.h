@@ -131,4 +131,12 @@ public:
     bool IsActive() override;
 };
 
+// Lei Shen: the tank holding him carries Decapitate / Fusion Slash and this tank is not on him yet.
+class MopTotLeiShenTankSwapTrigger : public Trigger
+{
+public:
+    MopTotLeiShenTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot ls tank swap") {}
+    bool IsActive() override;
+};
+
 #endif

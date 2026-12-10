@@ -126,6 +126,18 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
     triggers.push_back(new TriggerNode("mop tot tc tank swap",
         NextAction::array(0, new NextAction("mop tot tc tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Lei Shen ---
+    // The Decapitated tank runs 32 yards away and the other tank takes him (also on Fusion Slash); non-tanks keep
+    // out of Lightning Whip; everybody out of Crashing Thunder.
+    triggers.push_back(new TriggerNode("mop tot ls decapitate",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot ls whip",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot ls ground",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot ls tank swap",
+        NextAction::array(0, new NextAction("mop tot ls tank swap", ACTION_RAID + 5), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
