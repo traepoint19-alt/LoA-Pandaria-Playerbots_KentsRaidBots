@@ -27,6 +27,18 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
     triggers.push_back(new TriggerNode("mop tot jr tank swap",
         NextAction::array(0, new NextAction("mop tot jr tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Horridon ---
+    // Non-tanks out of Double Swipe; everybody out of Sand Traps, Living Poison, Frozen Orbs (ranged also away from
+    // Lightning Nova Totems); tanks swap at 9 Triple Puncture stacks; the closest DPS uses the Orb of Control.
+    triggers.push_back(new TriggerNode("mop tot hd swipe",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot hd ground",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot hd tank swap",
+        NextAction::array(0, new NextAction("mop tot hd tank swap", ACTION_RAID + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot hd use orb",
+        NextAction::array(0, new NextAction("mop tot hd use orb", ACTION_RAID + 5), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

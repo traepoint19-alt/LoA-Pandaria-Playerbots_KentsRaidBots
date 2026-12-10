@@ -7,6 +7,8 @@
 #include "MopTotShared.h"
 
 #include "Creature.h"
+#include "GameObject.h"
+#include "Group.h"
 #include "PlayerbotSpec.h"
 #include "Playerbots.h"
 #include "SpellAuras.h"
@@ -150,6 +152,108 @@ bool JinrokhHazard(Player* bot, Hazard& out)
     return OutOfWater(bot, true, out);
 }
 
+// Sideways step out of a cone of half angle `halfAngle` from (ox, oy) along `facing` (raids/MopMsv EscapeFromCone).
+bool EscapeFromCone(float ox, float oy, float facing, float halfAngle, float length, float margin, float bx, float by,
+                    float& outX, float& outY)
+{
+    float const dx = bx - ox;
+    float const dy = by - oy;
+    float const fx = std::cos(facing);
+    float const fy = std::sin(facing);
+    float const forward = dx * fx + dy * fy;
+    float const lateral = -dx * fy + dy * fx;
+    if (forward < -2.0f || forward > length + margin)
+        return false;
+
+    float const width = 2.0f + std::max(forward, 0.0f) * std::tan(halfAngle) + margin;
+    float const absLateral = std::fabs(lateral);
+    if (absLateral >= width)
+        return false;
+
+    if (forward < width - absLateral)
+    {
+        // too close to the apex to step sideways: step sideways anyway (backing off would enter the other cone)
+        float const side = lateral >= 0.0f ? 1.0f : -1.0f;
+        outX = bx - fy * side * (width + 1.0f);
+        outY = by + fx * side * (width + 1.0f);
+        return true;
+    }
+
+    float const side = lateral >= 0.0f ? 1.0f : -1.0f;
+    float const step = width - absLateral + 1.0f;
+    outX = bx - fy * side * step;
+    outY = by + fx * side * step;
+    return true;
+}
+
+bool AwayFromAny(Player* bot, uint32 entry, float safe, HazardKind kind, Hazard& out, bool scaled = false)
+{
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, entry, 40.0f);
+    for (Creature* c : found)
+    {
+        if (!c || !c->IsAlive())
+            continue;
+
+        float const radius = scaled ? safe * c->GetObjectScale() + 1.5f : safe;
+        if (SetAway(bot, c->GetPositionX(), c->GetPositionY(), radius, out.x, out.y))
+        {
+            out.kind = kind;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool HorridonHazard(Player* bot, Creature* horridon, Hazard& out)
+{
+    // Double Swipe: non-tanks out of the front and the back cone
+    if (!PlayerBotSpec::IsTank(bot) && CurrentCast(horridon, TOT_SPELL_DOUBLE_SWIPE))
+    {
+        float const length = SpellRadius(TOT_SPELL_DOUBLE_SWIPE_FRONT, HD_SWIPE_FALLBACK_LENGTH);
+        float const facing = horridon->GetOrientation();
+        for (float const dir : {facing, facing + float(M_PI)})
+            if (EscapeFromCone(horridon->GetPositionX(), horridon->GetPositionY(), dir, HD_SWIPE_HALF_ANGLE, length,
+                               2.0f, bot->GetPositionX(), bot->GetPositionY(), out.x, out.y))
+            {
+                out.kind = HazardKind::HdSwipe;
+                return true;
+            }
+    }
+
+    return AwayFromAny(bot, TOT_NPC_SAND_TRAP, HD_SAND_TRAP_PER_SCALE, HazardKind::HdGround, out, true) ||
+           AwayFromAny(bot, TOT_NPC_LIVING_POISON,
+                       SpellRadius(TOT_SPELL_LIVING_POISON, HD_POISON_FALLBACK_RADIUS) + 1.5f, HazardKind::HdGround,
+                       out) ||
+           AwayFromAny(bot, TOT_NPC_FROZEN_ORB, SpellRadius(TOT_SPELL_FROZEN_BOLT, HD_FROZEN_FALLBACK_RADIUS) + 1.5f,
+                       HazardKind::HdGround, out) ||
+           (!PlayerBotSpec::IsMelee(bot) &&
+            AwayFromAny(bot, TOT_NPC_LIGHTNING_NOVA_TOTEM,
+                        SpellRadius(TOT_SPELL_LIGHTNING_NOVA, HD_NOVA_FALLBACK_RADIUS) + 1.5f, HazardKind::HdGround,
+                        out));
+}
+
+uint8 StacksOf(Unit* unit, uint32 spellId)
+{
+    Aura* aura = unit ? unit->GetAura(spellId) : nullptr;
+    return aura ? aura->GetStackAmount() : 0;
+}
+
+// `boss` on another tank (a player tank), else nullptr.
+Player* OtherTankOn(Player* bot, Creature* boss)
+{
+    if (!bot || !bot->IsAlive() || !PlayerBotSpec::IsTank(bot) || !boss)
+        return nullptr;
+
+    Unit* victim = boss->GetVictim();
+    if (!victim || victim == bot)
+        return nullptr;
+
+    Player* victimPlayer = victim->ToPlayer();
+    return victimPlayer && PlayerBotSpec::IsTank(victimPlayer) ? victimPlayer : nullptr;
+}
+
 // Jin'rokh on another tank (a player tank), else nullptr.
 Player* JinrokhOtherTank(Player* bot)
 {
@@ -199,12 +303,90 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (FindJinrokh(bot))
         return JinrokhHazard(bot, out);
 
+    if (Creature* horridon = FindHorridon(bot))
+        return HorridonHazard(bot, horridon, out);
+
     return false;
 }
 
-ObjectGuid ComputeFocusTarget(Player* /*bot*/)
+Creature* FindHorridon(Player* bot)
 {
-    // Jin'rokh has no adds in normal mode
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* horridon = bot->FindNearestCreature(TOT_NPC_HORRIDON, 200.0f);
+    return horridon && horridon->IsAlive() && horridon->IsInCombat() ? horridon : nullptr;
+}
+
+bool HorridonShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindHorridon(bot));
+    return holder && StacksOf(holder, TOT_SPELL_TRIPLE_PUNCTURE) >= HD_SWAP_STACKS &&
+           StacksOf(bot, TOT_SPELL_TRIPLE_PUNCTURE) == 0;
+}
+
+bool HorridonBlockTaunt(Player* bot)
+{
+    return OtherTankOn(bot, FindHorridon(bot)) && !HorridonShouldTaunt(bot);
+}
+
+GameObject* HorridonOrbForBot(Player* bot)
+{
+    if (!bot || !bot->IsAlive() || !PlayerBotSpec::IsDps(bot) || !FindHorridon(bot))
+        return nullptr;
+
+    static uint32 const orbs[] = {TOT_GO_ORB_OF_CONTROL_FARRAKI, TOT_GO_ORB_OF_CONTROL_GURUBASHI,
+                                  TOT_GO_ORB_OF_CONTROL_DRAKKARI, TOT_GO_ORB_OF_CONTROL_AMANI};
+    GameObject* orb = nullptr;
+    for (uint32 entry : orbs)
+        if (GameObject* go = bot->FindNearestGameObject(entry, 120.0f))
+            if (go->isSpawned() && (!orb || bot->GetExactDist2d(go) < bot->GetExactDist2d(orb)))
+                orb = go;
+
+    if (!orb)
+        return nullptr;
+
+    // only the DPS closest to the orb goes (ties: lower guid)
+    float const mine = bot->GetExactDist2d(orb);
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || member == bot || !member->IsAlive() || !member->IsInWorld() ||
+                member->GetMapId() != bot->GetMapId() || !PlayerBotSpec::IsDps(member))
+                continue;
+
+            float const theirs = member->GetExactDist2d(orb);
+            if (theirs < mine || (theirs == mine && member->GetGUID() < bot->GetGUID()))
+                return nullptr;
+        }
+
+    return orb;
+}
+
+ObjectGuid ComputeFocusTarget(Player* bot)
+{
+    if (!bot || !bot->IsAlive() || bot->GetMapId() != TOT_MAP_ID || !PlayerBotSpec::IsDps(bot) || !FindHorridon(bot))
+        return ObjectGuid::Empty;
+
+    // Horridon: the Dinomancer, then the dangerous adds, nearest first within each kind
+    static uint32 const priority[] = {TOT_NPC_DINOMANCER,     TOT_NPC_LIGHTNING_NOVA_TOTEM, TOT_NPC_VENOMOUS_EFFUSION,
+                                      TOT_NPC_VENOM_PRIEST,   TOT_NPC_WASTEWALKER,          TOT_NPC_FROZEN_WARLORD,
+                                      TOT_NPC_BEAST_SHAMAN};
+    for (uint32 entry : priority)
+    {
+        std::list<Creature*> found;
+        bot->GetCreatureListWithEntryInGrid(found, entry, 80.0f);
+        Creature* best = nullptr;
+        for (Creature* c : found)
+            if (c && c->IsAlive() && bot->IsValidAttackTarget(c) &&
+                (!best || bot->GetExactDist2d(c) < bot->GetExactDist2d(best)))
+                best = c;
+
+        if (best)
+            return best->GetGUID();
+    }
+
     return ObjectGuid::Empty;
 }
 }  // namespace MopTot

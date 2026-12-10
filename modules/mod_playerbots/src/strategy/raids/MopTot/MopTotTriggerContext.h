@@ -22,6 +22,10 @@ public:
         creators["mop tot jr fissure"] = &MopTotTriggerContext::mop_tot_jr_fissure;
         creators["mop tot jr water"] = &MopTotTriggerContext::mop_tot_jr_water;
         creators["mop tot jr tank swap"] = &MopTotTriggerContext::mop_tot_jr_tank_swap;
+        creators["mop tot hd swipe"] = &MopTotTriggerContext::mop_tot_hd_swipe;
+        creators["mop tot hd ground"] = &MopTotTriggerContext::mop_tot_hd_ground;
+        creators["mop tot hd tank swap"] = &MopTotTriggerContext::mop_tot_hd_tank_swap;
+        creators["mop tot hd use orb"] = &MopTotTriggerContext::mop_tot_hd_use_orb;
         creators["mop tot focus target"] = &MopTotTriggerContext::mop_tot_focus_target;
     }
 
@@ -40,6 +44,19 @@ private:
     {
         return new MopTotHazardTrigger(botAI, "mop tot jr water", MopTot::HazardKind::JrWater);
     }
+
+    static Trigger* mop_tot_hd_swipe(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot hd swipe", MopTot::HazardKind::HdSwipe);
+    }
+
+    static Trigger* mop_tot_hd_ground(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot hd ground", MopTot::HazardKind::HdGround);
+    }
+
+    static Trigger* mop_tot_hd_tank_swap(PlayerbotAI* botAI) { return new MopTotHorridonTankSwapTrigger(botAI); }
+    static Trigger* mop_tot_hd_use_orb(PlayerbotAI* botAI) { return new MopTotHorridonOrbTrigger(botAI); }
 
     static Trigger* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapTrigger(botAI); }
     static Trigger* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusTrigger(botAI); }

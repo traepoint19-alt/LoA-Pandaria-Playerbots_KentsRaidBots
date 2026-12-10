@@ -16,6 +16,18 @@
 //   - Conductive Water: once electrified (visual 137978, or casting Electrify Waters 138568) everybody keeps out;
 //     its radius is 3.3 x the water's scale.
 //   Not covered: Ionization (heroic), the Lightning Storm strike lines.
+//
+// Horridon (68476), boss_horridon.cpp:
+//   - Triple Puncture (136767) stacks on his target: the other tank takes him at HD_SWAP_STACKS once its own stacks
+//     are gone; tanks do not taunt him otherwise.
+//   - Double Swipe (136739 front / 136740 back): non-tanks step out of both cones while he casts it.
+//   - Keep out of Sand Traps (69346, radius 1.24 x scale), Living Poison (69313), Frozen Orbs (69268) and Lightning
+//     Nova Totems (69215).
+//   - DPS: the Zandalari Dinomancer (69221) once he jumps down, then Lightning Nova Totems, Venomous Effusions,
+//     Venom Priests, Wastewalkers, Frozen Warlords, Beast Shamans, then the other adds.
+//   - Orb of Control (go 218193 / 218374 / 218375 / 218376, dropped by the Dinomancer): the DPS bot closest to it
+//     walks over and uses it, which stuns Horridon at the door.
+//   Not covered: Charge (Horridon follows a random caster, nothing to dodge), heroic Direhorn Spirit.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -24,6 +36,7 @@
 #include "ObjectGuid.h"
 
 class Creature;
+class GameObject;
 class Player;
 
 namespace MopTot
@@ -47,12 +60,48 @@ constexpr float JR_WATER_RADIUS_PER_SCALE = 3.3f;
 constexpr float JR_FISSURE_FALLBACK_RADIUS = 4.0f;
 constexpr float JR_ORB_KITE_DIST = 10.0f;      // the fixated player keeps this far from its orb
 
+// --- Horridon ---
+constexpr uint32 TOT_NPC_HORRIDON = 68476;
+constexpr uint32 TOT_NPC_DINOMANCER = 69221;
+constexpr uint32 TOT_NPC_SAND_TRAP = 69346;
+constexpr uint32 TOT_NPC_LIVING_POISON = 69313;
+constexpr uint32 TOT_NPC_VENOMOUS_EFFUSION = 69314;
+constexpr uint32 TOT_NPC_FROZEN_ORB = 69268;
+constexpr uint32 TOT_NPC_LIGHTNING_NOVA_TOTEM = 69215;
+constexpr uint32 TOT_NPC_VENOM_PRIEST = 69164;
+constexpr uint32 TOT_NPC_WASTEWALKER = 69175;
+constexpr uint32 TOT_NPC_FROZEN_WARLORD = 69178;
+constexpr uint32 TOT_NPC_BEAST_SHAMAN = 69176;
+
+constexpr uint32 TOT_GO_ORB_OF_CONTROL_FARRAKI = 218193;
+constexpr uint32 TOT_GO_ORB_OF_CONTROL_GURUBASHI = 218374;
+constexpr uint32 TOT_GO_ORB_OF_CONTROL_DRAKKARI = 218375;
+constexpr uint32 TOT_GO_ORB_OF_CONTROL_AMANI = 218376;
+
+constexpr uint32 TOT_SPELL_TRIPLE_PUNCTURE = 136767;
+constexpr uint32 TOT_SPELL_DOUBLE_SWIPE = 136741;
+constexpr uint32 TOT_SPELL_DOUBLE_SWIPE_FRONT = 136739;
+constexpr uint32 TOT_SPELL_LIVING_POISON = 136646;
+constexpr uint32 TOT_SPELL_FROZEN_BOLT = 136573;
+constexpr uint32 TOT_SPELL_LIGHTNING_NOVA = 136490;
+
+constexpr uint8 HD_SWAP_STACKS = 9;
+constexpr float HD_SWIPE_HALF_ANGLE = 0.7854f;  // assumed 90 degree cones front and back
+constexpr float HD_SWIPE_FALLBACK_LENGTH = 15.0f;
+constexpr float HD_SAND_TRAP_PER_SCALE = 1.24f;
+constexpr float HD_POISON_FALLBACK_RADIUS = 4.0f;
+constexpr float HD_FROZEN_FALLBACK_RADIUS = 5.0f;
+constexpr float HD_NOVA_FALLBACK_RADIUS = 8.0f;
+constexpr float HD_ORB_USE_DIST = 4.0f;
+
 enum class HazardKind
 {
     None,
     JrOrbKite,
     JrFissure,
-    JrWater
+    JrWater,
+    HdSwipe,
+    HdGround
 };
 
 struct Hazard
@@ -76,6 +125,16 @@ bool JinrokhBlockTaunt(Player* bot);
 
 // Jin'rokh while engaged, else nullptr.
 Creature* FindJinrokh(Player* bot);
+
+// Horridon tank swap / taunt block, as for Jin'rokh.
+bool HorridonShouldTaunt(Player* bot);
+bool HorridonBlockTaunt(Player* bot);
+
+// Horridon while engaged, else nullptr.
+Creature* FindHorridon(Player* bot);
+
+// Horridon: the Orb of Control this bot should use, else nullptr (one DPS bot per orb: the closest).
+GameObject* HorridonOrbForBot(Player* bot);
 }  // namespace MopTot
 
 #endif

@@ -37,4 +37,20 @@ public:
     bool Execute(Event event) override;
 };
 
+// Horridon tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotHorridonTankSwapAction : public AttackAction
+{
+public:
+    MopTotHorridonTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot hd tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Horridon: walks to the Orb of Control and uses it.
+class MopTotHorridonOrbAction : public MovementAction
+{
+public:
+    MopTotHorridonOrbAction(PlayerbotAI* botAI) : MovementAction(botAI, "mop tot hd use orb") {}
+    bool Execute(Event event) override;
+};
+
 #endif
