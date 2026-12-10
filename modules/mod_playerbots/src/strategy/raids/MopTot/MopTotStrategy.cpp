@@ -57,6 +57,14 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_RAID + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop tot tt kick shell",
         NextAction::array(0, new NextAction("mop tot tt kick shell", ACTION_RAID + 5), nullptr)));
+
+    // --- Megaera ---
+    // Everybody away from the Torrent of Ice (its target kites it) and out of Cinders and Icy Ground; ranged and
+    // healers keep clear of Acid Rain markers; the DPS kill one head at a time (see the focus value).
+    triggers.push_back(new TriggerNode("mop tot mg torrent",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot mg ground",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

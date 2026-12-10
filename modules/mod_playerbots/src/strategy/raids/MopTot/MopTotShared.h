@@ -46,6 +46,14 @@
 //     the shell hits Tortos and interrupts Furious Stone Breath.
 //   Not covered: interrupting Quake Stomp (left to the class interrupts), the Vampiric Cave Bats (normal combat),
 //   heroic Humming Crystal.
+//
+// Megaera (heads: Flaming 70212, Frozen 70235, Venomous 70247), boss_megaera.cpp:
+//   - Keep out of Cinders pools (70432), Icy Ground (70446, radius 8.2) and away from the Torrent of Ice (70439).
+//     The Torrent's target (aura 139857) keeps running away from it.
+//   - Acid Rain (70435) hurts less with distance from its marker: ranged and healers keep MG_ACID_SAFE away.
+//   - DPS: the attackable head with the least health, so one head at a time goes down.
+//   Not covered: the per-head tank swaps (Ignite Flesh, Arctic Freeze, Rot Armor), Rampage, heroic Arcane Head and
+//   Nether Wyrms.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -142,6 +150,24 @@ constexpr float TT_ROCKFALL_FALLBACK_RADIUS = 5.0f;
 constexpr float TT_SPIN_AVOID = 6.0f;
 constexpr float TT_KICK_BEHIND = 2.5f;  // the kicker stands this far behind the shell
 
+// --- Megaera ---
+constexpr uint32 TOT_NPC_FLAMING_HEAD = 70212;
+constexpr uint32 TOT_NPC_FROZEN_HEAD = 70235;
+constexpr uint32 TOT_NPC_VENOMOUS_HEAD = 70247;
+constexpr uint32 TOT_NPC_CINDERS = 70432;
+constexpr uint32 TOT_NPC_TORRENT_OF_ICE = 70439;
+constexpr uint32 TOT_NPC_ICY_GROUND = 70446;
+constexpr uint32 TOT_NPC_ACID_RAIN = 70435;
+
+constexpr uint32 TOT_SPELL_CINDERS_DMG = 139836;
+constexpr uint32 TOT_SPELL_TORRENT_OF_ICE_TARGET = 139857;
+
+constexpr float MG_CINDERS_FALLBACK_RADIUS = 5.0f;
+constexpr float MG_ICY_GROUND_RADIUS = 8.2f;
+constexpr float MG_TORRENT_AVOID = 8.0f;
+constexpr float MG_TORRENT_KITE = 12.0f;
+constexpr float MG_ACID_SAFE = 10.0f;
+
 enum class HazardKind
 {
     None,
@@ -152,7 +178,9 @@ enum class HazardKind
     HdGround,
     CeQuicksand,
     TtGround,
-    TtKickSpot
+    TtKickSpot,
+    MgGround,
+    MgTorrent
 };
 
 struct Hazard
