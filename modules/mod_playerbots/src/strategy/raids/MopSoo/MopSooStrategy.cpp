@@ -68,6 +68,14 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 1), nullptr)));
     triggers.push_back(new TriggerNode("mop soo sp tank swap",
         NextAction::array(0, new NextAction("mop soo sp tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Galakras ---
+    // Out of Flame Arrows fire and Poison Clouds; non-tanks stack on the Flames of Galakrond target; DPS kill the
+    // healers and banners of each wave first (focus value).
+    triggers.push_back(new TriggerNode("mop soo gk ground",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo gk stack",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 2), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

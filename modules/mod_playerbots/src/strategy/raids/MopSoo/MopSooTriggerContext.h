@@ -35,6 +35,8 @@ public:
         creators["mop soo sp spread"] = &MopSooTriggerContext::mop_soo_sp_spread;
         creators["mop soo sp gift"] = &MopSooTriggerContext::mop_soo_sp_gift;
         creators["mop soo sp tank swap"] = &MopSooTriggerContext::mop_soo_sp_tank_swap;
+        creators["mop soo gk ground"] = &MopSooTriggerContext::mop_soo_gk_ground;
+        creators["mop soo gk stack"] = &MopSooTriggerContext::mop_soo_gk_stack;
         creators["mop soo focus target"] = &MopSooTriggerContext::mop_soo_focus_target;
     }
 
@@ -92,6 +94,14 @@ private:
         return new MopSooHazardTrigger(botAI, "mop soo sp gift", MopSoo::HazardKind::SpGift);
     }
     static Trigger* mop_soo_sp_tank_swap(PlayerbotAI* botAI) { return new MopSooPrideTankSwapTrigger(botAI); }
+    static Trigger* mop_soo_gk_ground(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo gk ground", MopSoo::HazardKind::GkGround);
+    }
+    static Trigger* mop_soo_gk_stack(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo gk stack", MopSoo::HazardKind::GkStack);
+    }
     static Trigger* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusTrigger(botAI); }
 };
 

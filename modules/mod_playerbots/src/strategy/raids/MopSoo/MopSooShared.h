@@ -54,6 +54,16 @@
 //   - Aura of Pride (146817) hurts allies close to its holder: the holder keeps away from others.
 //   - Wounded Pride (144358) on the tank: the other tank takes over when it lands.
 //   Not covered: Projection (its landing point is not visible to bots), Mark of Arrogance dispels, heroic.
+//
+// Galakras (72249), boss_galakras.cpp:
+//   - Waves: DPS kill healers and buffs first: Healing Tide Totem (73094), Tidal Shaman (72958), War Banner (73088),
+//     Flagbearer (72942), then the officers and the rest, nearest first within each step.
+//   - Keep out of Flame Arrows fire (area trigger 146764 from Flameslingers 72353) and Poison Clouds (147706 from
+//     Korgra the Snake 72456).
+//   - Flames of Galakrond (147068 marks a non-tank): the fireball's damage is split by the players it hits, so the
+//     other non-tanks stack on the marked player.
+//   Not covered: towers, bombs, ropes and the Anti-Air Cannon (a vehicle a real player has to fire, twice, to bring
+//   Galakras down), Crusher's Call, cleave facing, heroic Fixate.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -160,6 +170,20 @@ constexpr float SP_GIFT_STACK = 4.0f;           // the gift link checks 8 yd
 constexpr float SP_AURA_SPREAD = 6.0f;          // assumed reach of Aura of Pride
 constexpr float SP_REFLECTION_FALLBACK = 5.0f;
 
+// --- Galakras ---
+constexpr uint32 SOO_NPC_GALAKRAS = 72249;
+constexpr uint32 SOO_NPC_FLAMESLINGER = 72353;
+constexpr uint32 SOO_NPC_KORGRA = 72456;
+
+constexpr uint32 SOO_SPELL_FLAME_ARROWS_AT = 146764;
+constexpr uint32 SOO_SPELL_POISON_CLOUD_AT = 147706;
+constexpr uint32 SOO_SPELL_FLAMES_MARK = 147068;
+
+constexpr float GK_ARROWS_FALLBACK = 4.0f;
+constexpr float GK_CLOUD_FALLBACK = 5.0f;
+constexpr float GK_FLAMES_STACK = 3.0f;
+constexpr float GK_RANGE = 200.0f;
+
 enum class HazardKind
 {
     None,
@@ -174,7 +198,9 @@ enum class HazardKind
     SpPrison,
     SpReflection,
     SpSpread,
-    SpGift
+    SpGift,
+    GkGround,
+    GkStack
 };
 
 struct Hazard

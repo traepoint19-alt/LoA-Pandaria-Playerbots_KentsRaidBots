@@ -577,6 +577,95 @@ ObjectGuid ShaOfPrideFocus(Player* bot)
     return ObjectGuid::Empty;
 }
 
+// --- Galakras ---
+bool GalakrasEngaged(Player* bot)
+{
+    Creature* galakras = bot->FindNearestCreature(SOO_NPC_GALAKRAS, GK_RANGE);
+    return galakras && galakras->IsAlive() && galakras->IsInCombat();
+}
+
+bool AwayFromOwnersTriggers(Player* bot, uint32 ownerEntry, uint32 spellId, float radius, Hazard& out)
+{
+    std::list<Creature*> owners;
+    bot->GetCreatureListWithEntryInGrid(owners, ownerEntry, 100.0f);
+    for (Creature* owner : owners)
+    {
+        if (!owner)
+            continue;
+
+        std::list<AreaTrigger*> triggers;
+        owner->GetAreaTriggerList(triggers, spellId);
+        for (AreaTrigger* at : triggers)
+            if (at && SetAway(bot, at->GetPositionX(), at->GetPositionY(), radius, out.x, out.y))
+            {
+                out.kind = HazardKind::GkGround;
+                return true;
+            }
+    }
+
+    return false;
+}
+
+bool GalakrasHazard(Player* bot, Hazard& out)
+{
+    if (AwayFromOwnersTriggers(bot, SOO_NPC_FLAMESLINGER, SOO_SPELL_FLAME_ARROWS_AT,
+                               SpellRadius(SOO_SPELL_FLAME_ARROWS_AT, GK_ARROWS_FALLBACK) + 1.5f, out) ||
+        AwayFromOwnersTriggers(bot, SOO_NPC_KORGRA, SOO_SPELL_POISON_CLOUD_AT,
+                               SpellRadius(SOO_SPELL_POISON_CLOUD_AT, GK_CLOUD_FALLBACK) + 1.5f, out))
+        return true;
+
+    // Flames of Galakrond: the other non-tanks stack on the marked player
+    if (PlayerBotSpec::IsTank(bot) || bot->HasAura(SOO_SPELL_FLAMES_MARK))
+        return false;
+
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* marked = ref->GetSource();
+            if (!marked || marked == bot || !marked->IsAlive() || !marked->IsInWorld() ||
+                marked->GetMapId() != bot->GetMapId() || !marked->HasAura(SOO_SPELL_FLAMES_MARK))
+                continue;
+
+            float const dist = bot->GetExactDist2d(marked);
+            if (dist <= GK_FLAMES_STACK || dist > 60.0f)
+                return false;
+
+            float const step = GK_FLAMES_STACK - 1.0f;
+            out.x = marked->GetPositionX() + (bot->GetPositionX() - marked->GetPositionX()) / dist * step;
+            out.y = marked->GetPositionY() + (bot->GetPositionY() - marked->GetPositionY()) / dist * step;
+            out.kind = HazardKind::GkStack;
+            return true;
+        }
+
+    return false;
+}
+
+ObjectGuid GalakrasFocus(Player* bot)
+{
+    // healers and buffs first, then the officers, then anything else of the waves
+    static uint32 const steps[][6] = {
+        {73094, 72958, 0, 0, 0, 0},              // Healing Tide Totem, Tidal Shaman
+        {73088, 72942, 0, 0, 0, 0},              // War Banner, Flagbearer
+        {72456, 72356, 72355, 72357, 72945, 0},  // Korgra, Dagryn, Thranok, Krugruk, Bonecrusher
+        {72353, 72352, 72943, 72941, 73530, 0},  // Flameslinger, Ebon Stalker, Proto Drake, Grunts
+    };
+
+    for (auto const& step : steps)
+    {
+        Creature* best = nullptr;
+        for (uint32 entry : step)
+            if (entry)
+                if (Creature* add = NearestAttackable(bot, entry, 45.0f))
+                    if (add->IsInCombat() && (!best || bot->GetExactDist2d(add) < bot->GetExactDist2d(best)))
+                        best = add;
+
+        if (best)
+            return best->GetGUID();
+    }
+
+    return ObjectGuid::Empty;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -790,6 +879,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (Creature* sha = FindShaOfPride(bot))
         return ShaOfPrideHazard(bot, sha, out);
 
+    if (GalakrasEngaged(bot))
+        return GalakrasHazard(bot, out);
+
     return false;
 }
 
@@ -816,6 +908,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (ShaOfPrideEngaged(bot))
         return ShaOfPrideFocus(bot);
+
+    if (GalakrasEngaged(bot))
+        return GalakrasFocus(bot);
 
     return ObjectGuid::Empty;
 }
