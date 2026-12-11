@@ -44,6 +44,8 @@ public:
         creators["mop soo ds line"] = &MopSooTriggerContext::mop_soo_ds_line;
         creators["mop soo ds ground"] = &MopSooTriggerContext::mop_soo_ds_ground;
         creators["mop soo ds tank swap"] = &MopSooTriggerContext::mop_soo_ds_tank_swap;
+        creators["mop soo nz ground"] = &MopSooTriggerContext::mop_soo_nz_ground;
+        creators["mop soo nz tank swap"] = &MopSooTriggerContext::mop_soo_nz_tank_swap;
         creators["mop soo focus target"] = &MopSooTriggerContext::mop_soo_focus_target;
     }
 
@@ -131,6 +133,11 @@ private:
         return new MopSooHazardTrigger(botAI, "mop soo ds ground", MopSoo::HazardKind::DsGround);
     }
     static Trigger* mop_soo_ds_tank_swap(PlayerbotAI* botAI) { return new MopSooShamansTankSwapTrigger(botAI); }
+    static Trigger* mop_soo_nz_ground(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo nz ground", MopSoo::HazardKind::NzGround);
+    }
+    static Trigger* mop_soo_nz_tank_swap(PlayerbotAI* botAI) { return new MopSooNazgrimTankSwapTrigger(botAI); }
     static Trigger* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusTrigger(botAI); }
 };
 

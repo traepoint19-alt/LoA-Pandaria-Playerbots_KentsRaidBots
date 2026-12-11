@@ -69,6 +69,14 @@ public:
     bool Execute(Event event) override;
 };
 
+// General Nazgrim tank swap on Sundering Blow: target him; the class taunt then takes him.
+class MopSooNazgrimTankSwapAction : public AttackAction
+{
+public:
+    MopSooNazgrimTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop soo nz tank swap") {}
+    bool Execute(Event event) override;
+};
+
 // Walk to the unit MopSoo::ClickTarget names and click it: a Purifying Light orb (Norushen trial) or a landed
 // Crawler Mine (Iron Juggernaut stomp).
 class MopSooClickAction : public MovementAction

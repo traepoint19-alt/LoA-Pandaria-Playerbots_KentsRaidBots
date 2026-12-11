@@ -817,6 +817,57 @@ ObjectGuid ShamansFocus(Player* bot)
     return best ? best->GetGUID() : ObjectGuid::Empty;
 }
 
+// --- General Nazgrim ---
+bool NazgrimHazard(Player* bot, Hazard& out)
+{
+    struct GroundHazard
+    {
+        uint32 entry;
+        float radius;
+    };
+    GroundHazard const grounds[] = {{SOO_NPC_RAVAGER, SpellRadius(SOO_SPELL_RAVAGER_EFF, NZ_RAVAGER_FALLBACK) + 1.5f},
+                                    {SOO_NPC_HEROIC_SHOCKWAVE, NZ_SHOCKWAVE_AVOID}};
+    for (GroundHazard const& ground : grounds)
+    {
+        std::list<Creature*> found;
+        bot->GetCreatureListWithEntryInGrid(found, ground.entry, 50.0f);
+        for (Creature* c : found)
+            if (c && c->IsAlive() && SetAway(bot, c->GetPositionX(), c->GetPositionY(), ground.radius, out.x, out.y))
+            {
+                out.kind = HazardKind::NzGround;
+                return true;
+            }
+    }
+
+    return false;
+}
+
+ObjectGuid NazgrimFocus(Player* bot)
+{
+    static uint32 const steps[][3] = {
+        {71610, 71626, 0},      // Healing Tide Totem, Kor'kron Banner
+        {71773, 71771, 0},      // Warshaman, Arcweaver
+        {71772, 71770, 71656},  // Assassin, Ironblade, Sniper
+    };
+
+    for (auto const& step : steps)
+    {
+        Creature* best = nullptr;
+        for (uint32 entry : step)
+            if (entry)
+                if (Creature* add = NearestAttackable(bot, entry, 50.0f))
+                    if (!best || bot->GetExactDist2d(add) < bot->GetExactDist2d(best))
+                        best = add;
+
+        if (best)
+            return best->GetGUID();
+    }
+
+    // no adds: the class rotation goes back to Nazgrim (MopSooNazgrimStanceMultiplier holds DPS spells in Defensive
+    // Stance)
+    return ObjectGuid::Empty;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -979,6 +1030,30 @@ bool ShamansBlockTaunt(Player* bot, Unit* currentTarget)
     return haromm && currentTarget == haromm && OtherTankOn(bot, haromm) && !ShamansShouldTaunt(bot);
 }
 
+Creature* FindNazgrim(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    Creature* nazgrim = bot->FindNearestCreature(SOO_NPC_NAZGRIM, 150.0f);
+    return nazgrim && nazgrim->IsAlive() && nazgrim->IsInCombat() ? nazgrim : nullptr;
+}
+
+bool NazgrimShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindNazgrim(bot));
+    if (!holder)
+        return false;
+
+    Aura const* blow = holder->GetAura(SOO_SPELL_SUNDERING_BLOW);
+    return blow && blow->GetStackAmount() >= NZ_SWAP_STACKS && !bot->HasAura(SOO_SPELL_SUNDERING_BLOW);
+}
+
+bool NazgrimBlockTaunt(Player* bot)
+{
+    return OtherTankOn(bot, FindNazgrim(bot)) && !NazgrimShouldTaunt(bot);
+}
+
 Creature* ClickTarget(Player* bot)
 {
     if (!bot || !bot->IsAlive() || bot->GetMapId() != SOO_MAP_ID)
@@ -1101,6 +1176,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (ShamansEngaged(bot))
         return ShamansHazard(bot, out);
 
+    if (FindNazgrim(bot))
+        return NazgrimHazard(bot, out);
+
     return false;
 }
 
@@ -1133,6 +1211,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (ShamansEngaged(bot))
         return ShamansFocus(bot);
+
+    if (FindNazgrim(bot))
+        return NazgrimFocus(bot);
 
     if (FindIronJuggernaut(bot))
     {

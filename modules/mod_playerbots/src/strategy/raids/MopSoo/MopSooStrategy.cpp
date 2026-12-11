@@ -99,10 +99,19 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
     triggers.push_back(new TriggerNode("mop soo ds tank swap",
         NextAction::array(0, new NextAction("mop soo ds tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- General Nazgrim ---
+    // Away from Ravagers and Heroic Shockwave landings; tanks swap on Sundering Blow; DPS kill totems and banners,
+    // then casters, then the rest (focus value), and leave him alone in Defensive Stance (multiplier).
+    triggers.push_back(new TriggerNode("mop soo nz ground",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo nz tank swap",
+        NextAction::array(0, new NextAction("mop soo nz tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
     multipliers.push_back(new MopSooHazardMultiplier(botAI));
     multipliers.push_back(new MopSooTauntMultiplier(botAI));
+    multipliers.push_back(new MopSooNazgrimStanceMultiplier(botAI));
 }

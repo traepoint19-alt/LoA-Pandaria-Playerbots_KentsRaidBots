@@ -27,6 +27,7 @@ public:
         creators["mop soo sp tank swap"] = &MopSooActionContext::mop_soo_sp_tank_swap;
         creators["mop soo ij tank swap"] = &MopSooActionContext::mop_soo_ij_tank_swap;
         creators["mop soo ds tank swap"] = &MopSooActionContext::mop_soo_ds_tank_swap;
+        creators["mop soo nz tank swap"] = &MopSooActionContext::mop_soo_nz_tank_swap;
         creators["mop soo heal npc"] = &MopSooActionContext::mop_soo_heal_npc;
     }
 
@@ -39,6 +40,7 @@ private:
     static Action* mop_soo_sp_tank_swap(PlayerbotAI* botAI) { return new MopSooPrideTankSwapAction(botAI); }
     static Action* mop_soo_ij_tank_swap(PlayerbotAI* botAI) { return new MopSooJuggernautTankSwapAction(botAI); }
     static Action* mop_soo_ds_tank_swap(PlayerbotAI* botAI) { return new MopSooShamansTankSwapAction(botAI); }
+    static Action* mop_soo_nz_tank_swap(PlayerbotAI* botAI) { return new MopSooNazgrimTankSwapAction(botAI); }
     static Action* mop_soo_heal_npc(PlayerbotAI* botAI) { return new MopSooHealNpcAction(botAI); }
 };
 

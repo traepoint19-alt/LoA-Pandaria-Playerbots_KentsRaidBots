@@ -75,6 +75,14 @@ public:
     bool IsActive() override;
 };
 
+// General Nazgrim: a Sundering Blow swap is due and this tank is not on him yet.
+class MopSooNazgrimTankSwapTrigger : public Trigger
+{
+public:
+    MopSooNazgrimTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo nz tank swap") {}
+    bool IsActive() override;
+};
+
 // A Purifying Light orb (Norushen) or a Crawler Mine (Iron Juggernaut) is this bot's to click.
 class MopSooClickTrigger : public Trigger
 {

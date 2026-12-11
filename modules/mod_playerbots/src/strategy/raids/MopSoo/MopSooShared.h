@@ -82,6 +82,14 @@
 //   - Keep out of Foul Stream (144090, Haromm's frontal line), away from Toxic Storms (71801), Toxic Tornadoes
 //     (71817), falling ash (71789) and Ashen elementals (71827, they attack anybody within 3.5 yd).
 //   Not covered: Toxic Mist dispels, Foul Geyser positioning, heroic Iron Tomb / Iron Prison.
+//
+// General Nazgrim (71515), boss_general_nazgrim.cpp:
+//   - Sundering Blow (143494) stacks on the tank: the other tank takes over at 3 stacks.
+//   - DPS kill, nearest first within each step: Healing Tide Totems (71610) and Kor'kron Banners (71626); then
+//     Warshamans (71773) and Arcweavers (71771); then Assassins (71772), Ironblades (71770) and Snipers (71656).
+//     While Nazgrim is in Defensive Stance (143593) hitting him feeds his rage, so DPS stay on the adds.
+//   - Keep away from Ravagers (71762) and Heroic Shockwave landings (71697, Aftershock comes out of them).
+//   Not covered: Assassin's Mark kiting, Iron Storm, Bonecracker healing, heroic Execute / Hunter's Mark.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -249,6 +257,19 @@ constexpr float DS_TORNADO_FALLBACK = 4.0f;
 constexpr float DS_ASH_FALLBACK = 6.0f;
 constexpr float DS_ELEMENTAL_AVOID = 5.0f;      // they attack within 3.5 yd
 
+// --- General Nazgrim ---
+constexpr uint32 SOO_NPC_NAZGRIM = 71515;
+constexpr uint32 SOO_NPC_RAVAGER = 71762;
+constexpr uint32 SOO_NPC_HEROIC_SHOCKWAVE = 71697;
+
+constexpr uint32 SOO_SPELL_SUNDERING_BLOW = 143494;
+constexpr uint32 SOO_SPELL_DEFENSIVE_STANCE = 143593;
+constexpr uint32 SOO_SPELL_RAVAGER_EFF = 143873;
+
+constexpr uint32 NZ_SWAP_STACKS = 3;
+constexpr float NZ_RAVAGER_FALLBACK = 5.0f;
+constexpr float NZ_SHOCKWAVE_AVOID = 10.0f;     // assumed reach of the Aftershock cones
+
 enum class HazardKind
 {
     None,
@@ -270,7 +291,8 @@ enum class HazardKind
     IjGround,
     IjKite,
     DsLine,
-    DsGround
+    DsGround,
+    NzGround
 };
 
 struct Hazard
@@ -314,6 +336,11 @@ bool JuggernautBlockTaunt(Player* bot);
 Creature* FindHaromm(Player* bot);
 bool ShamansShouldTaunt(Player* bot);
 bool ShamansBlockTaunt(Player* bot, Unit* currentTarget);
+
+// General Nazgrim: Nazgrim while engaged, else nullptr; tank swap / taunt block on Sundering Blow.
+Creature* FindNazgrim(Player* bot);
+bool NazgrimShouldTaunt(Player* bot);
+bool NazgrimBlockTaunt(Player* bot);
 
 // The unit this bot should walk to and click now (a Norushen Purifying Light orb, an Iron Juggernaut Crawler Mine),
 // else nullptr.
