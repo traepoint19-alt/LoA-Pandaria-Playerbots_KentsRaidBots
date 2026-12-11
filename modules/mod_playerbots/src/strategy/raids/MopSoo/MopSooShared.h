@@ -16,6 +16,16 @@
 //   - Split: DPS kill the Sha Puddles (71603), nearest first; healers heal the Contaminated Puddles (71604), lowest
 //     health first, while nobody in the group is low.
 //   Not covered: heroic Swelling Corruption, the Sha Pool's growth.
+//
+// Fallen Protectors (Rook Stonetoe 71475, He Softfoot 71479, Sun Tenderheart 71480), boss_fallen_protectors.cpp:
+//   - DPS: an Embodied add first (Misery 71476, Sorrow 71481, Gloom 71477, Anguish 71478, Despair 71474,
+//     Desperation 71482), nearest first; otherwise the protector with the most health left, so the three go down
+//     together.
+//   - Dark Meditation (143546 on Sun): everybody but the melee DPS stands in Sun's field (it cuts the damage); the
+//     ranged kill Despair and Desperation from there.
+//   - Keep out of Pools of Noxious Poison (area triggers 143235 from He) and Defiled Ground (143960 from Embodied
+//     Misery).
+//   Not covered: Mark of Anguish passing, Shadow Word: Bane dispels, Clash, Gouge facing, Corrupted Brew.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -51,12 +61,33 @@ constexpr float IM_CRACK_AVOID = 4.0f;
 constexpr float IM_SPLASH_FALLBACK = 4.0f;
 constexpr float IM_HEAL_GROUP_SAFE_PCT = 60.0f;  // healers turn to the puddles only while everybody is above this
 
+// --- Fallen Protectors ---
+constexpr uint32 SOO_NPC_ROOK = 71475;
+constexpr uint32 SOO_NPC_HE = 71479;
+constexpr uint32 SOO_NPC_SUN = 71480;
+constexpr uint32 SOO_NPC_EMBODIED_MISERY = 71476;
+constexpr uint32 SOO_NPC_EMBODIED_SORROW = 71481;
+constexpr uint32 SOO_NPC_EMBODIED_GLOOM = 71477;
+constexpr uint32 SOO_NPC_EMBODIED_ANGUISH = 71478;
+constexpr uint32 SOO_NPC_EMBODIED_DESPAIR = 71474;
+constexpr uint32 SOO_NPC_EMBODIED_DESPERATION = 71482;
+
+constexpr uint32 SOO_SPELL_DARK_MEDITATION = 143546;
+constexpr uint32 SOO_SPELL_NOXIOUS_POISON_AT = 143235;
+constexpr uint32 SOO_SPELL_DEFILED_GROUND_AT = 143960;
+
+constexpr float FP_FIELD_STAND = 6.0f;          // assumed: stand this close to Sun to be inside Dark Meditation
+constexpr float FP_POISON_RADIUS = 3.0f;        // assumed radius of a Noxious Poison pool
+constexpr float FP_DEFILED_RADIUS = 6.0f;       // assumed reach of Defiled Ground
+
 enum class HazardKind
 {
     None,
     ImBlast,
     ImSwirl,
-    ImGround
+    ImGround,
+    FpField,
+    FpGround
 };
 
 struct Hazard

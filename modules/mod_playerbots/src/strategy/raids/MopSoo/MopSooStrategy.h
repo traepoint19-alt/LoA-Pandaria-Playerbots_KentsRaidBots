@@ -4,7 +4,7 @@
  * or (at your option) any later version.
  */
 
-// Siege of Orgrimmar (map 1136) raid strategy "mop-soo". Bosses covered: Immerseus.
+// Siege of Orgrimmar (map 1136) raid strategy "mop-soo". Bosses covered: Immerseus, Fallen Protectors.
 
 #ifndef PLAYERBOTS_MOPSOOSTRATEGY_H
 #define PLAYERBOTS_MOPSOOSTRATEGY_H

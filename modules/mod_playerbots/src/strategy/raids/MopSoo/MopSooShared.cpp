@@ -7,6 +7,8 @@
 #include "MopSooShared.h"
 
 #include "Creature.h"
+#include "GameObject.h"
+#include "AreaTrigger.h"
 #include "Group.h"
 #include "ObjectAccessor.h"
 #include "PlayerbotSpec.h"
@@ -169,6 +171,86 @@ bool ImmerseusHazard(Player* bot, Creature* immerseus, Hazard& out)
     return false;
 }
 
+// --- Fallen Protectors ---
+constexpr uint32 PROTECTORS[] = {SOO_NPC_ROOK, SOO_NPC_HE, SOO_NPC_SUN};
+constexpr uint32 EMBODIED[] = {SOO_NPC_EMBODIED_MISERY,  SOO_NPC_EMBODIED_SORROW,  SOO_NPC_EMBODIED_GLOOM,
+                               SOO_NPC_EMBODIED_ANGUISH, SOO_NPC_EMBODIED_DESPAIR, SOO_NPC_EMBODIED_DESPERATION};
+
+bool ProtectorsEngaged(Player* bot)
+{
+    for (uint32 entry : PROTECTORS)
+        if (Creature* c = bot->FindNearestCreature(entry, 150.0f))
+            if (c->IsAlive() && c->IsInCombat())
+                return true;
+
+    return false;
+}
+
+bool AwayFromAreaTriggers(Player* bot, Unit* owner, uint32 spellId, float radius, Hazard& out)
+{
+    if (!owner)
+        return false;
+
+    std::list<AreaTrigger*> triggers;
+    owner->GetAreaTriggerList(triggers, spellId);
+    for (AreaTrigger* at : triggers)
+        if (at && SetAway(bot, at->GetPositionX(), at->GetPositionY(), radius, out.x, out.y))
+        {
+            out.kind = HazardKind::FpGround;
+            return true;
+        }
+
+    return false;
+}
+
+bool ProtectorsHazard(Player* bot, Hazard& out)
+{
+    if (AwayFromAreaTriggers(bot, bot->FindNearestCreature(SOO_NPC_HE, 150.0f), SOO_SPELL_NOXIOUS_POISON_AT,
+                             FP_POISON_RADIUS + 1.5f, out))
+        return true;
+
+    std::list<Creature*> miseries;
+    bot->GetCreatureListWithEntryInGrid(miseries, SOO_NPC_EMBODIED_MISERY, 100.0f);
+    for (Creature* misery : miseries)
+        if (AwayFromAreaTriggers(bot, misery, SOO_SPELL_DEFILED_GROUND_AT, FP_DEFILED_RADIUS + 1.5f, out))
+            return true;
+
+    // Dark Meditation: into Sun's field (the melee DPS go out for the adds)
+    if (Creature* sun = bot->FindNearestCreature(SOO_NPC_SUN, 150.0f))
+        if (sun->IsAlive() && sun->HasAura(SOO_SPELL_DARK_MEDITATION) &&
+            !(PlayerBotSpec::IsDps(bot) && !PlayerBotSpec::IsRanged(bot)) && bot->GetExactDist2d(sun) > FP_FIELD_STAND)
+        {
+            float const dist = bot->GetExactDist2d(sun);
+            float const step = FP_FIELD_STAND - 1.5f;
+            out.x = sun->GetPositionX() + (bot->GetPositionX() - sun->GetPositionX()) / dist * step;
+            out.y = sun->GetPositionY() + (bot->GetPositionY() - sun->GetPositionY()) / dist * step;
+            out.kind = HazardKind::FpField;
+            return true;
+        }
+
+    return false;
+}
+
+ObjectGuid ProtectorsFocus(Player* bot)
+{
+    Creature* best = nullptr;
+    for (uint32 entry : EMBODIED)
+        if (Creature* add = NearestAttackable(bot, entry, 80.0f))
+            if (!best || bot->GetExactDist2d(add) < bot->GetExactDist2d(best))
+                best = add;
+
+    if (best)
+        return best->GetGUID();
+
+    // the protector with the most health left, so the three go down together
+    for (uint32 entry : PROTECTORS)
+        if (Creature* protector = NearestAttackable(bot, entry, 80.0f))
+            if (protector->IsInCombat() && (!best || protector->GetHealthPct() > best->GetHealthPct()))
+                best = protector;
+
+    return best ? best->GetGUID() : ObjectGuid::Empty;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -229,6 +311,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (Creature* immerseus = FindImmerseus(bot))
         return ImmerseusHazard(bot, immerseus, out);
 
+    if (ProtectorsEngaged(bot))
+        return ProtectorsHazard(bot, out);
+
     return false;
 }
 
@@ -242,6 +327,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
         Creature* puddle = NearestAttackable(bot, SOO_NPC_SHA_PUDDLE, 80.0f);
         return puddle ? puddle->GetGUID() : ObjectGuid::Empty;
     }
+
+    if (ProtectorsEngaged(bot))
+        return ProtectorsFocus(bot);
 
     return ObjectGuid::Empty;
 }

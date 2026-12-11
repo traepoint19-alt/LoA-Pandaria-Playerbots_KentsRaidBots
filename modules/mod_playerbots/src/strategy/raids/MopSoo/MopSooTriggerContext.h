@@ -23,6 +23,8 @@ public:
         creators["mop soo im ground"] = &MopSooTriggerContext::mop_soo_im_ground;
         creators["mop soo im tank swap"] = &MopSooTriggerContext::mop_soo_im_tank_swap;
         creators["mop soo im heal puddle"] = &MopSooTriggerContext::mop_soo_im_heal_puddle;
+        creators["mop soo fp field"] = &MopSooTriggerContext::mop_soo_fp_field;
+        creators["mop soo fp ground"] = &MopSooTriggerContext::mop_soo_fp_ground;
         creators["mop soo focus target"] = &MopSooTriggerContext::mop_soo_focus_target;
     }
 
@@ -41,6 +43,14 @@ private:
     }
     static Trigger* mop_soo_im_tank_swap(PlayerbotAI* botAI) { return new MopSooImmerseusTankSwapTrigger(botAI); }
     static Trigger* mop_soo_im_heal_puddle(PlayerbotAI* botAI) { return new MopSooHealPuddleTrigger(botAI); }
+    static Trigger* mop_soo_fp_field(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo fp field", MopSoo::HazardKind::FpField);
+    }
+    static Trigger* mop_soo_fp_ground(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo fp ground", MopSoo::HazardKind::FpGround);
+    }
     static Trigger* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusTrigger(botAI); }
 };
 
