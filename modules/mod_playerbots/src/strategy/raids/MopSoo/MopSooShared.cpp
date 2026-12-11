@@ -584,7 +584,8 @@ bool GalakrasEngaged(Player* bot)
     return galakras && galakras->IsAlive() && galakras->IsInCombat();
 }
 
-bool AwayFromOwnersTriggers(Player* bot, uint32 ownerEntry, uint32 spellId, float radius, Hazard& out)
+bool AwayFromOwnersTriggers(Player* bot, uint32 ownerEntry, uint32 spellId, float radius, Hazard& out,
+                            HazardKind kind = HazardKind::GkGround)
 {
     std::list<Creature*> owners;
     bot->GetCreatureListWithEntryInGrid(owners, ownerEntry, 100.0f);
@@ -598,7 +599,7 @@ bool AwayFromOwnersTriggers(Player* bot, uint32 ownerEntry, uint32 spellId, floa
         for (AreaTrigger* at : triggers)
             if (at && SetAway(bot, at->GetPositionX(), at->GetPositionY(), radius, out.x, out.y))
             {
-                out.kind = HazardKind::GkGround;
+                out.kind = kind;
                 return true;
             }
     }
@@ -932,6 +933,49 @@ bool MalkorokHazard(Player* bot, Hazard& out)
     return false;
 }
 
+// --- Spoils of Pandaria ---
+bool SpoilsEngaged(Player* bot)
+{
+    Creature* spoils = bot->FindNearestCreature(SOO_NPC_SPOILS, 300.0f);
+    return spoils && spoils->IsAlive() && spoils->IsInCombat();
+}
+
+bool SpoilsHazard(Player* bot, Hazard& out)
+{
+    static uint32 const owners[] = {71388, 71405, 71427, 71428, 71430};  // Kunchong, Wind Wielder, the spirits
+    static uint32 const spells[] = {145285, 145286, 146222, 146180, 146255};
+    for (uint32 owner : owners)
+        for (uint32 spellId : spells)
+            if (AwayFromOwnersTriggers(bot, owner, spellId, SpellRadius(spellId, SP_GROUND_FALLBACK) + 1.5f, out,
+                                       HazardKind::SpoilsGround))
+                return true;
+
+    return false;
+}
+
+ObjectGuid SpoilsFocus(Player* bot)
+{
+    static uint32 const steps[][5] = {
+        {71392, 71382, 71397, 71428, 71405},  // Phylactery, Burial Urn, Amber Priest, Mistweaver Spirit, Wind Wielder
+        {71393, 71385, 71433, 73104, 0},      // Shadow Ritualist, Bombardier, Spark of Life, Unstable Spark
+    };
+
+    for (auto const& step : steps)
+    {
+        Creature* best = nullptr;
+        for (uint32 entry : step)
+            if (entry)
+                if (Creature* add = NearestAttackable(bot, entry, 40.0f))
+                    if (add->IsInCombat() && (!best || bot->GetExactDist2d(add) < bot->GetExactDist2d(best)))
+                        best = add;
+
+        if (best)
+            return best->GetGUID();
+    }
+
+    return ObjectGuid::Empty;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -1246,6 +1290,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (MalkorokEngaged(bot))
         return MalkorokHazard(bot, out);
 
+    if (SpoilsEngaged(bot))
+        return SpoilsHazard(bot, out);
+
     return false;
 }
 
@@ -1281,6 +1328,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (FindNazgrim(bot))
         return NazgrimFocus(bot);
+
+    if (SpoilsEngaged(bot))
+        return SpoilsFocus(bot);
 
     if (FindIronJuggernaut(bot))
     {

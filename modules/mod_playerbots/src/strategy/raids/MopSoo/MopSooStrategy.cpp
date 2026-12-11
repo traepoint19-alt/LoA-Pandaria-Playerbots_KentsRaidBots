@@ -114,6 +114,11 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
     triggers.push_back(new TriggerNode("mop soo mk soak",
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
+
+    // --- Spoils of Pandaria ---
+    // Out of the adds' ground effects; DPS kill healers and summoners first (focus value).
+    triggers.push_back(new TriggerNode("mop soo spoils ground",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

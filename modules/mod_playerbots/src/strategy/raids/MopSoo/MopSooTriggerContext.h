@@ -48,6 +48,7 @@ public:
         creators["mop soo nz tank swap"] = &MopSooTriggerContext::mop_soo_nz_tank_swap;
         creators["mop soo mk cone"] = &MopSooTriggerContext::mop_soo_mk_cone;
         creators["mop soo mk soak"] = &MopSooTriggerContext::mop_soo_mk_soak;
+        creators["mop soo spoils ground"] = &MopSooTriggerContext::mop_soo_spoils_ground;
         creators["mop soo focus target"] = &MopSooTriggerContext::mop_soo_focus_target;
     }
 
@@ -147,6 +148,10 @@ private:
     static Trigger* mop_soo_mk_soak(PlayerbotAI* botAI)
     {
         return new MopSooHazardTrigger(botAI, "mop soo mk soak", MopSoo::HazardKind::MkSoak);
+    }
+    static Trigger* mop_soo_spoils_ground(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo spoils ground", MopSoo::HazardKind::SpoilsGround);
     }
     static Trigger* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusTrigger(botAI); }
 };

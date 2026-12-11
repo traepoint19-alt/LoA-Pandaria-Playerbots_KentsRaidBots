@@ -98,6 +98,16 @@
 //   - Imploding Energy: each Implosion (71470) hits the raid unless somebody stands in it. One bot per Implosion
 //     stands in it: ranged first, then healers, then melee; never the tank holding Malkorok.
 //   Not covered: Displaced Energy, Blood Rage positioning, heroic Essence of Y'Shaarj / Languish.
+//
+// Spoils of Pandaria (controller 71889), boss_spoils_of_pandaria.cpp:
+//   - Players open the crates (game objects) and pull the levers; bots fight what comes out.
+//   - DPS kill, nearest first within each step: the healers and summoners (Shadow Ritualist Phylactery 71392,
+//     Burial Urn 71382, Zarthik Amber Priest 71397, Wise Mistweaver Spirit 71428, Setthik Wind Wielder 71405);
+//     then Mogu Shadow Ritualists (71393), Srithik Bombardiers (71385), Sparks of Life (71433) and Unstable Sparks
+//     (73104); then everything else.
+//   - Keep out of Encapsulated Pheromones, Wind Storm, Breath of Fire, Gusting Crane Kick and Path of Blossoms
+//     (area triggers 145285 / 145286 / 146222 / 146180 / 146255 of the adds that cast them).
+//   Not covered: opening crates and pulling levers, Set to Blow bombs, Crimson Reconstruction interrupts.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -289,6 +299,11 @@ constexpr uint32 SOO_SPELL_BREATH_OF_YSHAARJ = 142816;
 constexpr float MK_ARC_HALF_ANGLE = 0.5236f;    // HasInArc(M_PI / 3) in the trigger selection
 constexpr float MK_ARC_LENGTH = 70.0f;
 
+// --- Spoils of Pandaria ---
+constexpr uint32 SOO_NPC_SPOILS = 71889;
+
+constexpr float SP_GROUND_FALLBACK = 5.0f;
+
 enum class HazardKind
 {
     None,
@@ -313,7 +328,8 @@ enum class HazardKind
     DsGround,
     NzGround,
     MkCone,
-    MkSoak
+    MkSoak,
+    SpoilsGround
 };
 
 struct Hazard
