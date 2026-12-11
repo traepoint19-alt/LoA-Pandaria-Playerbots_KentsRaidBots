@@ -7,6 +7,8 @@
 #include "BossSpawnIndex.h"
 
 #include <algorithm>
+#include <map>
+#include <set>
 
 #include "CreatureData.h"
 #include "CreatureSpawnEntry.h"
@@ -72,36 +74,44 @@ void BossSpawnIndex::Build()
 
     std::unordered_multimap<uint32, EncounterRow> byCreditEntry;
 
+    // Pandaria port: on 5.4.8 the encounter lists are keyed by the difficulty
+    // in `instance_encounters` (a row with difficulty 0 is filed under every
+    // difficulty the map has), and DungeonEncounter.dbc's own difficulty is
+    // often -1 ("any"). So walk each map's lists for every difficulty instead
+    // of trusting the DBC column.
+    std::set<uint32> maps;
     for (uint32 i = 0; i < sDungeonEncounterStore.GetNumRows(); ++i)
+        if (DungeonEncounterEntry const* dbc = sDungeonEncounterStore.LookupEntry(i))
+            maps.insert(dbc->mapId);
+
+    for (uint32 mapId : maps)
     {
-        DungeonEncounterEntry const* dbc = sDungeonEncounterStore.LookupEntry(i);
-        if (!dbc)
-            continue;
-
-        DungeonEncounterList const* list =
-            sObjectMgr->GetDungeonEncounterList(dbc->mapId, Difficulty(dbc->difficulty));
-        if (!list)
-            continue;
-
-        for (DungeonEncounter const* enc : *list)
+        for (uint32 d = 0; d < MAX_DIFFICULTY; ++d)
         {
-            if (!enc || enc->dbcEntry != dbc)
-                continue;
-            if (enc->creditType != ENCOUNTER_CREDIT_KILL_CREATURE)
+            DungeonEncounterList const* list = sObjectMgr->GetDungeonEncounterList(mapId, Difficulty(d));
+            if (!list)
                 continue;
 
-            EncounterRow row;
-            row.mapId = dbc->mapId;
-            row.difficulty = Difficulty(dbc->difficulty);
-            row.encounterIndex = dbc->encounterIndex;
-            row.name = dbc->encounterName ? dbc->encounterName : "";
-            row.creditEntry = enc->creditEntry;
-            byCreditEntry.emplace(row.creditEntry, std::move(row));
+            for (DungeonEncounter const* enc : *list)
+            {
+                if (!enc || !enc->dbcEntry)
+                    continue;
+                if (enc->creditType != ENCOUNTER_CREDIT_KILL_CREATURE)
+                    continue;
+
+                EncounterRow row;
+                row.mapId = mapId;
+                row.difficulty = Difficulty(d);
+                row.encounterIndex = enc->dbcEntry->encounterIndex;
+                row.name = enc->dbcEntry->encounterName ? enc->dbcEntry->encounterName : "";
+                row.creditEntry = enc->creditEntry;
+                byCreditEntry.emplace(row.creditEntry, std::move(row));
+            }
         }
     }
 
-    if (byCreditEntry.empty())
-        return;
+    // (No early return: the rank fallback at the end still runs when
+    // `instance_encounters` is empty.)
 
     // 2. Walk every creature spawn once. For each spawn whose entry matches a
     //    boss credit entry on its mapId, record it.
@@ -179,5 +189,68 @@ void BossSpawnIndex::Build()
             kept->spawns.push_back({info.x, info.y, info.z});
         }
         v = std::move(deduped);
+    }
+
+    // 4. Pandaria fallback. Many MoP dungeons have no `instance_encounters`
+    //    rows on this database, which leaves them with no boss list at all.
+    //    For any dungeon map still without a bucket, use its boss-rank
+    //    creatures (rank 3, the skull) in spawn order.
+    std::set<uint32> covered;
+    for (auto const& kv : _store)
+        covered.insert(uint32(kv.first >> 32));
+
+    std::map<uint64, std::vector<std::pair<uint32, DungeonBossInfo>>> extra;
+    for (auto const& kv : spawns)
+    {
+        CreatureData const& data = kv.second;
+        if (covered.count(data.mapId))
+            continue;
+        MapEntry const* mapEntry = sMapStore.LookupEntry(data.mapId);
+        if (!mapEntry || !mapEntry->IsDungeon())
+            continue;
+        uint32 const entry = DungeonClear::SpawnEntry(data);
+        CreatureTemplate const* tmpl = entry ? sObjectMgr->GetCreatureTemplate(entry) : nullptr;
+        if (!tmpl || tmpl->rank != CREATURE_ELITE_WORLDBOSS)
+            continue;
+
+        DungeonBossInfo info;
+        info.entry = entry;
+        info.name = tmpl->Name;
+        info.mapId = data.mapId;
+        info.x = data.posX;
+        info.y = data.posY;
+        info.z = data.posZ;
+        for (uint32 d = 0; d < MAX_DIFFICULTY; ++d)
+        {
+            if (data.spawnMask ? !(data.spawnMask & (1u << d)) : d != 0)
+                continue;
+            extra[MakeKey(data.mapId, Difficulty(d))].emplace_back(kv.first, info);
+        }
+    }
+    for (auto& kv : extra)
+    {
+        auto& rows = kv.second;
+        std::sort(rows.begin(), rows.end(),
+                  [](auto const& a, auto const& b) { return a.first < b.first; });
+        std::vector<DungeonBossInfo>& bucket = _store[kv.first];
+        for (auto& row : rows)
+        {
+            bool dup = false;
+            for (DungeonBossInfo& k : bucket)
+                if (k.entry == row.second.entry)
+                {
+                    if (k.spawns.empty())
+                        k.spawns.push_back({k.x, k.y, k.z});
+                    k.spawns.push_back({row.second.x, row.second.y, row.second.z});
+                    dup = true;
+                    break;
+                }
+            if (dup)
+                continue;
+            // Past 31 on purpose: no encounter-mask bit belongs to these rows,
+            // so completion rides the live boss (dead or gone), not the mask.
+            row.second.encounterIndex = 100u + uint32(bucket.size());
+            bucket.push_back(row.second);
+        }
     }
 }
