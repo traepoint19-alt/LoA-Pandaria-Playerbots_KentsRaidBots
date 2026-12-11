@@ -52,6 +52,10 @@ public:
         creators["mop tot iq tank swap"] = &MopTotTriggerContext::mop_tot_iq_tank_swap;
         creators["mop tot tc ground"] = &MopTotTriggerContext::mop_tot_tc_ground;
         creators["mop tot tc tank swap"] = &MopTotTriggerContext::mop_tot_tc_tank_swap;
+        creators["mop tot ls decapitate"] = &MopTotTriggerContext::mop_tot_ls_decapitate;
+        creators["mop tot ls whip"] = &MopTotTriggerContext::mop_tot_ls_whip;
+        creators["mop tot ls ground"] = &MopTotTriggerContext::mop_tot_ls_ground;
+        creators["mop tot ls tank swap"] = &MopTotTriggerContext::mop_tot_ls_tank_swap;
         creators["mop tot focus target"] = &MopTotTriggerContext::mop_tot_focus_target;
     }
 
@@ -170,6 +174,19 @@ private:
         return new MopTotHazardTrigger(botAI, "mop tot tc ground", MopTot::HazardKind::TcGround);
     }
     static Trigger* mop_tot_tc_tank_swap(PlayerbotAI* botAI) { return new MopTotSuenTankSwapTrigger(botAI); }
+    static Trigger* mop_tot_ls_decapitate(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot ls decapitate", MopTot::HazardKind::LsDecapitate);
+    }
+    static Trigger* mop_tot_ls_whip(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot ls whip", MopTot::HazardKind::LsWhip);
+    }
+    static Trigger* mop_tot_ls_ground(PlayerbotAI* botAI)
+    {
+        return new MopTotHazardTrigger(botAI, "mop tot ls ground", MopTot::HazardKind::LsGround);
+    }
+    static Trigger* mop_tot_ls_tank_swap(PlayerbotAI* botAI) { return new MopTotLeiShenTankSwapTrigger(botAI); }
     static Trigger* mop_tot_jr_tank_swap(PlayerbotAI* botAI) { return new MopTotJinrokhTankSwapTrigger(botAI); }
     static Trigger* mop_tot_focus_target(PlayerbotAI* botAI) { return new MopTotFocusTrigger(botAI); }
 };

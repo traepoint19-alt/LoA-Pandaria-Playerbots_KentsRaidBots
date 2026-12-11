@@ -4,7 +4,7 @@
  * or (at your option) any later version.
  */
 
-// Throne of Thunder (map 1098) raid strategy "mop-tot". Bosses covered: Jin'rokh the Breaker, Horridon, Council of Elders, Tortos, Megaera, Ji-Kun, Durumu the Forgotten, Primordius, Dark Animus, Iron Qon, Twin Consorts.
+// Throne of Thunder (map 1098) raid strategy "mop-tot". Bosses covered: Jin'rokh the Breaker, Horridon, Council of Elders, Tortos, Megaera, Ji-Kun, Durumu the Forgotten, Primordius, Dark Animus, Iron Qon, Twin Consorts, Lei Shen.
 
 #ifndef PLAYERBOTS_MOPTOTSTRATEGY_H
 #define PLAYERBOTS_MOPTOTSTRATEGY_H

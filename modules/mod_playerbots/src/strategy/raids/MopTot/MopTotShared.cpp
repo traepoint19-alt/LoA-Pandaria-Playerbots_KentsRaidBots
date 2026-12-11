@@ -742,6 +742,44 @@ bool ConsortsHazard(Player* bot, Hazard& out)
     return false;
 }
 
+bool LeiShenHazard(Player* bot, Creature* leiShen, Hazard& out)
+{
+    // Decapitate: the marked tank gets far away so the hit is cut by 75%
+    if (bot->HasAura(TOT_SPELL_DECAPITATE_MARK) || bot->HasAura(TOT_SPELL_DECAPITATE))
+        if (SetAway(bot, leiShen->GetPositionX(), leiShen->GetPositionY(), LS_DECAPITATE_RUN, out.x, out.y))
+        {
+            out.kind = HazardKind::LsDecapitate;
+            return true;
+        }
+
+    if (!PlayerBotSpec::IsTank(bot) &&
+        (CurrentCast(leiShen, TOT_SPELL_LIGHTNING_WHIP_SELECTOR) || CurrentCast(leiShen, TOT_SPELL_LIGHTNING_WHIP)) &&
+        EscapeFromCone(leiShen->GetPositionX(), leiShen->GetPositionY(), leiShen->GetOrientation(), LS_WHIP_HALF_ANGLE,
+                       LS_WHIP_LENGTH, 2.0f, bot->GetPositionX(), bot->GetPositionY(), out.x, out.y))
+    {
+        out.kind = HazardKind::LsWhip;
+        return true;
+    }
+
+    std::list<AreaTrigger*> patches;
+    leiShen->GetAreaTriggerList(patches, TOT_SPELL_CRASHING_THUNDER_AT);
+    for (AreaTrigger* patch : patches)
+        if (patch &&
+            SetAway(bot, patch->GetPositionX(), patch->GetPositionY(), LS_THUNDER_RADIUS + 1.5f, out.x, out.y))
+        {
+            out.kind = HazardKind::LsGround;
+            return true;
+        }
+
+    return false;
+}
+
+bool HasSwapDebuff(Unit* unit)
+{
+    return unit && (unit->HasAura(TOT_SPELL_DECAPITATE) || unit->HasAura(TOT_SPELL_DECAPITATE_MARK) ||
+                    unit->HasAura(TOT_SPELL_FUSION_SLASH));
+}
+
 uint8 StacksOf(Unit* unit, uint32 spellId)
 {
     Aura* aura = unit ? unit->GetAura(spellId) : nullptr;
@@ -834,6 +872,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
 
     if (ConsortsEngaged(bot))
         return ConsortsHazard(bot, out);
+
+    if (Creature* leiShen = FindLeiShen(bot))
+        return LeiShenHazard(bot, leiShen, out);
 
     if (AnimusEngaged(bot))
         return AwayFromAny(bot, TOT_NPC_CRIMSON_WAKE,
@@ -1058,6 +1099,23 @@ bool SuenBlockTaunt(Player* bot)
     Unit* target = bot->GetSelectedUnit();
     return target && target->GetEntry() == TOT_NPC_SUEN && !SuenShouldTaunt(bot);
 }
+
+Creature* FindLeiShen(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* leiShen = bot->FindNearestCreature(TOT_NPC_LEI_SHEN, 150.0f);
+    return leiShen && leiShen->IsAlive() && leiShen->IsInCombat() ? leiShen : nullptr;
+}
+
+bool LeiShenShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindLeiShen(bot));
+    return holder && HasSwapDebuff(holder) && !HasSwapDebuff(bot);
+}
+
+bool LeiShenBlockTaunt(Player* bot) { return OtherTankOn(bot, FindLeiShen(bot)) && !LeiShenShouldTaunt(bot); }
 
 Creature* FindMalakk(Player* bot)
 {
