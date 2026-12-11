@@ -101,6 +101,14 @@ public:
     bool Execute(Event event) override;
 };
 
+// Garrosh tank swap on Gripping Despair: target him; the class taunt then takes him.
+class MopSooGarroshTankSwapAction : public AttackAction
+{
+public:
+    MopSooGarroshTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop soo gh tank swap") {}
+    bool Execute(Event event) override;
+};
+
 // Walk to the unit MopSoo::ClickTarget names and click it: a Purifying Light orb (Norushen trial) or a landed
 // Crawler Mine (Iron Juggernaut stomp).
 class MopSooClickAction : public MovementAction

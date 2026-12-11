@@ -151,6 +151,18 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop soo pk tank swap",
         NextAction::array(0, new NextAction("mop soo pk tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Garrosh Hellscream ---
+    // Out of a rolling Iron Star's path, Garrosh's Whirling Corruption (non-tanks), Desecrated areas and Sha
+    // Vortexes; tanks swap on Gripping Despair; DPS on engineers and adds first (focus value).
+    triggers.push_back(new TriggerNode("mop soo gh star",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo gh whirl",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo gh ground",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo gh tank swap",
+        NextAction::array(0, new NextAction("mop soo gh tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

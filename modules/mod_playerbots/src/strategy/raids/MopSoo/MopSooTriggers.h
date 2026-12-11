@@ -107,6 +107,14 @@ public:
     bool IsActive() override;
 };
 
+// Garrosh Hellscream: a Gripping Despair swap is due and this tank is not on him yet.
+class MopSooGarroshTankSwapTrigger : public Trigger
+{
+public:
+    MopSooGarroshTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo gh tank swap") {}
+    bool IsActive() override;
+};
+
 // A Purifying Light orb (Norushen) or a Crawler Mine (Iron Juggernaut) is this bot's to click.
 class MopSooClickTrigger : public Trigger
 {

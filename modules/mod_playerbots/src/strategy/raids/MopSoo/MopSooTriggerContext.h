@@ -59,6 +59,10 @@ public:
         creators["mop soo pk reave"] = &MopSooTriggerContext::mop_soo_pk_reave;
         creators["mop soo pk ground"] = &MopSooTriggerContext::mop_soo_pk_ground;
         creators["mop soo pk tank swap"] = &MopSooTriggerContext::mop_soo_pk_tank_swap;
+        creators["mop soo gh star"] = &MopSooTriggerContext::mop_soo_gh_star;
+        creators["mop soo gh ground"] = &MopSooTriggerContext::mop_soo_gh_ground;
+        creators["mop soo gh whirl"] = &MopSooTriggerContext::mop_soo_gh_whirl;
+        creators["mop soo gh tank swap"] = &MopSooTriggerContext::mop_soo_gh_tank_swap;
         creators["mop soo focus target"] = &MopSooTriggerContext::mop_soo_focus_target;
     }
 
@@ -194,6 +198,19 @@ private:
         return new MopSooHazardTrigger(botAI, "mop soo pk ground", MopSoo::HazardKind::PkGround);
     }
     static Trigger* mop_soo_pk_tank_swap(PlayerbotAI* botAI) { return new MopSooParagonsTankSwapTrigger(botAI); }
+    static Trigger* mop_soo_gh_star(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo gh star", MopSoo::HazardKind::GhStar);
+    }
+    static Trigger* mop_soo_gh_ground(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo gh ground", MopSoo::HazardKind::GhGround);
+    }
+    static Trigger* mop_soo_gh_whirl(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo gh whirl", MopSoo::HazardKind::GhWhirl);
+    }
+    static Trigger* mop_soo_gh_tank_swap(PlayerbotAI* botAI) { return new MopSooGarroshTankSwapTrigger(botAI); }
     static Trigger* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusTrigger(botAI); }
 };
 

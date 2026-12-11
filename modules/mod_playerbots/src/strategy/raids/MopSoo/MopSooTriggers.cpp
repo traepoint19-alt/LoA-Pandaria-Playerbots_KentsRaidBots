@@ -97,6 +97,15 @@ bool MopSooParagonsTankSwapTrigger::IsActive()
     return paragon && AI_VALUE(Unit*, "current target") != paragon;
 }
 
+bool MopSooGarroshTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::GarroshShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_GARROSH;
+}
+
 bool MopSooNorushenTankSwapTrigger::IsActive()
 {
     if (!MopSoo::NorushenShouldTaunt(bot))

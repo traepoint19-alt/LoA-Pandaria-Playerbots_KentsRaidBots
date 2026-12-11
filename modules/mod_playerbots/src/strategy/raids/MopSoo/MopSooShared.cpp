@@ -1147,6 +1147,86 @@ ObjectGuid ParagonsFocus(Player* bot)
     return lowest ? lowest->GetGUID() : ObjectGuid::Empty;
 }
 
+// --- Garrosh Hellscream ---
+uint32 DespairStacks(Unit* unit)
+{
+    uint32 stacks = 0;
+    for (uint32 spell : {SOO_SPELL_GRIPPING_DESPAIR, SOO_SPELL_EMP_GRIPPING_DESPAIR})
+        if (Aura const* aura = unit->GetAura(spell))
+            stacks += aura->GetStackAmount();
+
+    return stacks;
+}
+
+bool GarroshHazard(Player* bot, Creature* garrosh, Hazard& out)
+{
+    // a rolling Iron Star runs straight ahead
+    std::list<Creature*> stars;
+    bot->GetCreatureListWithEntryInGrid(stars, SOO_NPC_IRON_STAR, 150.0f);
+    for (Creature* star : stars)
+    {
+        if (!star || !star->IsAlive() || !star->isMoving())
+            continue;
+
+        float const sx = star->GetPositionX();
+        float const sy = star->GetPositionY();
+        float const o = star->GetOrientation();
+        if (EscapeFromLine(bot, sx, sy, sx + std::cos(o) * GH_STAR_PATH, sy + std::sin(o) * GH_STAR_PATH,
+                           GH_STAR_HALF_WIDTH, 0.0f, 0.0f, out))
+        {
+            out.kind = HazardKind::GhStar;
+            return true;
+        }
+    }
+
+    if (!PlayerBotSpec::IsTank(bot) &&
+        (CurrentCast(garrosh, SOO_SPELL_WHIRLING_CORRUPTION) || CurrentCast(garrosh, SOO_SPELL_EMP_WHIRLING_CORRUPTION) ||
+         garrosh->HasAura(SOO_SPELL_WHIRLING_CORRUPTION) || garrosh->HasAura(SOO_SPELL_EMP_WHIRLING_CORRUPTION)) &&
+        SetAway(bot, garrosh->GetPositionX(), garrosh->GetPositionY(), GH_WHIRL_AVOID, out.x, out.y))
+    {
+        out.kind = HazardKind::GhWhirl;
+        return true;
+    }
+
+    if (AwayFromOwnersTriggers(bot, SOO_NPC_DESECRATED_WEAPON, SOO_SPELL_DESECRATED_AT,
+                               SpellRadius(SOO_SPELL_DESECRATED_AT, GH_WEAPON_FALLBACK) + 1.5f, out, HazardKind::GhGround) ||
+        AwayFromOwnersTriggers(bot, SOO_NPC_DESECRATED_WEAPON_EMP, SOO_SPELL_EMP_DESECRATED_AT,
+                               SpellRadius(SOO_SPELL_EMP_DESECRATED_AT, GH_WEAPON_FALLBACK) + 1.5f, out,
+                               HazardKind::GhGround))
+        return true;
+
+    std::list<Creature*> vortexes;
+    bot->GetCreatureListWithEntryInGrid(vortexes, SOO_NPC_SHA_VORTEX, 40.0f);
+    for (Creature* vortex : vortexes)
+        if (vortex && vortex->IsAlive() &&
+            SetAway(bot, vortex->GetPositionX(), vortex->GetPositionY(), GH_VORTEX_AVOID, out.x, out.y))
+        {
+            out.kind = HazardKind::GhGround;
+            return true;
+        }
+
+    return false;
+}
+
+ObjectGuid GarroshFocus(Player* bot)
+{
+    for (uint32 entry : {SOO_NPC_SIEGE_ENGINEER, SOO_NPC_FARSEER, SOO_NPC_WARBRINGER})
+        if (Creature* add = NearestAttackable(bot, entry, 80.0f))
+            return add->GetGUID();
+
+    // the weapon sits in its own Desecrated area: ranged only
+    if (PlayerBotSpec::IsRanged(bot))
+        if (Creature* weapon = NearestAttackable(bot, SOO_NPC_DESECRATED_WEAPON, 60.0f))
+            return weapon->GetGUID();
+
+    for (uint32 entry : {SOO_NPC_MINION_OF_YSHAARJ, SOO_NPC_EMBODIED_FEAR, SOO_NPC_EMBODIED_DESPAIR_G,
+                         SOO_NPC_EMBODIED_DOUBT})
+        if (Creature* add = NearestAttackable(bot, entry, 60.0f))
+            return add->GetGUID();
+
+    return ObjectGuid::Empty;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -1429,6 +1509,26 @@ bool ParagonsBlockTaunt(Player* bot, Unit* currentTarget)
     return OtherTankOn(bot, currentTarget->ToCreature()) && ParagonToTaunt(bot) != currentTarget;
 }
 
+Creature* FindGarrosh(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    Creature* garrosh = bot->FindNearestCreature(SOO_NPC_GARROSH, 200.0f);
+    return garrosh && garrosh->IsAlive() && garrosh->IsInCombat() ? garrosh : nullptr;
+}
+
+bool GarroshShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindGarrosh(bot));
+    return holder && DespairStacks(holder) >= GH_SWAP_STACKS && DespairStacks(bot) == 0;
+}
+
+bool GarroshBlockTaunt(Player* bot)
+{
+    return OtherTankOn(bot, FindGarrosh(bot)) && !GarroshShouldTaunt(bot);
+}
+
 Creature* ClickTarget(Player* bot)
 {
     if (!bot || !bot->IsAlive() || bot->GetMapId() != SOO_MAP_ID)
@@ -1569,6 +1669,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (ParagonsEngaged(bot))
         return ParagonsHazard(bot, out);
 
+    if (Creature* garrosh = FindGarrosh(bot))
+        return GarroshHazard(bot, garrosh, out);
+
     return false;
 }
 
@@ -1613,6 +1716,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (ParagonsEngaged(bot))
         return ParagonsFocus(bot);
+
+    if (FindGarrosh(bot))
+        return GarroshFocus(bot);
 
     if (FindThok(bot))
     {

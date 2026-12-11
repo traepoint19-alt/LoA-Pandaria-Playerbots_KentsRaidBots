@@ -135,6 +135,15 @@ bool MopSooParagonsTankSwapAction::Execute(Event /*event*/)
     return Attack(paragon);
 }
 
+bool MopSooGarroshTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* garrosh = MopSoo::FindGarrosh(bot);
+    if (!garrosh || AI_VALUE(Unit*, "current target") == garrosh)
+        return false;
+
+    return Attack(garrosh);
+}
+
 bool MopSooClickAction::Execute(Event /*event*/)
 {
     Creature* target = MopSoo::ClickTarget(bot);

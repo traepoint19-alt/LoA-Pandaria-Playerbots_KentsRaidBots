@@ -133,6 +133,15 @@
 //     and Caustic Amber pools (143740) and out of Canned Heat (143575).
 //   Not covered: the abilities players gain from a dead Paragon, Fiery Edge beams, Aim lines, toxin colours and
 //   catalysts, Death from Above, Hungry Kunchong, Eerie Fog.
+//
+// Garrosh Hellscream (71865), boss_garrosh_hellscream.cpp:
+//   - The other tank taunts at 3 stacks of Gripping Despair (145183, empowered 145195).
+//   - DPS kill Siege Engineers (71984), Farseers (71983) and Warbringers (71979) first; ranged DPS kill Desecrated
+//     Weapons (72154); then Minions of Y'Shaarj (72272); in the realm of Y'Shaarj the Embodied adds (72236-72238).
+//   - Everybody leaves the path of a rolling Iron Star (71985) and the Desecrated Weapon areas (144760, 144818),
+//     and keeps off Sha Vortexes (72239); non-tanks keep 15 yd from Garrosh while he casts Whirling Corruption.
+//   Not covered: Touch of Y'Shaarj mind control, Explosive Despair, heroic phase 4 (Malice, Bombardment, Iron Star
+//   fixate), interrupts.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -388,6 +397,34 @@ constexpr uint32 PK_TENDERIZE_SWAP_STACKS = 3;
 constexpr float PK_REAVE_AVOID = 14.0f;
 constexpr float PK_GROUND_FALLBACK = 5.0f;
 
+// --- Garrosh Hellscream ---
+constexpr uint32 SOO_NPC_GARROSH = 71865;
+constexpr uint32 SOO_NPC_SIEGE_ENGINEER = 71984;
+constexpr uint32 SOO_NPC_WARBRINGER = 71979;
+constexpr uint32 SOO_NPC_FARSEER = 71983;
+constexpr uint32 SOO_NPC_DESECRATED_WEAPON = 72154;
+constexpr uint32 SOO_NPC_DESECRATED_WEAPON_EMP = 72198;
+constexpr uint32 SOO_NPC_IRON_STAR = 71985;
+constexpr uint32 SOO_NPC_SHA_VORTEX = 72239;
+constexpr uint32 SOO_NPC_EMBODIED_DESPAIR_G = 72238;
+constexpr uint32 SOO_NPC_EMBODIED_FEAR = 72237;
+constexpr uint32 SOO_NPC_EMBODIED_DOUBT = 72236;
+constexpr uint32 SOO_NPC_MINION_OF_YSHAARJ = 72272;
+
+constexpr uint32 SOO_SPELL_GRIPPING_DESPAIR = 145183;
+constexpr uint32 SOO_SPELL_EMP_GRIPPING_DESPAIR = 145195;
+constexpr uint32 SOO_SPELL_DESECRATED_AT = 144760;
+constexpr uint32 SOO_SPELL_EMP_DESECRATED_AT = 144818;
+constexpr uint32 SOO_SPELL_WHIRLING_CORRUPTION = 144985;
+constexpr uint32 SOO_SPELL_EMP_WHIRLING_CORRUPTION = 145037;
+
+constexpr uint32 GH_SWAP_STACKS = 3;
+constexpr float GH_STAR_HALF_WIDTH = 6.0f;
+constexpr float GH_STAR_PATH = 120.0f;
+constexpr float GH_WEAPON_FALLBACK = 10.0f;
+constexpr float GH_VORTEX_AVOID = 6.0f;
+constexpr float GH_WHIRL_AVOID = 15.0f;
+
 enum class HazardKind
 {
     None,
@@ -420,7 +457,10 @@ enum class HazardKind
     BfKite,
     BfGround,
     PkReave,
-    PkGround
+    PkGround,
+    GhStar,
+    GhGround,
+    GhWhirl
 };
 
 struct Hazard
@@ -485,6 +525,11 @@ bool BlackfuseBlockTaunt(Player* bot);
 bool ParagonsEngaged(Player* bot);
 Creature* ParagonToTaunt(Player* bot);
 bool ParagonsBlockTaunt(Player* bot, Unit* currentTarget);
+
+// Garrosh Hellscream: Garrosh while engaged, else nullptr; tank swap / taunt block on Gripping Despair.
+Creature* FindGarrosh(Player* bot);
+bool GarroshShouldTaunt(Player* bot);
+bool GarroshBlockTaunt(Player* bot);
 
 // The unit this bot should walk to and click now (a Norushen Purifying Light orb, an Iron Juggernaut Crawler Mine),
 // else nullptr.
