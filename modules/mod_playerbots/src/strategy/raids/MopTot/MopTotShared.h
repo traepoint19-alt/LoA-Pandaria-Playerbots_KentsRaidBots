@@ -83,9 +83,9 @@
 //   - Malformed Blood (136050) stacks on his target every 15 s: the other tank takes him at PR_SWAP_STACKS once its
 //     own stacks are gone; tanks do not taunt him otherwise.
 //   - Living Fluids (69069) walk to him and mutate him on arrival: the DPS kill them first, nearest first.
-//   - A dead Fluid leaves a Mutagenic Pool (area trigger 136049 on an AT stalker 69081, one use in 10-player). The
-//     non-tank closest to it who is not yet Fully Mutated (140546) walks in for a mutation; a Fully Mutated player
-//     never takes another one (it would be a harmful one).
+//   - A dead Fluid leaves a Mutagenic Pool (area trigger 136049 on an AT stalker 69081, one use in 10-player, three
+//     in 25-player). The non-tanks closest to it who are not yet Fully Mutated (140546) walk in for a mutation; a
+//     Fully Mutated player never takes another one (it would be a harmful one).
 //   - Acidic Spines (136218) and Erupting Pustules (136246) hit ranged players with splash: while he has either,
 //     ranged and healers keep PR_SPREAD apart.
 //   Not covered: Volatile Pools (left alone), Caustic Gas soaking (melee already stand together), Volatile Pathogen
@@ -296,6 +296,8 @@ constexpr uint32 TOT_SPELL_ACIDIC_SPINES = 136218;
 constexpr uint32 TOT_SPELL_ACIDIC_SPINES_DMG = 136220;
 constexpr uint32 TOT_SPELL_ERUPTING_PUSTULES = 136246;
 
+constexpr uint32 PR_POOL_USES_10 = 1;   // players one Mutagenic Pool mutates in 10-player
+constexpr uint32 PR_POOL_USES_25 = 3;   // and in 25-player
 constexpr uint8 PR_SWAP_STACKS = 6;           // assumed: Malformed Blood stacks at which the tanks swap
 constexpr float PR_SPREAD_FALLBACK = 5.0f;
 constexpr float PR_POOL_REACH = 1.5f;         // close enough to the pool's centre

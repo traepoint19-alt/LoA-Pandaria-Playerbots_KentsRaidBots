@@ -587,7 +587,8 @@ bool WantsMutation(Player* player)
            !player->HasAura(TOT_SPELL_FULLY_MUTATED) && PositiveMutations(player) < 5;
 }
 
-// The usable Mutagenic Pool this bot should take: it wants a mutation and is the closest such group member.
+// The usable Mutagenic Pool this bot should take: it wants a mutation and is among the closest such group members
+// (a pool takes one player in 10-player, three in 25-player).
 Creature* PoolForBot(Player* bot)
 {
     if (!WantsMutation(bot))
@@ -601,18 +602,19 @@ Creature* PoolForBot(Player* bot)
         if (!stalker || !stalker->GetAreaTrigger(TOT_SPELL_MUTAGENIC_POOL))
             continue;
 
+        uint32 const uses = bot->GetMap()->Is25ManRaid() ? PR_POOL_USES_25 : PR_POOL_USES_10;
         float const mine = bot->GetExactDist2d(stalker);
-        bool closest = true;
+        uint32 closer = 0;
         if (Group* group = bot->GetGroup())
-            for (GroupReference* ref = group->GetFirstMember(); ref && closest; ref = ref->next())
+            for (GroupReference* ref = group->GetFirstMember(); ref && closer < uses; ref = ref->next())
             {
                 Player* member = ref->GetSource();
                 if (member && member != bot && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
                     WantsMutation(member) && member->GetExactDist2d(stalker) < mine)
-                    closest = false;
+                    ++closer;
             }
 
-        if (closest)
+        if (closer < uses)
             return stalker;
     }
 
