@@ -51,8 +51,9 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 1), nullptr)));
     triggers.push_back(new TriggerNode("mop soo nr tank swap",
         NextAction::array(0, new NextAction("mop soo nr tank swap", ACTION_RAID + 4), nullptr)));
-    triggers.push_back(new TriggerNode("mop soo nr orb",
-        NextAction::array(0, new NextAction("mop soo nr take orb", ACTION_RAID + 3), nullptr)));
+    // (also Iron Juggernaut: landed Crawler Mines)
+    triggers.push_back(new TriggerNode("mop soo click",
+        NextAction::array(0, new NextAction("mop soo click", ACTION_RAID + 3), nullptr)));
 
     // --- Sha of Pride ---
     // Away from Reflections about to explode; free bots fill the Corrupted Prison cones; an Aura of Pride holder
@@ -76,6 +77,18 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop soo gk stack",
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 2), nullptr)));
+
+    // --- Iron Juggernaut ---
+    // Non-tanks out of Flame Vents; the Cutter Laser's target runs from it; everybody away from drills, tar and
+    // lasers; tanks swap on Ignite Armor; bots stomp landed Crawler Mines ("mop soo click") and DPS kill incoming ones.
+    triggers.push_back(new TriggerNode("mop soo ij cone",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo ij kite",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo ij ground",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo ij tank swap",
+        NextAction::array(0, new NextAction("mop soo ij tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

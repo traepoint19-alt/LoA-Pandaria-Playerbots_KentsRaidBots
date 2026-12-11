@@ -53,11 +53,20 @@ public:
     bool Execute(Event event) override;
 };
 
-// Norushen: walk to this bot's Purifying Light orb and click it (enters the Look Within trial).
-class MopSooNorushenOrbAction : public MovementAction
+// Iron Juggernaut tank swap on Ignite Armor: target him; the class taunt then takes him.
+class MopSooJuggernautTankSwapAction : public AttackAction
 {
 public:
-    MopSooNorushenOrbAction(PlayerbotAI* botAI) : MovementAction(botAI, "mop soo nr take orb") {}
+    MopSooJuggernautTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop soo ij tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Walk to the unit MopSoo::ClickTarget names and click it: a Purifying Light orb (Norushen trial) or a landed
+// Crawler Mine (Iron Juggernaut stomp).
+class MopSooClickAction : public MovementAction
+{
+public:
+    MopSooClickAction(PlayerbotAI* botAI) : MovementAction(botAI, "mop soo click") {}
     bool Execute(Event event) override;
 };
 

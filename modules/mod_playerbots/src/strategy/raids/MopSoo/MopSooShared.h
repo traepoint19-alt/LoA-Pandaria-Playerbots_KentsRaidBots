@@ -64,6 +64,16 @@
 //     other non-tanks stack on the marked player.
 //   Not covered: towers, bombs, ropes and the Anti-Air Cannon (a vehicle a real player has to fire, twice, to bring
 //   Galakras down), Crusher's Call, cleave facing, heroic Fixate.
+//
+// Iron Juggernaut (71466), boss_iron_juggernaut.cpp:
+//   - Ignite Armor (144467) stacks on the tank: the other tank takes over at 3 stacks.
+//   - Flame Vents (144464): non-tanks keep out of his front while he casts it.
+//   - Keep away from Borer Drills (71906), Explosive Tar (71950) and Cutter Lasers (72026); the player a Cutter Laser
+//     is fixated on (146325) runs from it.
+//   - Crawler Mines (72050): DPS kill them on the way in; once one lands it turns clickable and detonates on the raid
+//     unless somebody stomps it (spellclick). Bots stomp them: off-tank first, then melee, then ranged, one bot per
+//     mine, skipping anybody still under Engulfed Explosion (144791).
+//   Not covered: kiting the Cutter Laser through tar, Scatter Laser, heroic Ricochet and Mortar Barrage.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -184,6 +194,28 @@ constexpr float GK_CLOUD_FALLBACK = 5.0f;
 constexpr float GK_FLAMES_STACK = 3.0f;
 constexpr float GK_RANGE = 200.0f;
 
+// --- Iron Juggernaut ---
+constexpr uint32 SOO_NPC_IRON_JUGGERNAUT = 71466;
+constexpr uint32 SOO_NPC_CRAWLER_MINE = 72050;
+constexpr uint32 SOO_NPC_BORER_DRILL = 71906;
+constexpr uint32 SOO_NPC_EXPLOSIVE_TAR = 71950;
+constexpr uint32 SOO_NPC_CUTTER_LASER = 72026;
+
+constexpr uint32 SOO_SPELL_IGNITE_ARMOR = 144467;
+constexpr uint32 SOO_SPELL_FLAME_VENTS = 144464;
+constexpr uint32 SOO_SPELL_CUTTER_FIXATE = 146325;
+constexpr uint32 SOO_SPELL_ENGULFED_EXPLOSION = 144791;
+constexpr uint32 SOO_SPELL_BORER_DRILL_AT = 144220;
+constexpr uint32 SOO_SPELL_EXPLOSIVE_TAR_AT = 144525;
+constexpr uint32 SOO_SPELL_CUTTER_LASER_AT = 144576;
+
+constexpr uint32 IJ_SWAP_STACKS = 3;
+constexpr float IJ_VENTS_HALF_ANGLE = 0.5236f;  // assumed 60 degree cone
+constexpr float IJ_VENTS_LENGTH = 25.0f;
+constexpr float IJ_GROUND_FALLBACK = 4.0f;
+constexpr float IJ_FIXATE_RUN = 10.0f;
+constexpr float IJ_CLICK_RANGE = 2.5f;
+
 enum class HazardKind
 {
     None,
@@ -200,7 +232,10 @@ enum class HazardKind
     SpSpread,
     SpGift,
     GkGround,
-    GkStack
+    GkStack,
+    IjCone,
+    IjGround,
+    IjKite
 };
 
 struct Hazard
@@ -235,8 +270,14 @@ Creature* FindShaOfPride(Player* bot);
 bool PrideShouldTaunt(Player* bot);
 bool PrideBlockTaunt(Player* bot);
 
-// Norushen: the Purifying Light orb this bot should take now, else nullptr.
-Creature* OrbToTake(Player* bot);
+// Iron Juggernaut: the Juggernaut while engaged, else nullptr; tank swap / taunt block on Ignite Armor.
+Creature* FindIronJuggernaut(Player* bot);
+bool JuggernautShouldTaunt(Player* bot);
+bool JuggernautBlockTaunt(Player* bot);
+
+// The unit this bot should walk to and click now (a Norushen Purifying Light orb, an Iron Juggernaut Crawler Mine),
+// else nullptr.
+Creature* ClickTarget(Player* bot);
 }  // namespace MopSoo
 
 #endif

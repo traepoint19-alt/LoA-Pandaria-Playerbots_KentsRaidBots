@@ -59,12 +59,20 @@ public:
     bool IsActive() override;
 };
 
-// Norushen: a Purifying Light orb is this bot's to take.
-class MopSooNorushenOrbTrigger : public Trigger
+// Iron Juggernaut: an Ignite Armor swap is due and this tank is not on him yet.
+class MopSooJuggernautTankSwapTrigger : public Trigger
 {
 public:
-    MopSooNorushenOrbTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo nr orb") {}
-    bool IsActive() override { return MopSoo::OrbToTake(bot) != nullptr; }
+    MopSooJuggernautTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo ij tank swap") {}
+    bool IsActive() override;
+};
+
+// A Purifying Light orb (Norushen) or a Crawler Mine (Iron Juggernaut) is this bot's to click.
+class MopSooClickTrigger : public Trigger
+{
+public:
+    MopSooClickTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo click") {}
+    bool IsActive() override { return MopSoo::ClickTarget(bot) != nullptr; }
 };
 
 // This healer has a puddle (Immerseus) or a trial ally (Norushen) to heal; see MopSoo::CreatureToHeal.

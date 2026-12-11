@@ -81,18 +81,29 @@ bool MopSooPrideTankSwapAction::Execute(Event /*event*/)
     return Attack(sha);
 }
 
-bool MopSooNorushenOrbAction::Execute(Event /*event*/)
+bool MopSooJuggernautTankSwapAction::Execute(Event /*event*/)
 {
-    Creature* orb = MopSoo::OrbToTake(bot);
-    if (!orb)
+    Creature* jugg = MopSoo::FindIronJuggernaut(bot);
+    if (!jugg || AI_VALUE(Unit*, "current target") == jugg)
         return false;
 
-    if (bot->GetExactDist2d(orb) > MopSoo::NR_ORB_CLICK_RANGE)
-        return MoveTo(orb->GetMapId(), orb->GetPositionX(), orb->GetPositionY(), orb->GetPositionZ(), false, false,
-                      false, true, MovementPriority::MOVEMENT_COMBAT);
+    return Attack(jugg);
+}
+
+bool MopSooClickAction::Execute(Event /*event*/)
+{
+    Creature* target = MopSoo::ClickTarget(bot);
+    if (!target)
+        return false;
+
+    float const range =
+        target->GetEntry() == MopSoo::SOO_NPC_CRAWLER_MINE ? MopSoo::IJ_CLICK_RANGE : MopSoo::NR_ORB_CLICK_RANGE;
+    if (bot->GetExactDist2d(target) > range)
+        return MoveTo(target->GetMapId(), target->GetPositionX(), target->GetPositionY(), target->GetPositionZ(), false,
+                      false, false, true, MovementPriority::MOVEMENT_COMBAT);
 
     bot->StopMoving();
-    orb->HandleSpellClick(bot);
+    target->HandleSpellClick(bot);
     return true;
 }
 

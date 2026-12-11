@@ -23,8 +23,9 @@ public:
         creators["mop soo focus target"] = &MopSooActionContext::mop_soo_focus_target;
         creators["mop soo im tank swap"] = &MopSooActionContext::mop_soo_im_tank_swap;
         creators["mop soo nr tank swap"] = &MopSooActionContext::mop_soo_nr_tank_swap;
-        creators["mop soo nr take orb"] = &MopSooActionContext::mop_soo_nr_take_orb;
+        creators["mop soo click"] = &MopSooActionContext::mop_soo_click;
         creators["mop soo sp tank swap"] = &MopSooActionContext::mop_soo_sp_tank_swap;
+        creators["mop soo ij tank swap"] = &MopSooActionContext::mop_soo_ij_tank_swap;
         creators["mop soo heal npc"] = &MopSooActionContext::mop_soo_heal_npc;
     }
 
@@ -33,8 +34,9 @@ private:
     static Action* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusAction(botAI); }
     static Action* mop_soo_im_tank_swap(PlayerbotAI* botAI) { return new MopSooImmerseusTankSwapAction(botAI); }
     static Action* mop_soo_nr_tank_swap(PlayerbotAI* botAI) { return new MopSooNorushenTankSwapAction(botAI); }
-    static Action* mop_soo_nr_take_orb(PlayerbotAI* botAI) { return new MopSooNorushenOrbAction(botAI); }
+    static Action* mop_soo_click(PlayerbotAI* botAI) { return new MopSooClickAction(botAI); }
     static Action* mop_soo_sp_tank_swap(PlayerbotAI* botAI) { return new MopSooPrideTankSwapAction(botAI); }
+    static Action* mop_soo_ij_tank_swap(PlayerbotAI* botAI) { return new MopSooJuggernautTankSwapAction(botAI); }
     static Action* mop_soo_heal_npc(PlayerbotAI* botAI) { return new MopSooHealNpcAction(botAI); }
 };
 

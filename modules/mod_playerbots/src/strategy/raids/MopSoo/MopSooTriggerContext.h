@@ -29,7 +29,7 @@ public:
         creators["mop soo nr expel"] = &MopSooTriggerContext::mop_soo_nr_expel;
         creators["mop soo nr soak"] = &MopSooTriggerContext::mop_soo_nr_soak;
         creators["mop soo nr tank swap"] = &MopSooTriggerContext::mop_soo_nr_tank_swap;
-        creators["mop soo nr orb"] = &MopSooTriggerContext::mop_soo_nr_orb;
+        creators["mop soo click"] = &MopSooTriggerContext::mop_soo_click;
         creators["mop soo sp prison"] = &MopSooTriggerContext::mop_soo_sp_prison;
         creators["mop soo sp reflection"] = &MopSooTriggerContext::mop_soo_sp_reflection;
         creators["mop soo sp spread"] = &MopSooTriggerContext::mop_soo_sp_spread;
@@ -37,6 +37,10 @@ public:
         creators["mop soo sp tank swap"] = &MopSooTriggerContext::mop_soo_sp_tank_swap;
         creators["mop soo gk ground"] = &MopSooTriggerContext::mop_soo_gk_ground;
         creators["mop soo gk stack"] = &MopSooTriggerContext::mop_soo_gk_stack;
+        creators["mop soo ij cone"] = &MopSooTriggerContext::mop_soo_ij_cone;
+        creators["mop soo ij ground"] = &MopSooTriggerContext::mop_soo_ij_ground;
+        creators["mop soo ij kite"] = &MopSooTriggerContext::mop_soo_ij_kite;
+        creators["mop soo ij tank swap"] = &MopSooTriggerContext::mop_soo_ij_tank_swap;
         creators["mop soo focus target"] = &MopSooTriggerContext::mop_soo_focus_target;
     }
 
@@ -76,7 +80,7 @@ private:
         return new MopSooHazardTrigger(botAI, "mop soo nr soak", MopSoo::HazardKind::NrSoak);
     }
     static Trigger* mop_soo_nr_tank_swap(PlayerbotAI* botAI) { return new MopSooNorushenTankSwapTrigger(botAI); }
-    static Trigger* mop_soo_nr_orb(PlayerbotAI* botAI) { return new MopSooNorushenOrbTrigger(botAI); }
+    static Trigger* mop_soo_click(PlayerbotAI* botAI) { return new MopSooClickTrigger(botAI); }
     static Trigger* mop_soo_sp_prison(PlayerbotAI* botAI)
     {
         return new MopSooHazardTrigger(botAI, "mop soo sp prison", MopSoo::HazardKind::SpPrison);
@@ -102,6 +106,19 @@ private:
     {
         return new MopSooHazardTrigger(botAI, "mop soo gk stack", MopSoo::HazardKind::GkStack);
     }
+    static Trigger* mop_soo_ij_cone(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo ij cone", MopSoo::HazardKind::IjCone);
+    }
+    static Trigger* mop_soo_ij_ground(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo ij ground", MopSoo::HazardKind::IjGround);
+    }
+    static Trigger* mop_soo_ij_kite(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo ij kite", MopSoo::HazardKind::IjKite);
+    }
+    static Trigger* mop_soo_ij_tank_swap(PlayerbotAI* botAI) { return new MopSooJuggernautTankSwapTrigger(botAI); }
     static Trigger* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusTrigger(botAI); }
 };
 

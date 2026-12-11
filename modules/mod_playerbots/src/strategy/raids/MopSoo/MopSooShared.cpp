@@ -666,6 +666,98 @@ ObjectGuid GalakrasFocus(Player* bot)
     return ObjectGuid::Empty;
 }
 
+// --- Iron Juggernaut ---
+bool IronJuggernautHazard(Player* bot, Creature* jugg, Hazard& out)
+{
+    if (!PlayerBotSpec::IsTank(bot) && CurrentCast(jugg, SOO_SPELL_FLAME_VENTS) &&
+        EscapeFromCone(jugg->GetPositionX(), jugg->GetPositionY(), jugg->GetOrientation(), IJ_VENTS_HALF_ANGLE,
+                       IJ_VENTS_LENGTH, 2.0f, bot->GetPositionX(), bot->GetPositionY(), out.x, out.y))
+    {
+        out.kind = HazardKind::IjCone;
+        return true;
+    }
+
+    // the fixated player runs from its Cutter Laser
+    if (bot->HasAura(SOO_SPELL_CUTTER_FIXATE))
+        if (Creature* laser = bot->FindNearestCreature(SOO_NPC_CUTTER_LASER, 40.0f))
+            if (SetAway(bot, laser->GetPositionX(), laser->GetPositionY(), IJ_FIXATE_RUN, out.x, out.y))
+            {
+                out.kind = HazardKind::IjKite;
+                return true;
+            }
+
+    struct GroundHazard
+    {
+        uint32 entry;
+        uint32 spellId;
+    };
+    static GroundHazard const grounds[] = {{SOO_NPC_CUTTER_LASER, SOO_SPELL_CUTTER_LASER_AT},
+                                           {SOO_NPC_BORER_DRILL, SOO_SPELL_BORER_DRILL_AT},
+                                           {SOO_NPC_EXPLOSIVE_TAR, SOO_SPELL_EXPLOSIVE_TAR_AT}};
+    for (GroundHazard const& ground : grounds)
+    {
+        float const radius = SpellRadius(ground.spellId, IJ_GROUND_FALLBACK) + 1.5f;
+        std::list<Creature*> found;
+        bot->GetCreatureListWithEntryInGrid(found, ground.entry, 40.0f);
+        for (Creature* c : found)
+            if (c && c->IsAlive() && SetAway(bot, c->GetPositionX(), c->GetPositionY(), radius, out.x, out.y))
+            {
+                out.kind = HazardKind::IjGround;
+                return true;
+            }
+    }
+
+    return false;
+}
+
+// The landed Crawler Mine this bot should stomp, else nullptr.
+Creature* MineToStomp(Player* bot, Creature* jugg)
+{
+    if (!bot->IsAlive() || jugg->GetVictim() == bot || bot->HasAura(SOO_SPELL_ENGULFED_EXPLOSION))
+        return nullptr;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, SOO_NPC_CRAWLER_MINE, 100.0f);
+    std::vector<Creature*> mines;
+    for (Creature* mine : found)
+        if (mine && mine->IsAlive() && mine->HasNpcFlag(UNIT_NPC_FLAG_SPELLCLICK))
+            mines.push_back(mine);
+
+    if (mines.empty())
+        return nullptr;
+
+    std::sort(mines.begin(), mines.end(), [](Creature* a, Creature* b) { return a->GetGUID() < b->GetGUID(); });
+
+    Group* group = bot->GetGroup();
+    if (!group)
+        return mines.front();
+
+    std::vector<Player*> stompers;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member->IsAlive() && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
+            GET_PLAYERBOT_AI(member) && jugg->GetVictim() != member && !PlayerBotSpec::IsHeal(member) &&
+            !member->HasAura(SOO_SPELL_ENGULFED_EXPLOSION))
+            stompers.push_back(member);
+    }
+
+    auto rank = [](Player* p) {
+        if (PlayerBotSpec::IsTank(p))
+            return 0;
+        return PlayerBotSpec::IsRanged(p) ? 2 : 1;
+    };
+    std::sort(stompers.begin(), stompers.end(), [&](Player* a, Player* b) {
+        return rank(a) != rank(b) ? rank(a) < rank(b) : a->GetGUID() < b->GetGUID();
+    });
+
+    for (size_t i = 0; i < stompers.size() && i < mines.size(); ++i)
+        if (stompers[i] == bot)
+            return mines[i];
+
+    return nullptr;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -777,6 +869,43 @@ bool PrideBlockTaunt(Player* bot)
     return OtherTankOn(bot, FindShaOfPride(bot)) && !PrideShouldTaunt(bot);
 }
 
+Creature* OrbToTake(Player* bot);
+
+Creature* FindIronJuggernaut(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    Creature* jugg = bot->FindNearestCreature(SOO_NPC_IRON_JUGGERNAUT, 150.0f);
+    return jugg && jugg->IsAlive() && jugg->IsInCombat() ? jugg : nullptr;
+}
+
+bool JuggernautShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindIronJuggernaut(bot));
+    if (!holder)
+        return false;
+
+    Aura const* armor = holder->GetAura(SOO_SPELL_IGNITE_ARMOR);
+    return armor && armor->GetStackAmount() >= IJ_SWAP_STACKS && !bot->HasAura(SOO_SPELL_IGNITE_ARMOR);
+}
+
+bool JuggernautBlockTaunt(Player* bot)
+{
+    return OtherTankOn(bot, FindIronJuggernaut(bot)) && !JuggernautShouldTaunt(bot);
+}
+
+Creature* ClickTarget(Player* bot)
+{
+    if (!bot || !bot->IsAlive() || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    if (Creature* jugg = FindIronJuggernaut(bot))
+        return MineToStomp(bot, jugg);
+
+    return OrbToTake(bot);
+}
+
 Creature* OrbToTake(Player* bot)
 {
     Creature* amalgam = FindAmalgam(bot);
@@ -882,6 +1011,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (GalakrasEngaged(bot))
         return GalakrasHazard(bot, out);
 
+    if (Creature* jugg = FindIronJuggernaut(bot))
+        return IronJuggernautHazard(bot, jugg, out);
+
     return false;
 }
 
@@ -911,6 +1043,12 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (GalakrasEngaged(bot))
         return GalakrasFocus(bot);
+
+    if (FindIronJuggernaut(bot))
+    {
+        Creature* mine = NearestAttackable(bot, SOO_NPC_CRAWLER_MINE, 60.0f);
+        return mine ? mine->GetGUID() : ObjectGuid::Empty;
+    }
 
     return ObjectGuid::Empty;
 }
