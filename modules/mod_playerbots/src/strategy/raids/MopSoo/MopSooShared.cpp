@@ -1069,6 +1069,84 @@ ObjectGuid BlackfuseFocus(Player* bot)
     return ObjectGuid::Empty;
 }
 
+// --- Paragons of the Klaxxi ---
+uint32 const PARAGON_ENTRIES[] = {SOO_NPC_KILRUK, SOO_NPC_XARIL, SOO_NPC_KAZTIK, SOO_NPC_KORVEN, SOO_NPC_IYYOKUK,
+                                  SOO_NPC_KAROZ, SOO_NPC_SKEER, SOO_NPC_RIKKAL, SOO_NPC_HISEK};
+
+Creature* EngagedParagon(Player* bot, uint32 entry)
+{
+    Creature* paragon = bot->FindNearestCreature(entry, 150.0f);
+    return paragon && paragon->IsAlive() && paragon->IsInCombat() && bot->IsValidAttackTarget(paragon) ? paragon
+                                                                                                         : nullptr;
+}
+
+bool IsParagon(Unit* unit)
+{
+    if (!unit)
+        return false;
+
+    for (uint32 entry : PARAGON_ENTRIES)
+        if (unit->GetEntry() == entry)
+            return true;
+
+    return false;
+}
+
+bool ParagonsHazard(Player* bot, Hazard& out)
+{
+    if (!PlayerBotSpec::IsTank(bot))
+        if (Creature* kilruk = EngagedParagon(bot, SOO_NPC_KILRUK))
+            if (CurrentCast(kilruk, SOO_SPELL_REAVE) &&
+                SetAway(bot, kilruk->GetPositionX(), kilruk->GetPositionY(), PK_REAVE_AVOID, out.x, out.y))
+            {
+                out.kind = HazardKind::PkReave;
+                return true;
+            }
+
+    float const groundRadius = PK_GROUND_FALLBACK + 1.5f;
+    if (AwayFromOwnersTriggers(bot, SOO_NPC_KAROZ, SOO_SPELL_WHIRLING, SpellRadius(SOO_SPELL_WHIRLING, PK_GROUND_FALLBACK) + 1.5f,
+                               out, HazardKind::PkGround) ||
+        AwayFromOwnersTriggers(bot, SOO_NPC_KAROZ, SOO_SPELL_CAUSTIC_AMBER,
+                               SpellRadius(SOO_SPELL_CAUSTIC_AMBER, PK_GROUND_FALLBACK) + 1.5f, out, HazardKind::PkGround) ||
+        AwayFromOwnersTriggers(bot, SOO_NPC_XARIL, SOO_SPELL_CANNED_HEAT_AT, groundRadius, out, HazardKind::PkGround))
+        return true;
+
+    // Canned Heat may belong to the player who carried the toxin
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || member->GetMapId() != bot->GetMapId())
+                continue;
+
+            std::list<AreaTrigger*> triggers;
+            member->GetAreaTriggerList(triggers, SOO_SPELL_CANNED_HEAT_AT);
+            for (AreaTrigger* at : triggers)
+                if (at && SetAway(bot, at->GetPositionX(), at->GetPositionY(), groundRadius, out.x, out.y))
+                {
+                    out.kind = HazardKind::PkGround;
+                    return true;
+                }
+        }
+
+    return false;
+}
+
+ObjectGuid ParagonsFocus(Player* bot)
+{
+    for (uint32 entry : {SOO_NPC_KLAXXI_AMBER, SOO_NPC_AMBER_PARASITE})
+        if (Creature* add = NearestAttackable(bot, entry, 60.0f))
+            return add->GetGUID();
+
+    Creature* lowest = nullptr;
+    for (uint32 entry : PARAGON_ENTRIES)
+        if (Creature* paragon = EngagedParagon(bot, entry))
+            if (!lowest || paragon->GetHealthPct() < lowest->GetHealthPct())
+                lowest = paragon;
+
+    return lowest ? lowest->GetGUID() : ObjectGuid::Empty;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -1309,6 +1387,48 @@ bool BlackfuseBlockTaunt(Player* bot)
     return OtherTankOn(bot, FindBlackfuse(bot)) && !BlackfuseShouldTaunt(bot);
 }
 
+bool ParagonsEngaged(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return false;
+
+    for (uint32 entry : PARAGON_ENTRIES)
+        if (EngagedParagon(bot, entry))
+            return true;
+
+    return false;
+}
+
+Creature* ParagonToTaunt(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    if (Creature* kilruk = EngagedParagon(bot, SOO_NPC_KILRUK))
+        if (Player* holder = OtherTankOn(bot, kilruk))
+            if (holder->HasAura(SOO_SPELL_GOUGE) && !bot->HasAura(SOO_SPELL_GOUGE))
+                return kilruk;
+
+    if (Creature* xaril = EngagedParagon(bot, SOO_NPC_XARIL))
+        if (Player* holder = OtherTankOn(bot, xaril))
+        {
+            Aura const* strikes = holder->GetAura(SOO_SPELL_TENDERIZING_STRIKES);
+            if (strikes && strikes->GetStackAmount() >= PK_TENDERIZE_SWAP_STACKS &&
+                !bot->HasAura(SOO_SPELL_TENDERIZING_STRIKES))
+                return xaril;
+        }
+
+    return nullptr;
+}
+
+bool ParagonsBlockTaunt(Player* bot, Unit* currentTarget)
+{
+    if (!IsParagon(currentTarget) || !currentTarget->ToCreature())
+        return false;
+
+    return OtherTankOn(bot, currentTarget->ToCreature()) && ParagonToTaunt(bot) != currentTarget;
+}
+
 Creature* ClickTarget(Player* bot)
 {
     if (!bot || !bot->IsAlive() || bot->GetMapId() != SOO_MAP_ID)
@@ -1446,6 +1566,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (FindBlackfuse(bot))
         return BlackfuseHazard(bot, out);
 
+    if (ParagonsEngaged(bot))
+        return ParagonsHazard(bot, out);
+
     return false;
 }
 
@@ -1487,6 +1610,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (FindBlackfuse(bot))
         return BlackfuseFocus(bot);
+
+    if (ParagonsEngaged(bot))
+        return ParagonsFocus(bot);
 
     if (FindThok(bot))
     {

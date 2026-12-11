@@ -93,6 +93,14 @@ public:
     bool Execute(Event event) override;
 };
 
+// Paragons of the Klaxxi tank swap: target the Paragon MopSoo::ParagonToTaunt names; the class taunt then takes it.
+class MopSooParagonsTankSwapAction : public AttackAction
+{
+public:
+    MopSooParagonsTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop soo pk tank swap") {}
+    bool Execute(Event event) override;
+};
+
 // Walk to the unit MopSoo::ClickTarget names and click it: a Purifying Light orb (Norushen trial) or a landed
 // Crawler Mine (Iron Juggernaut stomp).
 class MopSooClickAction : public MovementAction

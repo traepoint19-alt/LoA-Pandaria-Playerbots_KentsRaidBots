@@ -41,7 +41,8 @@ float MopSooTauntMultiplier::GetValue(Action* action)
            MopSoo::PrideBlockTaunt(bot) || MopSoo::JuggernautBlockTaunt(bot) ||
            MopSoo::ShamansBlockTaunt(bot, AI_VALUE(Unit*, "current target")) ||
            MopSoo::NazgrimBlockTaunt(bot) || MopSoo::ThokBlockTaunt(bot) ||
-           MopSoo::BlackfuseBlockTaunt(bot) ? 0.0f : 1.0f;
+           MopSoo::BlackfuseBlockTaunt(bot) ||
+           MopSoo::ParagonsBlockTaunt(bot, AI_VALUE(Unit*, "current target")) ? 0.0f : 1.0f;
 }
 
 float MopSooNazgrimStanceMultiplier::GetValue(Action* action)

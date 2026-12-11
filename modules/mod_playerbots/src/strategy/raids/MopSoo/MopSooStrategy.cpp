@@ -141,6 +141,16 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop soo bf tank swap",
         NextAction::array(0, new NextAction("mop soo bf tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Paragons of the Klaxxi ---
+    // Non-tanks leave Kil'ruk's Reave; everybody out of Whirling, Caustic Amber and Canned Heat; tanks swap
+    // Kil'ruk on Gouge and Xaril on Tenderizing Strikes; DPS on Amber, Parasites, then the lowest Paragon.
+    triggers.push_back(new TriggerNode("mop soo pk reave",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo pk ground",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo pk tank swap",
+        NextAction::array(0, new NextAction("mop soo pk tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

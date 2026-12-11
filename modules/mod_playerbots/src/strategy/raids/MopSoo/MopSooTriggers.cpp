@@ -91,6 +91,12 @@ bool MopSooBlackfuseTankSwapTrigger::IsActive()
     return !current || current->GetEntry() != MopSoo::SOO_NPC_BLACKFUSE;
 }
 
+bool MopSooParagonsTankSwapTrigger::IsActive()
+{
+    Creature* paragon = MopSoo::ParagonToTaunt(bot);
+    return paragon && AI_VALUE(Unit*, "current target") != paragon;
+}
+
 bool MopSooNorushenTankSwapTrigger::IsActive()
 {
     if (!MopSoo::NorushenShouldTaunt(bot))

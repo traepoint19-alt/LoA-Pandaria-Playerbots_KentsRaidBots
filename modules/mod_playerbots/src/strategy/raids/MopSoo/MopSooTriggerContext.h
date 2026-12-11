@@ -56,6 +56,9 @@ public:
         creators["mop soo bf kite"] = &MopSooTriggerContext::mop_soo_bf_kite;
         creators["mop soo bf ground"] = &MopSooTriggerContext::mop_soo_bf_ground;
         creators["mop soo bf tank swap"] = &MopSooTriggerContext::mop_soo_bf_tank_swap;
+        creators["mop soo pk reave"] = &MopSooTriggerContext::mop_soo_pk_reave;
+        creators["mop soo pk ground"] = &MopSooTriggerContext::mop_soo_pk_ground;
+        creators["mop soo pk tank swap"] = &MopSooTriggerContext::mop_soo_pk_tank_swap;
         creators["mop soo focus target"] = &MopSooTriggerContext::mop_soo_focus_target;
     }
 
@@ -182,6 +185,15 @@ private:
         return new MopSooHazardTrigger(botAI, "mop soo bf ground", MopSoo::HazardKind::BfGround);
     }
     static Trigger* mop_soo_bf_tank_swap(PlayerbotAI* botAI) { return new MopSooBlackfuseTankSwapTrigger(botAI); }
+    static Trigger* mop_soo_pk_reave(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo pk reave", MopSoo::HazardKind::PkReave);
+    }
+    static Trigger* mop_soo_pk_ground(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo pk ground", MopSoo::HazardKind::PkGround);
+    }
+    static Trigger* mop_soo_pk_tank_swap(PlayerbotAI* botAI) { return new MopSooParagonsTankSwapTrigger(botAI); }
     static Trigger* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusTrigger(botAI); }
 };
 

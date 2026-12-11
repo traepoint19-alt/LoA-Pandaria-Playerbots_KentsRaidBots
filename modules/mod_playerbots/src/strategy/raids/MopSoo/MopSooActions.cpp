@@ -126,6 +126,15 @@ bool MopSooBlackfuseTankSwapAction::Execute(Event /*event*/)
     return Attack(blackfuse);
 }
 
+bool MopSooParagonsTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* paragon = MopSoo::ParagonToTaunt(bot);
+    if (!paragon || AI_VALUE(Unit*, "current target") == paragon)
+        return false;
+
+    return Attack(paragon);
+}
+
 bool MopSooClickAction::Execute(Event /*event*/)
 {
     Creature* target = MopSoo::ClickTarget(bot);

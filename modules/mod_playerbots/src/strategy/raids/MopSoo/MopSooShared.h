@@ -124,6 +124,15 @@
 //   - The player a laser turret has Locked On (143828) runs from its target bunny (71740); everybody else keeps away
 //     from the bunny and its burning trail (area triggers 143830), from Sawblades (71532) and from Crawler Mines.
 //   Not covered: riding the conveyor to break the weapons, Magnetic Crush (heroic), shockwave rings.
+//
+// Paragons of the Klaxxi (71152-71161), boss_paragons_of_the_klaxxi.cpp:
+//   - DPS break the Amber (71407) that heals a Paragon, kill Amber Parasites (71578), then the active Paragon
+//     with the lowest health.
+//   - The other tank taunts Kil'ruk when his tank is Gouged (143939) and Xaril at 3 Tenderizing Strikes (142929).
+//   - Non-tanks leave Kil'ruk while he channels Reave (148676); everybody keeps out of Ka'roz's Whirling (143701)
+//     and Caustic Amber pools (143740) and out of Canned Heat (143575).
+//   Not covered: the abilities players gain from a dead Paragon, Fiery Edge beams, Aim lines, toxin colours and
+//   catalysts, Death from Above, Hungry Kunchong, Eerie Fog.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -355,6 +364,30 @@ constexpr float BF_BUNNY_AVOID = 6.0f;
 constexpr float BF_MINE_AVOID = 6.0f;
 constexpr float BF_GROUND_FALLBACK = 3.0f;
 
+// --- Paragons of the Klaxxi ---
+constexpr uint32 SOO_NPC_KILRUK = 71161;
+constexpr uint32 SOO_NPC_XARIL = 71157;
+constexpr uint32 SOO_NPC_KAZTIK = 71156;
+constexpr uint32 SOO_NPC_KORVEN = 71155;
+constexpr uint32 SOO_NPC_IYYOKUK = 71160;
+constexpr uint32 SOO_NPC_KAROZ = 71154;
+constexpr uint32 SOO_NPC_SKEER = 71152;
+constexpr uint32 SOO_NPC_RIKKAL = 71158;
+constexpr uint32 SOO_NPC_HISEK = 71153;
+constexpr uint32 SOO_NPC_KLAXXI_AMBER = 71407;
+constexpr uint32 SOO_NPC_AMBER_PARASITE = 71578;
+
+constexpr uint32 SOO_SPELL_GOUGE = 143939;
+constexpr uint32 SOO_SPELL_TENDERIZING_STRIKES = 142929;
+constexpr uint32 SOO_SPELL_REAVE = 148676;
+constexpr uint32 SOO_SPELL_WHIRLING = 143701;
+constexpr uint32 SOO_SPELL_CAUSTIC_AMBER = 143740;
+constexpr uint32 SOO_SPELL_CANNED_HEAT_AT = 143575;
+
+constexpr uint32 PK_TENDERIZE_SWAP_STACKS = 3;
+constexpr float PK_REAVE_AVOID = 14.0f;
+constexpr float PK_GROUND_FALLBACK = 5.0f;
+
 enum class HazardKind
 {
     None,
@@ -385,7 +418,9 @@ enum class HazardKind
     TkGround,
     TkFlank,
     BfKite,
-    BfGround
+    BfGround,
+    PkReave,
+    PkGround
 };
 
 struct Hazard
@@ -444,6 +479,12 @@ bool ThokBlockTaunt(Player* bot);
 Creature* FindBlackfuse(Player* bot);
 bool BlackfuseShouldTaunt(Player* bot);
 bool BlackfuseBlockTaunt(Player* bot);
+
+// Paragons of the Klaxxi: true while any Paragon is engaged; the Paragon this tank should taunt now (Gouge or
+// Tenderizing Strikes on the other tank), and whether a taunt on the current target must wait.
+bool ParagonsEngaged(Player* bot);
+Creature* ParagonToTaunt(Player* bot);
+bool ParagonsBlockTaunt(Player* bot, Unit* currentTarget);
 
 // The unit this bot should walk to and click now (a Norushen Purifying Light orb, an Iron Juggernaut Crawler Mine),
 // else nullptr.

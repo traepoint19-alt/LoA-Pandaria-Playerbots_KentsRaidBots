@@ -99,6 +99,14 @@ public:
     bool IsActive() override;
 };
 
+// Paragons of the Klaxxi: Kil'ruk or Xaril must change tanks and this tank is not on that Paragon yet.
+class MopSooParagonsTankSwapTrigger : public Trigger
+{
+public:
+    MopSooParagonsTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo pk tank swap") {}
+    bool IsActive() override;
+};
+
 // A Purifying Light orb (Norushen) or a Crawler Mine (Iron Juggernaut) is this bot's to click.
 class MopSooClickTrigger : public Trigger
 {
