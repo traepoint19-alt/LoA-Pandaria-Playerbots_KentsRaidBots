@@ -701,6 +701,47 @@ bool IronQonHazard(Player* bot, Hazard& out)
     return false;
 }
 
+bool ConsortsEngaged(Player* bot)
+{
+    for (uint32 entry : {TOT_NPC_LULIN, TOT_NPC_SUEN})
+        if (Creature* c = bot->FindNearestCreature(entry, 150.0f))
+            if (c->IsAlive() && c->IsInCombat())
+                return true;
+
+    return false;
+}
+
+bool ConsortsHazard(Player* bot, Hazard& out)
+{
+    if (Creature* suen = bot->FindNearestCreature(TOT_NPC_SUEN, 150.0f))
+    {
+        std::list<AreaTrigger*> patches;
+        suen->GetAreaTriggerList(patches, TOT_SPELL_FLAMES_OF_PASSION_AT);
+        for (AreaTrigger* patch : patches)
+            if (patch && SetAway(bot, patch->GetPositionX(), patch->GetPositionY(), TC_PASSION_RADIUS + 1.5f, out.x,
+                                 out.y))
+            {
+                out.kind = HazardKind::TcGround;
+                return true;
+            }
+    }
+
+    if (AwayFromAny(bot, TOT_NPC_MOON_LOTUS_WAVE, TC_LOTUS_WAVE_AVOID, HazardKind::TcGround, out))
+        return true;
+
+    std::list<Creature*> lotuses;
+    bot->GetCreatureListWithEntryInGrid(lotuses, TOT_NPC_MOON_LOTUS, 40.0f);
+    for (Creature* lotus : lotuses)
+        if (lotus && lotus->IsAlive() && lotus->HasAura(TOT_SPELL_MOON_LOTUS_BLOOM_AURA) &&
+            SetAway(bot, lotus->GetPositionX(), lotus->GetPositionY(), TC_LOTUS_BLOOM_AVOID, out.x, out.y))
+        {
+            out.kind = HazardKind::TcGround;
+            return true;
+        }
+
+    return false;
+}
+
 uint8 StacksOf(Unit* unit, uint32 spellId)
 {
     Aura* aura = unit ? unit->GetAura(spellId) : nullptr;
@@ -790,6 +831,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
 
     if (IronQonEngaged(bot))
         return IronQonHazard(bot, out);
+
+    if (ConsortsEngaged(bot))
+        return ConsortsHazard(bot, out);
 
     if (AnimusEngaged(bot))
         return AwayFromAny(bot, TOT_NPC_CRIMSON_WAKE,
@@ -987,6 +1031,32 @@ bool QuilenBlockTaunt(Player* bot)
 
     Unit* target = bot->GetSelectedUnit();
     return target && target == quilen && !QuilenShouldTaunt(bot);
+}
+
+Creature* FindSuen(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* suen = bot->FindNearestCreature(TOT_NPC_SUEN, 150.0f);
+    return suen && suen->IsAlive() && suen->IsInCombat() && bot->IsValidAttackTarget(suen) ? suen : nullptr;
+}
+
+bool SuenShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindSuen(bot));
+    return holder && StacksOf(holder, TOT_SPELL_FAN_OF_FLAMES) >= TC_SWAP_STACKS &&
+           StacksOf(bot, TOT_SPELL_FAN_OF_FLAMES) == 0;
+}
+
+bool SuenBlockTaunt(Player* bot)
+{
+    if (!OtherTankOn(bot, FindSuen(bot)))
+        return false;
+
+    // only while this tank's target is Suen (it may taunt Lu'lin)
+    Unit* target = bot->GetSelectedUnit();
+    return target && target->GetEntry() == TOT_NPC_SUEN && !SuenShouldTaunt(bot);
 }
 
 Creature* FindMalakk(Player* bot)

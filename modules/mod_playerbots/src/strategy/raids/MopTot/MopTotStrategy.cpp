@@ -118,6 +118,14 @@ void MopTotStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop tot iq tank swap",
         NextAction::array(0, new NextAction("mop tot iq tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Twin Consorts ---
+    // Everybody out of Flames of Passion and away from Moon Lotus waves and blooming lotuses; tanks swap Suen at 2
+    // Fan of Flames stacks.
+    triggers.push_back(new TriggerNode("mop tot tc ground",
+        NextAction::array(0, new NextAction("mop tot escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop tot tc tank swap",
+        NextAction::array(0, new NextAction("mop tot tc tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopTotStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
