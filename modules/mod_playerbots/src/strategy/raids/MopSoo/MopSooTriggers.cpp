@@ -36,3 +36,81 @@ bool MopSooImmerseusTankSwapTrigger::IsActive()
     Unit* current = AI_VALUE(Unit*, "current target");
     return !current || current->GetEntry() != MopSoo::SOO_NPC_IMMERSEUS;
 }
+
+bool MopSooPrideTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::PrideShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_SHA_OF_PRIDE;
+}
+
+bool MopSooJuggernautTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::JuggernautShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_IRON_JUGGERNAUT;
+}
+
+bool MopSooShamansTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::ShamansShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_HAROMM;
+}
+
+bool MopSooNazgrimTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::NazgrimShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_NAZGRIM;
+}
+
+bool MopSooThokTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::ThokShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_THOK;
+}
+
+bool MopSooBlackfuseTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::BlackfuseShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_BLACKFUSE;
+}
+
+bool MopSooParagonsTankSwapTrigger::IsActive()
+{
+    Creature* paragon = MopSoo::ParagonToTaunt(bot);
+    return paragon && AI_VALUE(Unit*, "current target") != paragon;
+}
+
+bool MopSooGarroshTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::GarroshShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_GARROSH;
+}
+
+bool MopSooNorushenTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::NorushenShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_AMALGAM;
+}

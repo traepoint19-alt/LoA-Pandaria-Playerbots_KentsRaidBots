@@ -63,9 +63,107 @@ bool MopSooImmerseusTankSwapAction::Execute(Event /*event*/)
     return Attack(immerseus);
 }
 
-bool MopSooHealPuddleAction::Execute(Event /*event*/)
+bool MopSooNorushenTankSwapAction::Execute(Event /*event*/)
 {
-    Creature* puddle = MopSoo::PuddleToHeal(bot);
+    Creature* amalgam = MopSoo::FindAmalgam(bot);
+    if (!amalgam || AI_VALUE(Unit*, "current target") == amalgam)
+        return false;
+
+    return Attack(amalgam);
+}
+
+bool MopSooPrideTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* sha = MopSoo::FindShaOfPride(bot);
+    if (!sha || AI_VALUE(Unit*, "current target") == sha)
+        return false;
+
+    return Attack(sha);
+}
+
+bool MopSooJuggernautTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* jugg = MopSoo::FindIronJuggernaut(bot);
+    if (!jugg || AI_VALUE(Unit*, "current target") == jugg)
+        return false;
+
+    return Attack(jugg);
+}
+
+bool MopSooShamansTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* haromm = MopSoo::FindHaromm(bot);
+    if (!haromm || AI_VALUE(Unit*, "current target") == haromm)
+        return false;
+
+    return Attack(haromm);
+}
+
+bool MopSooNazgrimTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* nazgrim = MopSoo::FindNazgrim(bot);
+    if (!nazgrim || AI_VALUE(Unit*, "current target") == nazgrim)
+        return false;
+
+    return Attack(nazgrim);
+}
+
+bool MopSooThokTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* thok = MopSoo::FindThok(bot);
+    if (!thok || AI_VALUE(Unit*, "current target") == thok)
+        return false;
+
+    return Attack(thok);
+}
+
+bool MopSooBlackfuseTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* blackfuse = MopSoo::FindBlackfuse(bot);
+    if (!blackfuse || AI_VALUE(Unit*, "current target") == blackfuse)
+        return false;
+
+    return Attack(blackfuse);
+}
+
+bool MopSooParagonsTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* paragon = MopSoo::ParagonToTaunt(bot);
+    if (!paragon || AI_VALUE(Unit*, "current target") == paragon)
+        return false;
+
+    return Attack(paragon);
+}
+
+bool MopSooGarroshTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* garrosh = MopSoo::FindGarrosh(bot);
+    if (!garrosh || AI_VALUE(Unit*, "current target") == garrosh)
+        return false;
+
+    return Attack(garrosh);
+}
+
+bool MopSooClickAction::Execute(Event /*event*/)
+{
+    Creature* target = MopSoo::ClickTarget(bot);
+    if (!target)
+        return false;
+
+    float const range =
+        target->GetEntry() == MopSoo::SOO_NPC_CRAWLER_MINE ? MopSoo::IJ_CLICK_RANGE : MopSoo::NR_ORB_CLICK_RANGE;
+    if (bot->GetExactDist2d(target) > range)
+        return MoveTo(target->GetMapId(), target->GetPositionX(), target->GetPositionY(), target->GetPositionZ(), false,
+                      false, false, true, MovementPriority::MOVEMENT_COMBAT);
+
+    bot->StopMoving();
+    target->HandleSpellClick(bot);
+    return true;
+}
+
+bool MopSooHealNpcAction::Execute(Event /*event*/)
+{
+    Creature* puddle = MopSoo::CreatureToHeal(bot);
     if (!puddle)
         return false;
 

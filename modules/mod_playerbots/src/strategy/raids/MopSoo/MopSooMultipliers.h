@@ -27,4 +27,13 @@ public:
     float GetValue(Action* action) override;
 };
 
+// General Nazgrim: in Defensive Stance damage feeds his rage, so DPS do not cast at him while he is in it (the
+// focus value moves them onto the adds).
+class MopSooNazgrimStanceMultiplier : public Multiplier
+{
+public:
+    MopSooNazgrimStanceMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "mop soo nazgrim stance") {}
+    float GetValue(Action* action) override;
+};
+
 #endif

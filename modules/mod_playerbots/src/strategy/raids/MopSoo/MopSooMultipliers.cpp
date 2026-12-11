@@ -12,6 +12,9 @@
 #include "Playerbots.h"
 #include <string>
 #include "ReachTargetActions.h"
+#include "GenericSpellActions.h"
+#include "PlayerbotSpec.h"
+#include "Unit.h"
 
 namespace
 {
@@ -34,7 +37,25 @@ float MopSooTauntMultiplier::GetValue(Action* action)
     if (!IsTaunt(action))
         return 1.0f;
 
-    return MopSoo::ImmerseusBlockTaunt(bot) ? 0.0f : 1.0f;
+    return MopSoo::ImmerseusBlockTaunt(bot) || MopSoo::NorushenBlockTaunt(bot) ||
+           MopSoo::PrideBlockTaunt(bot) || MopSoo::JuggernautBlockTaunt(bot) ||
+           MopSoo::ShamansBlockTaunt(bot, AI_VALUE(Unit*, "current target")) ||
+           MopSoo::NazgrimBlockTaunt(bot) || MopSoo::ThokBlockTaunt(bot) ||
+           MopSoo::BlackfuseBlockTaunt(bot) ||
+           MopSoo::ParagonsBlockTaunt(bot, AI_VALUE(Unit*, "current target")) ||
+           MopSoo::GarroshBlockTaunt(bot) ? 0.0f : 1.0f;
+}
+
+float MopSooNazgrimStanceMultiplier::GetValue(Action* action)
+{
+    if (!PlayerBotSpec::IsDps(bot) || !dynamic_cast<CastSpellAction*>(action))
+        return 1.0f;
+
+    Unit* target = AI_VALUE(Unit*, "current target");
+    if (!target || target->GetEntry() != MopSoo::SOO_NPC_NAZGRIM || !target->HasAura(MopSoo::SOO_SPELL_DEFENSIVE_STANCE))
+        return 1.0f;
+
+    return 0.0f;
 }
 
 float MopSooHazardMultiplier::GetValue(Action* action)
