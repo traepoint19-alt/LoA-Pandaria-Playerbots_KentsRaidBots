@@ -91,6 +91,14 @@ public:
     bool IsActive() override;
 };
 
+// Siegecrafter Blackfuse: an Electrostatic Charge swap is due and this tank is not on him yet.
+class MopSooBlackfuseTankSwapTrigger : public Trigger
+{
+public:
+    MopSooBlackfuseTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo bf tank swap") {}
+    bool IsActive() override;
+};
+
 // A Purifying Light orb (Norushen) or a Crawler Mine (Iron Juggernaut) is this bot's to click.
 class MopSooClickTrigger : public Trigger
 {

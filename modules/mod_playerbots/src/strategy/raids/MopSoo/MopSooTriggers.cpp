@@ -82,6 +82,15 @@ bool MopSooThokTankSwapTrigger::IsActive()
     return !current || current->GetEntry() != MopSoo::SOO_NPC_THOK;
 }
 
+bool MopSooBlackfuseTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::BlackfuseShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_BLACKFUSE;
+}
+
 bool MopSooNorushenTankSwapTrigger::IsActive()
 {
     if (!MopSoo::NorushenShouldTaunt(bot))

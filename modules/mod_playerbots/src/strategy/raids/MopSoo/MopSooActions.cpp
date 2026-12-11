@@ -117,6 +117,15 @@ bool MopSooThokTankSwapAction::Execute(Event /*event*/)
     return Attack(thok);
 }
 
+bool MopSooBlackfuseTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* blackfuse = MopSoo::FindBlackfuse(bot);
+    if (!blackfuse || AI_VALUE(Unit*, "current target") == blackfuse)
+        return false;
+
+    return Attack(blackfuse);
+}
+
 bool MopSooClickAction::Execute(Event /*event*/)
 {
     Creature* target = MopSoo::ClickTarget(bot);

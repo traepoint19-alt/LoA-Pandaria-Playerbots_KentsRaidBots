@@ -131,6 +131,16 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 1), nullptr)));
     triggers.push_back(new TriggerNode("mop soo tk tank swap",
         NextAction::array(0, new NextAction("mop soo tk tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Siegecrafter Blackfuse ---
+    // The Locked On player runs from the laser; everybody away from the laser, its trail, Sawblades and mines;
+    // tanks swap on Electrostatic Charge; DPS kill mines and Shredders first (focus value).
+    triggers.push_back(new TriggerNode("mop soo bf kite",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo bf ground",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo bf tank swap",
+        NextAction::array(0, new NextAction("mop soo bf tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

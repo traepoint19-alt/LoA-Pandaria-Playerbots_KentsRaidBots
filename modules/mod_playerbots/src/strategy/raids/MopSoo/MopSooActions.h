@@ -85,6 +85,14 @@ public:
     bool Execute(Event event) override;
 };
 
+// Siegecrafter Blackfuse tank swap on Electrostatic Charge: target him; the class taunt then takes him.
+class MopSooBlackfuseTankSwapAction : public AttackAction
+{
+public:
+    MopSooBlackfuseTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop soo bf tank swap") {}
+    bool Execute(Event event) override;
+};
+
 // Walk to the unit MopSoo::ClickTarget names and click it: a Purifying Light orb (Norushen trial) or a landed
 // Crawler Mine (Iron Juggernaut stomp).
 class MopSooClickAction : public MovementAction

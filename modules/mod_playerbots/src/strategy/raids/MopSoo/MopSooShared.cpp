@@ -1008,6 +1008,67 @@ bool ThokHazard(Player* bot, Creature* thok, Hazard& out)
     return false;
 }
 
+// --- Siegecrafter Blackfuse ---
+bool BlackfuseHazard(Player* bot, Hazard& out)
+{
+    std::list<Creature*> bunnies;
+    bot->GetCreatureListWithEntryInGrid(bunnies, SOO_NPC_LASER_TARGET, 60.0f);
+
+    // Locked On: run from the laser's target bunny
+    if (bot->HasAura(SOO_SPELL_LOCKED_ON))
+        for (Creature* bunny : bunnies)
+            if (bunny && SetAway(bot, bunny->GetPositionX(), bunny->GetPositionY(), BF_LOCKED_RUN, out.x, out.y))
+            {
+                out.kind = HazardKind::BfKite;
+                return true;
+            }
+
+    float const trail = SpellRadius(SOO_SPELL_LASER_GROUND_AT, BF_GROUND_FALLBACK) + 1.5f;
+    for (Creature* bunny : bunnies)
+    {
+        if (!bunny)
+            continue;
+
+        if (SetAway(bot, bunny->GetPositionX(), bunny->GetPositionY(), BF_BUNNY_AVOID, out.x, out.y) ||
+            AwayFromAreaTriggers(bot, bunny, SOO_SPELL_LASER_GROUND_AT, trail, out))
+        {
+            out.kind = HazardKind::BfGround;
+            return true;
+        }
+    }
+
+    struct GroundHazard
+    {
+        uint32 entry;
+        float radius;
+    };
+    GroundHazard const grounds[] = {
+        {SOO_NPC_SAWBLADE, SpellRadius(SOO_SPELL_SAWBLADE_AT, BF_GROUND_FALLBACK) + 1.5f},
+        {SOO_NPC_SIEGE_MINE, BF_MINE_AVOID}};
+    for (GroundHazard const& ground : grounds)
+    {
+        std::list<Creature*> found;
+        bot->GetCreatureListWithEntryInGrid(found, ground.entry, 40.0f);
+        for (Creature* c : found)
+            if (c && c->IsAlive() && SetAway(bot, c->GetPositionX(), c->GetPositionY(), ground.radius, out.x, out.y))
+            {
+                out.kind = HazardKind::BfGround;
+                return true;
+            }
+    }
+
+    return false;
+}
+
+ObjectGuid BlackfuseFocus(Player* bot)
+{
+    for (uint32 entry : {SOO_NPC_SIEGE_MINE, SOO_NPC_SHREDDER})
+        if (Creature* add = NearestAttackable(bot, entry, 50.0f))
+            return add->GetGUID();
+
+    return ObjectGuid::Empty;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -1224,6 +1285,30 @@ bool ThokBlockTaunt(Player* bot)
     return thok && OtherTankOn(bot, thok) && !ThokShouldTaunt(bot);
 }
 
+Creature* FindBlackfuse(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    Creature* blackfuse = bot->FindNearestCreature(SOO_NPC_BLACKFUSE, 150.0f);
+    return blackfuse && blackfuse->IsAlive() && blackfuse->IsInCombat() ? blackfuse : nullptr;
+}
+
+bool BlackfuseShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindBlackfuse(bot));
+    if (!holder)
+        return false;
+
+    Aura const* charge = holder->GetAura(SOO_SPELL_ELECTROSTATIC_CHARGE);
+    return charge && charge->GetStackAmount() >= BF_SWAP_STACKS && !bot->HasAura(SOO_SPELL_ELECTROSTATIC_CHARGE);
+}
+
+bool BlackfuseBlockTaunt(Player* bot)
+{
+    return OtherTankOn(bot, FindBlackfuse(bot)) && !BlackfuseShouldTaunt(bot);
+}
+
 Creature* ClickTarget(Player* bot)
 {
     if (!bot || !bot->IsAlive() || bot->GetMapId() != SOO_MAP_ID)
@@ -1358,6 +1443,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (Creature* thok = FindThok(bot))
         return ThokHazard(bot, thok, out);
 
+    if (FindBlackfuse(bot))
+        return BlackfuseHazard(bot, out);
+
     return false;
 }
 
@@ -1396,6 +1484,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (SpoilsEngaged(bot))
         return SpoilsFocus(bot);
+
+    if (FindBlackfuse(bot))
+        return BlackfuseFocus(bot);
 
     if (FindThok(bot))
     {

@@ -117,6 +117,13 @@
 //   - Blood Frenzy: the player he fixates (143445) runs from him; DPS kill the Kor'kron Jailer (71658).
 //   - Keep out of Burning Blood fire (area triggers 143783).
 //   Not covered: taking the Jailer's key to the cages (game objects), Icy Blood ice tombs, heroic Wrecking Ball.
+//
+// Siegecrafter Blackfuse (71504), boss_siegecrafter_blackfuse.cpp:
+//   - Electrostatic Charge (143385) stacks on the tank: the other tank takes over at 4 stacks.
+//   - DPS kill Crawler Mines (71788) and Automated Shredders (71591) before Blackfuse.
+//   - The player a laser turret has Locked On (143828) runs from its target bunny (71740); everybody else keeps away
+//     from the bunny and its burning trail (area triggers 143830), from Sawblades (71532) and from Crawler Mines.
+//   Not covered: riding the conveyor to break the weapons, Magnetic Crush (heroic), shockwave rings.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -330,6 +337,24 @@ constexpr float TK_CONE_LENGTH = 20.0f;
 constexpr float TK_FIXATE_RUN = 20.0f;
 constexpr float TK_FIRE_FALLBACK = 4.0f;
 
+// --- Siegecrafter Blackfuse ---
+constexpr uint32 SOO_NPC_BLACKFUSE = 71504;
+constexpr uint32 SOO_NPC_SHREDDER = 71591;
+constexpr uint32 SOO_NPC_SAWBLADE = 71532;
+constexpr uint32 SOO_NPC_LASER_TARGET = 71740;
+constexpr uint32 SOO_NPC_SIEGE_MINE = 71788;
+
+constexpr uint32 SOO_SPELL_ELECTROSTATIC_CHARGE = 143385;
+constexpr uint32 SOO_SPELL_LOCKED_ON = 143828;
+constexpr uint32 SOO_SPELL_LASER_GROUND_AT = 143830;
+constexpr uint32 SOO_SPELL_SAWBLADE_AT = 143329;
+
+constexpr uint32 BF_SWAP_STACKS = 4;
+constexpr float BF_LOCKED_RUN = 12.0f;
+constexpr float BF_BUNNY_AVOID = 6.0f;
+constexpr float BF_MINE_AVOID = 6.0f;
+constexpr float BF_GROUND_FALLBACK = 3.0f;
+
 enum class HazardKind
 {
     None,
@@ -358,7 +383,9 @@ enum class HazardKind
     SpoilsGround,
     TkKite,
     TkGround,
-    TkFlank
+    TkFlank,
+    BfKite,
+    BfGround
 };
 
 struct Hazard
@@ -412,6 +439,11 @@ bool NazgrimBlockTaunt(Player* bot);
 Creature* FindThok(Player* bot);
 bool ThokShouldTaunt(Player* bot);
 bool ThokBlockTaunt(Player* bot);
+
+// Siegecrafter Blackfuse: Blackfuse while engaged, else nullptr; tank swap / taunt block on Electrostatic Charge.
+Creature* FindBlackfuse(Player* bot);
+bool BlackfuseShouldTaunt(Player* bot);
+bool BlackfuseBlockTaunt(Player* bot);
 
 // The unit this bot should walk to and click now (a Norushen Purifying Light orb, an Iron Juggernaut Crawler Mine),
 // else nullptr.
