@@ -83,6 +83,14 @@ public:
     bool IsActive() override;
 };
 
+// Thok: a tank swap is due and this tank is not on him yet.
+class MopSooThokTankSwapTrigger : public Trigger
+{
+public:
+    MopSooThokTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo tk tank swap") {}
+    bool IsActive() override;
+};
+
 // A Purifying Light orb (Norushen) or a Crawler Mine (Iron Juggernaut) is this bot's to click.
 class MopSooClickTrigger : public Trigger
 {

@@ -119,6 +119,18 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
     // Out of the adds' ground effects; DPS kill healers and summoners first (focus value).
     triggers.push_back(new TriggerNode("mop soo spoils ground",
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
+
+    // --- Thok the Bloodthirsty ---
+    // The fixated player runs; everybody out of Burning Blood; non-tanks on his flanks; tanks swap at 3 stacks of his
+    // tank debuff; DPS kill the Jailer (focus value).
+    triggers.push_back(new TriggerNode("mop soo tk kite",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo tk ground",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo tk flank",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 1), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo tk tank swap",
+        NextAction::array(0, new NextAction("mop soo tk tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

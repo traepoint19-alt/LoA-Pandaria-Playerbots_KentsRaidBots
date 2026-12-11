@@ -77,6 +77,14 @@ public:
     bool Execute(Event event) override;
 };
 
+// Thok tank swap: target him; the class taunt then takes him.
+class MopSooThokTankSwapAction : public AttackAction
+{
+public:
+    MopSooThokTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop soo tk tank swap") {}
+    bool Execute(Event event) override;
+};
+
 // Walk to the unit MopSoo::ClickTarget names and click it: a Purifying Light orb (Norushen trial) or a landed
 // Crawler Mine (Iron Juggernaut stomp).
 class MopSooClickAction : public MovementAction

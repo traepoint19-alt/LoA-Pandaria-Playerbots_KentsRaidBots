@@ -108,6 +108,15 @@
 //   - Keep out of Encapsulated Pheromones, Wind Storm, Breath of Fire, Gusting Crane Kick and Path of Blossoms
 //     (area triggers 145285 / 145286 / 146222 / 146180 / 146255 of the adds that cast them).
 //   Not covered: opening crates and pulling levers, Set to Blow bombs, Crimson Reconstruction interrupts.
+//
+// Thok the Bloodthirsty (71529), boss_thok_the_bloodthirsty.cpp:
+//   - Non-tanks stand on his flanks: out of his front (Fearsome Roar 143426 and the breaths) and his back (Tail Lash
+//     143428).
+//   - Tank swap at 3 stacks of whichever tank debuff he is using: Fearsome Roar, then Acid Breath (143780),
+//     Freezing Breath (143773) or Scorching Breath (143767) once a prisoner is freed.
+//   - Blood Frenzy: the player he fixates (143445) runs from him; DPS kill the Kor'kron Jailer (71658).
+//   - Keep out of Burning Blood fire (area triggers 143783).
+//   Not covered: taking the Jailer's key to the cages (game objects), Icy Blood ice tombs, heroic Wrecking Ball.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -304,6 +313,23 @@ constexpr uint32 SOO_NPC_SPOILS = 71889;
 
 constexpr float SP_GROUND_FALLBACK = 5.0f;
 
+// --- Thok the Bloodthirsty ---
+constexpr uint32 SOO_NPC_THOK = 71529;
+constexpr uint32 SOO_NPC_KORKRON_JAILER = 71658;
+
+constexpr uint32 SOO_SPELL_FEARSOME_ROAR = 143426;
+constexpr uint32 SOO_SPELL_ACID_BREATH = 143780;
+constexpr uint32 SOO_SPELL_FREEZING_BREATH = 143773;
+constexpr uint32 SOO_SPELL_SCORCHING_BREATH = 143767;
+constexpr uint32 SOO_SPELL_THOK_FIXATE = 143445;
+constexpr uint32 SOO_SPELL_BURNING_BLOOD_AT = 143783;
+
+constexpr uint32 TK_SWAP_STACKS = 3;
+constexpr float TK_CONE_HALF_ANGLE = 0.7854f;   // assumed 90 degree front and back cones
+constexpr float TK_CONE_LENGTH = 20.0f;
+constexpr float TK_FIXATE_RUN = 20.0f;
+constexpr float TK_FIRE_FALLBACK = 4.0f;
+
 enum class HazardKind
 {
     None,
@@ -329,7 +355,10 @@ enum class HazardKind
     NzGround,
     MkCone,
     MkSoak,
-    SpoilsGround
+    SpoilsGround,
+    TkKite,
+    TkGround,
+    TkFlank
 };
 
 struct Hazard
@@ -378,6 +407,11 @@ bool ShamansBlockTaunt(Player* bot, Unit* currentTarget);
 Creature* FindNazgrim(Player* bot);
 bool NazgrimShouldTaunt(Player* bot);
 bool NazgrimBlockTaunt(Player* bot);
+
+// Thok: Thok while engaged, else nullptr; tank swap / taunt block on his tank debuffs.
+Creature* FindThok(Player* bot);
+bool ThokShouldTaunt(Player* bot);
+bool ThokBlockTaunt(Player* bot);
 
 // The unit this bot should walk to and click now (a Norushen Purifying Light orb, an Iron Juggernaut Crawler Mine),
 // else nullptr.

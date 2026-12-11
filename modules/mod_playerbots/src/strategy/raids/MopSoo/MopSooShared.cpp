@@ -976,6 +976,38 @@ ObjectGuid SpoilsFocus(Player* bot)
     return ObjectGuid::Empty;
 }
 
+// --- Thok the Bloodthirsty ---
+bool ThokHazard(Player* bot, Creature* thok, Hazard& out)
+{
+    if (bot->HasAura(SOO_SPELL_THOK_FIXATE) &&
+        SetAway(bot, thok->GetPositionX(), thok->GetPositionY(), TK_FIXATE_RUN, out.x, out.y))
+    {
+        out.kind = HazardKind::TkKite;
+        return true;
+    }
+
+    if (AwayFromAreaTriggers(bot, thok, SOO_SPELL_BURNING_BLOOD_AT,
+                             SpellRadius(SOO_SPELL_BURNING_BLOOD_AT, TK_FIRE_FALLBACK) + 1.5f, out))
+    {
+        out.kind = HazardKind::TkGround;
+        return true;
+    }
+
+    // non-tanks on his flanks; not while he chases a fixate target
+    if (PlayerBotSpec::IsTank(bot) || thok->GetVictim() == bot)
+        return false;
+
+    for (float facing : {thok->GetOrientation(), thok->GetOrientation() + float(M_PI)})
+        if (EscapeFromCone(thok->GetPositionX(), thok->GetPositionY(), facing, TK_CONE_HALF_ANGLE, TK_CONE_LENGTH, 2.0f,
+                           bot->GetPositionX(), bot->GetPositionY(), out.x, out.y))
+        {
+            out.kind = HazardKind::TkFlank;
+            return true;
+        }
+
+    return false;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -1162,6 +1194,36 @@ bool NazgrimBlockTaunt(Player* bot)
     return OtherTankOn(bot, FindNazgrim(bot)) && !NazgrimShouldTaunt(bot);
 }
 
+Creature* FindThok(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    Creature* thok = bot->FindNearestCreature(SOO_NPC_THOK, 150.0f);
+    return thok && thok->IsAlive() && thok->IsInCombat() ? thok : nullptr;
+}
+
+bool ThokShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindThok(bot));
+    if (!holder)
+        return false;
+
+    for (uint32 spellId :
+         {SOO_SPELL_FEARSOME_ROAR, SOO_SPELL_ACID_BREATH, SOO_SPELL_FREEZING_BREATH, SOO_SPELL_SCORCHING_BREATH})
+        if (Aura const* debuff = holder->GetAura(spellId))
+            if (debuff->GetStackAmount() >= TK_SWAP_STACKS && !bot->HasAura(spellId))
+                return true;
+
+    return false;
+}
+
+bool ThokBlockTaunt(Player* bot)
+{
+    Creature* thok = FindThok(bot);
+    return thok && OtherTankOn(bot, thok) && !ThokShouldTaunt(bot);
+}
+
 Creature* ClickTarget(Player* bot)
 {
     if (!bot || !bot->IsAlive() || bot->GetMapId() != SOO_MAP_ID)
@@ -1293,6 +1355,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (SpoilsEngaged(bot))
         return SpoilsHazard(bot, out);
 
+    if (Creature* thok = FindThok(bot))
+        return ThokHazard(bot, thok, out);
+
     return false;
 }
 
@@ -1331,6 +1396,12 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (SpoilsEngaged(bot))
         return SpoilsFocus(bot);
+
+    if (FindThok(bot))
+    {
+        Creature* jailer = NearestAttackable(bot, SOO_NPC_KORKRON_JAILER, 80.0f);
+        return jailer ? jailer->GetGUID() : ObjectGuid::Empty;
+    }
 
     if (FindIronJuggernaut(bot))
     {

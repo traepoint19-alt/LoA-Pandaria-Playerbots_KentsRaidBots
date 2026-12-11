@@ -108,6 +108,15 @@ bool MopSooNazgrimTankSwapAction::Execute(Event /*event*/)
     return Attack(nazgrim);
 }
 
+bool MopSooThokTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* thok = MopSoo::FindThok(bot);
+    if (!thok || AI_VALUE(Unit*, "current target") == thok)
+        return false;
+
+    return Attack(thok);
+}
+
 bool MopSooClickAction::Execute(Event /*event*/)
 {
     Creature* target = MopSoo::ClickTarget(bot);
