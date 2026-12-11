@@ -51,6 +51,14 @@ public:
     bool IsActive() override;
 };
 
+// Sha of Pride: Wounded Pride landed on the other tank and this tank is not on the Sha yet.
+class MopSooPrideTankSwapTrigger : public Trigger
+{
+public:
+    MopSooPrideTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo sp tank swap") {}
+    bool IsActive() override;
+};
+
 // Norushen: a Purifying Light orb is this bot's to take.
 class MopSooNorushenOrbTrigger : public Trigger
 {

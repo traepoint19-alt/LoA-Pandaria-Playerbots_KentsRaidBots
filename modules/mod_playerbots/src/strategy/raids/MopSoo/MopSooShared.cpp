@@ -398,6 +398,185 @@ ObjectGuid NorushenFocus(Player* bot)
 }
 
 
+// --- Sha of Pride ---
+struct PrisonCone
+{
+    uint32 goEntry;
+    float facing;
+};
+
+struct PrisonSet
+{
+    uint32 spellId;
+    PrisonCone cones[3];
+};
+
+// boss_sha_of_pride.cpp invShaPrisonsType / invShaPrisonsAngleType
+constexpr PrisonSet PRISONS[] = {
+    {SOO_SPELL_PRISON_S, {{221761, 5.69f}, {221760, 3.58f}, {221756, 1.50f}}},
+    {SOO_SPELL_PRISON_W, {{221758, 4.11f}, {221759, 6.20f}, {221757, 2.03f}}},
+    {SOO_SPELL_PRISON_N, {{221755, 2.55f}, {221750, 4.62f}, {221754, 0.42f}}},
+    {SOO_SPELL_PRISON_E, {{221753, 5.19f}, {221751, 0.99f}, {221752, 3.04f}}},
+};
+
+bool Gifted(Player* player) { return player->HasAura(SOO_SPELL_GIFT_DPS) || player->HasAura(SOO_SPELL_GIFT_HEAL); }
+
+PrisonSet const* PrisonOf(Player* player)
+{
+    for (PrisonSet const& set : PRISONS)
+        if (player->HasAura(set.spellId))
+            return &set;
+
+    return nullptr;
+}
+
+bool ShaOfPrideEngaged(Player* bot)
+{
+    Creature* sha = bot->FindNearestCreature(SOO_NPC_SHA_OF_PRIDE, 150.0f);
+    return sha && sha->IsAlive() && sha->IsInCombat();
+}
+
+// Where this bot stands to open a prison cone, if it has one to fill.
+bool PrisonDuty(Player* bot, Creature* sha, float& outX, float& outY)
+{
+    Group* group = bot->GetGroup();
+    if (!group || PrisonOf(bot) || sha->GetVictim() == bot)
+        return false;
+
+    std::vector<Player*> prisoners;
+    std::vector<Player*> helpers;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsAlive() || !member->IsInWorld() || member->GetMapId() != bot->GetMapId())
+            continue;
+
+        if (PrisonOf(member))
+            prisoners.push_back(member);
+        else if (GET_PLAYERBOT_AI(member) && sha->GetVictim() != member)
+            helpers.push_back(member);
+    }
+
+    if (prisoners.empty())
+        return false;
+
+    auto byGuid = [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); };
+    std::sort(prisoners.begin(), prisoners.end(), byGuid);
+    auto rank = [](Player* p) {
+        if (PlayerBotSpec::IsTank(p))
+            return 3;
+        if (PlayerBotSpec::IsHeal(p))
+            return 1;
+        return PlayerBotSpec::IsRanged(p) ? 0 : 2;
+    };
+    std::sort(helpers.begin(), helpers.end(), [&](Player* a, Player* b) {
+        return rank(a) != rank(b) ? rank(a) < rank(b) : a->GetGUID() < b->GetGUID();
+    });
+
+    size_t index = 0;
+    for (Player* prisoner : prisoners)
+    {
+        PrisonSet const* set = PrisonOf(prisoner);
+        for (PrisonCone const& cone : set->cones)
+        {
+            GameObject* go = prisoner->FindNearestGameObject(cone.goEntry, SP_PRISON_GO_RANGE);
+            if (!go || (go->GetGoState() != GO_STATE_READY && go->GetGoState() != GO_STATE_ACTIVE_ALTERNATIVE))
+                continue;
+
+            if (index >= helpers.size())
+                return false;
+
+            if (helpers[index] == bot)
+            {
+                outX = prisoner->GetPositionX() + std::cos(cone.facing) * SP_PRISON_STAND;
+                outY = prisoner->GetPositionY() + std::sin(cone.facing) * SP_PRISON_STAND;
+                return true;
+            }
+
+            ++index;
+        }
+    }
+
+    return false;
+}
+
+bool ShaOfPrideHazard(Player* bot, Creature* sha, Hazard& out)
+{
+    if (PrisonOf(bot))
+        return false;
+
+    // Reflections about to explode
+    float const blast = SpellRadius(SOO_SPELL_REFLECTION_EXPLODE, SP_REFLECTION_FALLBACK) + 1.5f;
+    std::list<Creature*> reflections;
+    bot->GetCreatureListWithEntryInGrid(reflections, SOO_NPC_REFLECTION, 40.0f);
+    for (Creature* reflection : reflections)
+        if (reflection && reflection->IsAlive() && reflection->HasAura(SOO_SPELL_REFLECTION_VISUAL) &&
+            SetAway(bot, reflection->GetPositionX(), reflection->GetPositionY(), blast, out.x, out.y))
+        {
+            out.kind = HazardKind::SpReflection;
+            return true;
+        }
+
+    // Prison cones; the hazard stays on while the bot stands in its cone so nothing pulls it out
+    if (PrisonDuty(bot, sha, out.x, out.y))
+    {
+        out.kind = HazardKind::SpPrison;
+        return true;
+    }
+
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    // Aura of Pride: its holder keeps away from the others (the tank stays on the Sha)
+    if (bot->HasAura(SOO_SPELL_AURA_OF_PRIDE) && sha->GetVictim() != bot)
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (member && member != bot && member->IsAlive() && member->IsInWorld() &&
+                member->GetMapId() == bot->GetMapId() && !Gifted(member) &&
+                SetAway(bot, member->GetPositionX(), member->GetPositionY(), SP_AURA_SPREAD, out.x, out.y))
+            {
+                out.kind = HazardKind::SpSpread;
+                return true;
+            }
+        }
+
+    // Gift of the Titans: gather on the gifted player with the lowest guid
+    if (Gifted(bot))
+    {
+        Player* anchor = nullptr;
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (member && member->IsAlive() && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
+                Gifted(member) && !PrisonOf(member) && (!anchor || member->GetGUID() < anchor->GetGUID()))
+                anchor = member;
+        }
+
+        if (anchor && anchor != bot && bot->GetExactDist2d(anchor) > SP_GIFT_STACK)
+        {
+            float const dist = bot->GetExactDist2d(anchor);
+            float const step = SP_GIFT_STACK - 1.5f;
+            out.x = anchor->GetPositionX() + (bot->GetPositionX() - anchor->GetPositionX()) / dist * step;
+            out.y = anchor->GetPositionY() + (bot->GetPositionY() - anchor->GetPositionY()) / dist * step;
+            out.kind = HazardKind::SpGift;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+ObjectGuid ShaOfPrideFocus(Player* bot)
+{
+    for (uint32 entry : {SOO_NPC_REFLECTION, SOO_NPC_MANIFESTATION_OF_PRIDE})
+        if (Creature* add = NearestAttackable(bot, entry, 80.0f))
+            return add->GetGUID();
+
+    return ObjectGuid::Empty;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -486,6 +665,27 @@ bool NorushenShouldTaunt(Player* bot)
 bool NorushenBlockTaunt(Player* bot)
 {
     return OtherTankOn(bot, FindAmalgam(bot)) && !NorushenShouldTaunt(bot);
+}
+
+Creature* FindShaOfPride(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    Creature* sha = bot->FindNearestCreature(SOO_NPC_SHA_OF_PRIDE, 150.0f);
+    return sha && sha->IsAlive() && sha->IsInCombat() ? sha : nullptr;
+}
+
+bool PrideShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindShaOfPride(bot));
+    return holder && holder->HasAura(SOO_SPELL_WOUNDED_PRIDE) && !bot->HasAura(SOO_SPELL_WOUNDED_PRIDE) &&
+           !PrisonOf(bot);
+}
+
+bool PrideBlockTaunt(Player* bot)
+{
+    return OtherTankOn(bot, FindShaOfPride(bot)) && !PrideShouldTaunt(bot);
 }
 
 Creature* OrbToTake(Player* bot)
@@ -587,6 +787,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (Creature* amalgam = FindAmalgam(bot))
         return NorushenHazard(bot, amalgam, out);
 
+    if (Creature* sha = FindShaOfPride(bot))
+        return ShaOfPrideHazard(bot, sha, out);
+
     return false;
 }
 
@@ -610,6 +813,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (ProtectorsEngaged(bot))
         return ProtectorsFocus(bot);
+
+    if (ShaOfPrideEngaged(bot))
+        return ShaOfPrideFocus(bot);
 
     return ObjectGuid::Empty;
 }

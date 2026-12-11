@@ -45,6 +45,14 @@ public:
     bool Execute(Event event) override;
 };
 
+// Sha of Pride tank swap on Wounded Pride: target the Sha; the class taunt then takes him.
+class MopSooPrideTankSwapAction : public AttackAction
+{
+public:
+    MopSooPrideTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop soo sp tank swap") {}
+    bool Execute(Event event) override;
+};
+
 // Norushen: walk to this bot's Purifying Light orb and click it (enters the Look Within trial).
 class MopSooNorushenOrbAction : public MovementAction
 {

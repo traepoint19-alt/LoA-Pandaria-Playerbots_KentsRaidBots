@@ -72,6 +72,15 @@ bool MopSooNorushenTankSwapAction::Execute(Event /*event*/)
     return Attack(amalgam);
 }
 
+bool MopSooPrideTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* sha = MopSoo::FindShaOfPride(bot);
+    if (!sha || AI_VALUE(Unit*, "current target") == sha)
+        return false;
+
+    return Attack(sha);
+}
+
 bool MopSooNorushenOrbAction::Execute(Event /*event*/)
 {
     Creature* orb = MopSoo::OrbToTake(bot);

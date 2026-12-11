@@ -42,6 +42,18 @@
 //   - Residual Corruption (72550, left by a dead Manifestation) hurts the raid until someone with 75 or less
 //     Corruption touches it: the bot with the least Corruption goes and soaks it.
 //   Not covered: the Essence's Dark Bulwark facing, Hurl Corruption interrupts beyond the class defaults, heroic.
+//
+// Sha of Pride (71734), boss_sha_of_pride.cpp:
+//   - Corrupted Prison (144574 / 144636 / 144683 / 144684): a prisoner is freed once someone stands in each of its
+//     active prison cones (prison game objects in state ready / active-alternative within 15 yd), 7.15 to 10 yd from
+//     the prisoner inside a 60 degree arc around the cone's fixed facing. Free bots (not the tank holding the Sha)
+//     fill the cones: ranged first, then healers, then melee, then the off-tank.
+//   - Gift of the Titans (146594 DPS / 144359 healer): the gifted gather on the gifted player with the lowest guid.
+//   - Self Reflection: Reflections (72172) appear on players and explode a few seconds later; keep away while they
+//     still glow (144784), then DPS kill them, then Manifestations of Pride (71946).
+//   - Aura of Pride (146817) hurts allies close to its holder: the holder keeps away from others.
+//   - Wounded Pride (144358) on the tank: the other tank takes over when it lands.
+//   Not covered: Projection (its landing point is not visible to bots), Mark of Arrogance dispels, heroic.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -126,6 +138,28 @@ constexpr float NR_BEAM_MARGIN = 3.0f;
 constexpr float NR_EXPEL_HALF_ANGLE = 0.08f;    // assumed: the Expel Corruption path is a narrow line
 constexpr float NR_ORB_CLICK_RANGE = 3.0f;
 
+// --- Sha of Pride ---
+constexpr uint32 SOO_NPC_SHA_OF_PRIDE = 71734;
+constexpr uint32 SOO_NPC_REFLECTION = 72172;
+constexpr uint32 SOO_NPC_MANIFESTATION_OF_PRIDE = 71946;
+
+constexpr uint32 SOO_SPELL_WOUNDED_PRIDE = 144358;
+constexpr uint32 SOO_SPELL_GIFT_DPS = 146594;
+constexpr uint32 SOO_SPELL_GIFT_HEAL = 144359;
+constexpr uint32 SOO_SPELL_AURA_OF_PRIDE = 146817;
+constexpr uint32 SOO_SPELL_REFLECTION_VISUAL = 144784;
+constexpr uint32 SOO_SPELL_REFLECTION_EXPLODE = 144788;
+constexpr uint32 SOO_SPELL_PRISON_W = 144574;
+constexpr uint32 SOO_SPELL_PRISON_S = 144636;
+constexpr uint32 SOO_SPELL_PRISON_E = 144683;
+constexpr uint32 SOO_SPELL_PRISON_N = 144684;
+
+constexpr float SP_PRISON_STAND = 8.5f;         // between the 7.15 yd floor and the 10 yd reach of the cone check
+constexpr float SP_PRISON_GO_RANGE = 15.0f;
+constexpr float SP_GIFT_STACK = 4.0f;           // the gift link checks 8 yd
+constexpr float SP_AURA_SPREAD = 6.0f;          // assumed reach of Aura of Pride
+constexpr float SP_REFLECTION_FALLBACK = 5.0f;
+
 enum class HazardKind
 {
     None,
@@ -136,7 +170,11 @@ enum class HazardKind
     FpGround,
     NrBeam,
     NrExpel,
-    NrSoak
+    NrSoak,
+    SpPrison,
+    SpReflection,
+    SpSpread,
+    SpGift
 };
 
 struct Hazard
@@ -165,6 +203,11 @@ Creature* CreatureToHeal(Player* bot);
 Creature* FindAmalgam(Player* bot);
 bool NorushenShouldTaunt(Player* bot);
 bool NorushenBlockTaunt(Player* bot);
+
+// Sha of Pride: the Sha while engaged, else nullptr; tank swap / taunt block on Wounded Pride.
+Creature* FindShaOfPride(Player* bot);
+bool PrideShouldTaunt(Player* bot);
+bool PrideBlockTaunt(Player* bot);
 
 // Norushen: the Purifying Light orb this bot should take now, else nullptr.
 Creature* OrbToTake(Player* bot);

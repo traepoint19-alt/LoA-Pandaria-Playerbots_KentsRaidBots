@@ -37,6 +37,15 @@ bool MopSooImmerseusTankSwapTrigger::IsActive()
     return !current || current->GetEntry() != MopSoo::SOO_NPC_IMMERSEUS;
 }
 
+bool MopSooPrideTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::PrideShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_SHA_OF_PRIDE;
+}
+
 bool MopSooNorushenTankSwapTrigger::IsActive()
 {
     if (!MopSoo::NorushenShouldTaunt(bot))

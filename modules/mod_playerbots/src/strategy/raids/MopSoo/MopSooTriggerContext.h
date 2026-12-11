@@ -30,6 +30,11 @@ public:
         creators["mop soo nr soak"] = &MopSooTriggerContext::mop_soo_nr_soak;
         creators["mop soo nr tank swap"] = &MopSooTriggerContext::mop_soo_nr_tank_swap;
         creators["mop soo nr orb"] = &MopSooTriggerContext::mop_soo_nr_orb;
+        creators["mop soo sp prison"] = &MopSooTriggerContext::mop_soo_sp_prison;
+        creators["mop soo sp reflection"] = &MopSooTriggerContext::mop_soo_sp_reflection;
+        creators["mop soo sp spread"] = &MopSooTriggerContext::mop_soo_sp_spread;
+        creators["mop soo sp gift"] = &MopSooTriggerContext::mop_soo_sp_gift;
+        creators["mop soo sp tank swap"] = &MopSooTriggerContext::mop_soo_sp_tank_swap;
         creators["mop soo focus target"] = &MopSooTriggerContext::mop_soo_focus_target;
     }
 
@@ -70,6 +75,23 @@ private:
     }
     static Trigger* mop_soo_nr_tank_swap(PlayerbotAI* botAI) { return new MopSooNorushenTankSwapTrigger(botAI); }
     static Trigger* mop_soo_nr_orb(PlayerbotAI* botAI) { return new MopSooNorushenOrbTrigger(botAI); }
+    static Trigger* mop_soo_sp_prison(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo sp prison", MopSoo::HazardKind::SpPrison);
+    }
+    static Trigger* mop_soo_sp_reflection(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo sp reflection", MopSoo::HazardKind::SpReflection);
+    }
+    static Trigger* mop_soo_sp_spread(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo sp spread", MopSoo::HazardKind::SpSpread);
+    }
+    static Trigger* mop_soo_sp_gift(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo sp gift", MopSoo::HazardKind::SpGift);
+    }
+    static Trigger* mop_soo_sp_tank_swap(PlayerbotAI* botAI) { return new MopSooPrideTankSwapTrigger(botAI); }
     static Trigger* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusTrigger(botAI); }
 };
 

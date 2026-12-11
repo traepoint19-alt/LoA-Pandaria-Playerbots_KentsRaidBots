@@ -53,6 +53,21 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo nr tank swap", ACTION_RAID + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop soo nr orb",
         NextAction::array(0, new NextAction("mop soo nr take orb", ACTION_RAID + 3), nullptr)));
+
+    // --- Sha of Pride ---
+    // Away from Reflections about to explode; free bots fill the Corrupted Prison cones; an Aura of Pride holder
+    // keeps away from the others; the gifted gather; tanks swap on Wounded Pride; DPS kill Reflections, then
+    // Manifestations of Pride.
+    triggers.push_back(new TriggerNode("mop soo sp reflection",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo sp prison",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo sp spread",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 2), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo sp gift",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 1), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo sp tank swap",
+        NextAction::array(0, new NextAction("mop soo sp tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
