@@ -868,6 +868,70 @@ ObjectGuid NazgrimFocus(Player* bot)
     return ObjectGuid::Empty;
 }
 
+// --- Malkorok ---
+bool MalkorokEngaged(Player* bot)
+{
+    Creature* malkorok = bot->FindNearestCreature(SOO_NPC_MALKOROK, 150.0f);
+    return malkorok && malkorok->IsAlive() && malkorok->IsInCombat();
+}
+
+bool MalkorokHazard(Player* bot, Hazard& out)
+{
+    std::list<Creature*> triggers;
+    bot->GetCreatureListWithEntryInGrid(triggers, SOO_NPC_ARCING_SMASH, 100.0f);
+    for (Creature* trigger : triggers)
+        if (trigger && (CurrentCast(trigger, SOO_SPELL_ARCING_SMASH) || CurrentCast(trigger, SOO_SPELL_BREATH_OF_YSHAARJ)) &&
+            EscapeFromCone(trigger->GetPositionX(), trigger->GetPositionY(), trigger->GetOrientation(),
+                           MK_ARC_HALF_ANGLE, MK_ARC_LENGTH, 3.0f, bot->GetPositionX(), bot->GetPositionY(), out.x,
+                           out.y))
+        {
+            out.kind = HazardKind::MkCone;
+            return true;
+        }
+
+    // Imploding Energy: one bot per Implosion
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, SOO_NPC_IMPLOSION, 100.0f);
+    std::vector<Creature*> implosions(found.begin(), found.end());
+    implosions.erase(std::remove(implosions.begin(), implosions.end(), nullptr), implosions.end());
+    Group* group = bot->GetGroup();
+    if (implosions.empty() || !group)
+        return false;
+
+    Creature* malkorok = bot->FindNearestCreature(SOO_NPC_MALKOROK, 150.0f);
+    std::sort(implosions.begin(), implosions.end(), [](Creature* a, Creature* b) { return a->GetGUID() < b->GetGUID(); });
+
+    std::vector<Player*> soakers;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member->IsAlive() && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
+            GET_PLAYERBOT_AI(member) && (!malkorok || malkorok->GetVictim() != member) && !PlayerBotSpec::IsTank(member))
+            soakers.push_back(member);
+    }
+
+    auto rank = [](Player* p) {
+        if (PlayerBotSpec::IsHeal(p))
+            return 1;
+        return PlayerBotSpec::IsRanged(p) ? 0 : 2;
+    };
+    std::sort(soakers.begin(), soakers.end(), [&](Player* a, Player* b) {
+        return rank(a) != rank(b) ? rank(a) < rank(b) : a->GetGUID() < b->GetGUID();
+    });
+
+    for (size_t i = 0; i < soakers.size() && i < implosions.size(); ++i)
+        if (soakers[i] == bot)
+        {
+            // stays on while the bot stands in it, so nothing else moves it out
+            out.x = implosions[i]->GetPositionX();
+            out.y = implosions[i]->GetPositionY();
+            out.kind = HazardKind::MkSoak;
+            return true;
+        }
+
+    return false;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -1178,6 +1242,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
 
     if (FindNazgrim(bot))
         return NazgrimHazard(bot, out);
+
+    if (MalkorokEngaged(bot))
+        return MalkorokHazard(bot, out);
 
     return false;
 }

@@ -107,6 +107,13 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop soo nz tank swap",
         NextAction::array(0, new NextAction("mop soo nz tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Malkorok ---
+    // Everybody out of the Arcing Smash / Breath of Y'Shaarj arcs; one bot per Implosion stands in it.
+    triggers.push_back(new TriggerNode("mop soo mk cone",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo mk soak",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

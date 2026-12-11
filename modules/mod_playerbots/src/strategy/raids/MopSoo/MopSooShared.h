@@ -90,6 +90,14 @@
 //     While Nazgrim is in Defensive Stance (143593) hitting him feeds his rage, so DPS stay on the adds.
 //   - Keep away from Ravagers (71762) and Heroic Shockwave landings (71697, Aftershock comes out of them).
 //   Not covered: Assassin's Mark kiting, Iron Storm, Bonecracker healing, heroic Execute / Hunter's Mark.
+//
+// Malkorok (71454), boss_malkorok.cpp:
+//   - Arcing Smash (142815) and Breath of Y'Shaarj (142816) are cast by the Arcing Smash triggers (71455) along
+//     their facing; the smash picks a trigger with players in its 60 degree arc. Everybody, tanks included, steps out
+//     of a trigger's arc while it casts either.
+//   - Imploding Energy: each Implosion (71470) hits the raid unless somebody stands in it. One bot per Implosion
+//     stands in it: ranged first, then healers, then melee; never the tank holding Malkorok.
+//   Not covered: Displaced Energy, Blood Rage positioning, heroic Essence of Y'Shaarj / Languish.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -270,6 +278,17 @@ constexpr uint32 NZ_SWAP_STACKS = 3;
 constexpr float NZ_RAVAGER_FALLBACK = 5.0f;
 constexpr float NZ_SHOCKWAVE_AVOID = 10.0f;     // assumed reach of the Aftershock cones
 
+// --- Malkorok ---
+constexpr uint32 SOO_NPC_MALKOROK = 71454;
+constexpr uint32 SOO_NPC_ARCING_SMASH = 71455;
+constexpr uint32 SOO_NPC_IMPLOSION = 71470;
+
+constexpr uint32 SOO_SPELL_ARCING_SMASH = 142815;
+constexpr uint32 SOO_SPELL_BREATH_OF_YSHAARJ = 142816;
+
+constexpr float MK_ARC_HALF_ANGLE = 0.5236f;    // HasInArc(M_PI / 3) in the trigger selection
+constexpr float MK_ARC_LENGTH = 70.0f;
+
 enum class HazardKind
 {
     None,
@@ -292,7 +311,9 @@ enum class HazardKind
     IjKite,
     DsLine,
     DsGround,
-    NzGround
+    NzGround,
+    MkCone,
+    MkSoak
 };
 
 struct Hazard
