@@ -117,4 +117,20 @@ public:
     bool Execute(Event event) override;
 };
 
+// Twin Consorts tank swap: target Suen; the class "lose aggro" taunt then takes her.
+class MopTotSuenTankSwapAction : public AttackAction
+{
+public:
+    MopTotSuenTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot tc tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Lei Shen tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotLeiShenTankSwapAction : public AttackAction
+{
+public:
+    MopTotLeiShenTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot ls tank swap") {}
+    bool Execute(Event event) override;
+};
+
 #endif

@@ -83,9 +83,9 @@
 //   - Malformed Blood (136050) stacks on his target every 15 s: the other tank takes him at PR_SWAP_STACKS once its
 //     own stacks are gone; tanks do not taunt him otherwise.
 //   - Living Fluids (69069) walk to him and mutate him on arrival: the DPS kill them first, nearest first.
-//   - A dead Fluid leaves a Mutagenic Pool (area trigger 136049 on an AT stalker 69081, one use in 10-player). The
-//     non-tank closest to it who is not yet Fully Mutated (140546) walks in for a mutation; a Fully Mutated player
-//     never takes another one (it would be a harmful one).
+//   - A dead Fluid leaves a Mutagenic Pool (area trigger 136049 on an AT stalker 69081, one use in 10-player, three
+//     in 25-player). The non-tanks closest to it who are not yet Fully Mutated (140546) walk in for a mutation; a
+//     Fully Mutated player never takes another one (it would be a harmful one).
 //   - Acidic Spines (136218) and Erupting Pustules (136246) hit ranged players with splash: while he has either,
 //     ranged and healers keep PR_SPREAD apart.
 //   Not covered: Volatile Pools (left alone), Caustic Gas soaking (melee already stand together), Volatile Pathogen
@@ -111,6 +111,23 @@
 //     90 degree cones from his facing); everybody steps out of the shielded sides.
 //   Not covered: soaking Unleashed Flame, Quet'zal's Windstorm and Arcing Lightning, Dam'ren's Freeze, the last phase's
 //   quilen pathing and Fist Smash.
+//
+// Twin Consorts (Lu'lin 68905, Suen 68904), boss_twin_consorts.cpp:
+//   - Fan of Flames (137408) stacks on Suen's target: the other tank takes her at TC_SWAP_STACKS once its own stacks
+//     are gone; a tank whose target is Suen does not taunt her otherwise.
+//   - Keep out of Flames of Passion (area triggers 137416 left by Suen's charge), away from the drifting Moon Lotus
+//     waves (69340) and from a blooming Moon Lotus (69456 with 137192).
+//   Not covered: Tidal Force (its wave faces a random way from a trigger), Crashing Stars, Beast of Nightmares (only
+//   its target can hit it), Ice Comets / Light of Day soaking, the Celestial spirits.
+//
+// Lei Shen (68397), boss_lei_shen.cpp:
+//   - Decapitate (134912, then the 135000 mark) on his target: the hit loses 2.5% per yard up to 75% at 30 yards.
+//     The marked tank runs LS_DECAPITATE_RUN away from him and the other tank takes him. Fusion Slash (136478) in
+//     the second phase is swapped the same way. Tanks do not taunt him otherwise.
+//   - Crashing Thunder patches (area triggers 135150): keep out.
+//   - Lightning Whip: while he channels it (136845 / 136850) non-tanks keep out of the line in front of him.
+//   Not covered: the conduits (Static Shock soaking, Diffusion Chain, Overcharge, Bouncing Bolt), Thunderstruck,
+//   Ball Lightning, the intermission's Overloaded Circuits and Violent Gale Winds, heroic Helm of Command.
 
 #ifndef PLAYERBOTS_MOPTOTSHARED_H
 #define PLAYERBOTS_MOPTOTSHARED_H
@@ -279,6 +296,8 @@ constexpr uint32 TOT_SPELL_ACIDIC_SPINES = 136218;
 constexpr uint32 TOT_SPELL_ACIDIC_SPINES_DMG = 136220;
 constexpr uint32 TOT_SPELL_ERUPTING_PUSTULES = 136246;
 
+constexpr uint32 PR_POOL_USES_10 = 1;   // players one Mutagenic Pool mutates in 10-player
+constexpr uint32 PR_POOL_USES_25 = 3;   // and in 25-player
 constexpr uint8 PR_SWAP_STACKS = 6;           // assumed: Malformed Blood stacks at which the tanks swap
 constexpr float PR_SPREAD_FALLBACK = 5.0f;
 constexpr float PR_POOL_REACH = 1.5f;         // close enough to the pool's centre
@@ -320,6 +339,36 @@ constexpr float IQ_SPEAR_GROUND_RADIUS = 3.0f;  // assumed radius of a wave patc
 constexpr float IQ_DEAD_ZONE_HALF_ANGLE = 0.7854f;
 constexpr float IQ_DEAD_ZONE_LENGTH = 40.0f;
 
+// --- Twin Consorts ---
+constexpr uint32 TOT_NPC_LULIN = 68905;
+constexpr uint32 TOT_NPC_SUEN = 68904;
+constexpr uint32 TOT_NPC_MOON_LOTUS = 69456;
+constexpr uint32 TOT_NPC_MOON_LOTUS_WAVE = 69340;
+
+constexpr uint32 TOT_SPELL_FAN_OF_FLAMES = 137408;
+constexpr uint32 TOT_SPELL_FLAMES_OF_PASSION_AT = 137416;
+constexpr uint32 TOT_SPELL_MOON_LOTUS_BLOOM_AURA = 137192;
+
+constexpr uint8 TC_SWAP_STACKS = 2;             // assumed: Fan of Flames stacks at which the tanks swap
+constexpr float TC_PASSION_RADIUS = 4.0f;       // assumed radius of a Flames of Passion patch
+constexpr float TC_LOTUS_WAVE_AVOID = 5.0f;
+constexpr float TC_LOTUS_BLOOM_AVOID = 6.0f;
+
+// --- Lei Shen ---
+constexpr uint32 TOT_NPC_LEI_SHEN = 68397;
+
+constexpr uint32 TOT_SPELL_DECAPITATE = 134912;
+constexpr uint32 TOT_SPELL_DECAPITATE_MARK = 135000;
+constexpr uint32 TOT_SPELL_FUSION_SLASH = 136478;
+constexpr uint32 TOT_SPELL_CRASHING_THUNDER_AT = 135150;
+constexpr uint32 TOT_SPELL_LIGHTNING_WHIP_SELECTOR = 136845;
+constexpr uint32 TOT_SPELL_LIGHTNING_WHIP = 136850;
+
+constexpr float LS_DECAPITATE_RUN = 32.0f;
+constexpr float LS_THUNDER_RADIUS = 5.0f;     // assumed radius of a Crashing Thunder patch
+constexpr float LS_WHIP_HALF_ANGLE = 0.35f;   // assumed: the whip is a line, ~20 degrees either side
+constexpr float LS_WHIP_LENGTH = 60.0f;
+
 enum class HazardKind
 {
     None,
@@ -343,7 +392,11 @@ enum class HazardKind
     PrSpread,
     DaWake,
     IqGround,
-    IqDeadZone
+    IqDeadZone,
+    TcGround,
+    LsDecapitate,
+    LsWhip,
+    LsGround
 };
 
 struct Hazard
@@ -422,6 +475,16 @@ Creature* FindActiveQuilen(Player* bot);
 // Iron Qon: tank swap / taunt block on the active quilen, as for Malakk.
 bool QuilenShouldTaunt(Player* bot);
 bool QuilenBlockTaunt(Player* bot);
+
+// Twin Consorts: Suen while engaged, else nullptr; tank swap / taunt block on her, as for Malakk.
+Creature* FindSuen(Player* bot);
+bool SuenShouldTaunt(Player* bot);
+bool SuenBlockTaunt(Player* bot);
+
+// Lei Shen while engaged, else nullptr; tank swap on Decapitate / Fusion Slash and taunt block.
+Creature* FindLeiShen(Player* bot);
+bool LeiShenShouldTaunt(Player* bot);
+bool LeiShenBlockTaunt(Player* bot);
 
 // Horridon while engaged, else nullptr.
 Creature* FindHorridon(Player* bot);

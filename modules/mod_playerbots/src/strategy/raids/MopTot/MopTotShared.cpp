@@ -587,7 +587,8 @@ bool WantsMutation(Player* player)
            !player->HasAura(TOT_SPELL_FULLY_MUTATED) && PositiveMutations(player) < 5;
 }
 
-// The usable Mutagenic Pool this bot should take: it wants a mutation and is the closest such group member.
+// The usable Mutagenic Pool this bot should take: it wants a mutation and is among the closest such group members
+// (a pool takes one player in 10-player, three in 25-player).
 Creature* PoolForBot(Player* bot)
 {
     if (!WantsMutation(bot))
@@ -601,18 +602,19 @@ Creature* PoolForBot(Player* bot)
         if (!stalker || !stalker->GetAreaTrigger(TOT_SPELL_MUTAGENIC_POOL))
             continue;
 
+        uint32 const uses = bot->GetMap()->Is25ManRaid() ? PR_POOL_USES_25 : PR_POOL_USES_10;
         float const mine = bot->GetExactDist2d(stalker);
-        bool closest = true;
+        uint32 closer = 0;
         if (Group* group = bot->GetGroup())
-            for (GroupReference* ref = group->GetFirstMember(); ref && closest; ref = ref->next())
+            for (GroupReference* ref = group->GetFirstMember(); ref && closer < uses; ref = ref->next())
             {
                 Player* member = ref->GetSource();
                 if (member && member != bot && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
                     WantsMutation(member) && member->GetExactDist2d(stalker) < mine)
-                    closest = false;
+                    ++closer;
             }
 
-        if (closest)
+        if (closer < uses)
             return stalker;
     }
 
@@ -699,6 +701,85 @@ bool IronQonHazard(Player* bot, Hazard& out)
     }
 
     return false;
+}
+
+bool ConsortsEngaged(Player* bot)
+{
+    for (uint32 entry : {TOT_NPC_LULIN, TOT_NPC_SUEN})
+        if (Creature* c = bot->FindNearestCreature(entry, 150.0f))
+            if (c->IsAlive() && c->IsInCombat())
+                return true;
+
+    return false;
+}
+
+bool ConsortsHazard(Player* bot, Hazard& out)
+{
+    if (Creature* suen = bot->FindNearestCreature(TOT_NPC_SUEN, 150.0f))
+    {
+        std::list<AreaTrigger*> patches;
+        suen->GetAreaTriggerList(patches, TOT_SPELL_FLAMES_OF_PASSION_AT);
+        for (AreaTrigger* patch : patches)
+            if (patch && SetAway(bot, patch->GetPositionX(), patch->GetPositionY(), TC_PASSION_RADIUS + 1.5f, out.x,
+                                 out.y))
+            {
+                out.kind = HazardKind::TcGround;
+                return true;
+            }
+    }
+
+    if (AwayFromAny(bot, TOT_NPC_MOON_LOTUS_WAVE, TC_LOTUS_WAVE_AVOID, HazardKind::TcGround, out))
+        return true;
+
+    std::list<Creature*> lotuses;
+    bot->GetCreatureListWithEntryInGrid(lotuses, TOT_NPC_MOON_LOTUS, 40.0f);
+    for (Creature* lotus : lotuses)
+        if (lotus && lotus->IsAlive() && lotus->HasAura(TOT_SPELL_MOON_LOTUS_BLOOM_AURA) &&
+            SetAway(bot, lotus->GetPositionX(), lotus->GetPositionY(), TC_LOTUS_BLOOM_AVOID, out.x, out.y))
+        {
+            out.kind = HazardKind::TcGround;
+            return true;
+        }
+
+    return false;
+}
+
+bool LeiShenHazard(Player* bot, Creature* leiShen, Hazard& out)
+{
+    // Decapitate: the marked tank gets far away so the hit is cut by 75%
+    if (bot->HasAura(TOT_SPELL_DECAPITATE_MARK) || bot->HasAura(TOT_SPELL_DECAPITATE))
+        if (SetAway(bot, leiShen->GetPositionX(), leiShen->GetPositionY(), LS_DECAPITATE_RUN, out.x, out.y))
+        {
+            out.kind = HazardKind::LsDecapitate;
+            return true;
+        }
+
+    if (!PlayerBotSpec::IsTank(bot) &&
+        (CurrentCast(leiShen, TOT_SPELL_LIGHTNING_WHIP_SELECTOR) || CurrentCast(leiShen, TOT_SPELL_LIGHTNING_WHIP)) &&
+        EscapeFromCone(leiShen->GetPositionX(), leiShen->GetPositionY(), leiShen->GetOrientation(), LS_WHIP_HALF_ANGLE,
+                       LS_WHIP_LENGTH, 2.0f, bot->GetPositionX(), bot->GetPositionY(), out.x, out.y))
+    {
+        out.kind = HazardKind::LsWhip;
+        return true;
+    }
+
+    std::list<AreaTrigger*> patches;
+    leiShen->GetAreaTriggerList(patches, TOT_SPELL_CRASHING_THUNDER_AT);
+    for (AreaTrigger* patch : patches)
+        if (patch &&
+            SetAway(bot, patch->GetPositionX(), patch->GetPositionY(), LS_THUNDER_RADIUS + 1.5f, out.x, out.y))
+        {
+            out.kind = HazardKind::LsGround;
+            return true;
+        }
+
+    return false;
+}
+
+bool HasSwapDebuff(Unit* unit)
+{
+    return unit && (unit->HasAura(TOT_SPELL_DECAPITATE) || unit->HasAura(TOT_SPELL_DECAPITATE_MARK) ||
+                    unit->HasAura(TOT_SPELL_FUSION_SLASH));
 }
 
 uint8 StacksOf(Unit* unit, uint32 spellId)
@@ -790,6 +871,12 @@ bool ComputeHazard(Player* bot, Hazard& out)
 
     if (IronQonEngaged(bot))
         return IronQonHazard(bot, out);
+
+    if (ConsortsEngaged(bot))
+        return ConsortsHazard(bot, out);
+
+    if (Creature* leiShen = FindLeiShen(bot))
+        return LeiShenHazard(bot, leiShen, out);
 
     if (AnimusEngaged(bot))
         return AwayFromAny(bot, TOT_NPC_CRIMSON_WAKE,
@@ -988,6 +1075,49 @@ bool QuilenBlockTaunt(Player* bot)
     Unit* target = bot->GetSelectedUnit();
     return target && target == quilen && !QuilenShouldTaunt(bot);
 }
+
+Creature* FindSuen(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* suen = bot->FindNearestCreature(TOT_NPC_SUEN, 150.0f);
+    return suen && suen->IsAlive() && suen->IsInCombat() && bot->IsValidAttackTarget(suen) ? suen : nullptr;
+}
+
+bool SuenShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindSuen(bot));
+    return holder && StacksOf(holder, TOT_SPELL_FAN_OF_FLAMES) >= TC_SWAP_STACKS &&
+           StacksOf(bot, TOT_SPELL_FAN_OF_FLAMES) == 0;
+}
+
+bool SuenBlockTaunt(Player* bot)
+{
+    if (!OtherTankOn(bot, FindSuen(bot)))
+        return false;
+
+    // only while this tank's target is Suen (it may taunt Lu'lin)
+    Unit* target = bot->GetSelectedUnit();
+    return target && target->GetEntry() == TOT_NPC_SUEN && !SuenShouldTaunt(bot);
+}
+
+Creature* FindLeiShen(Player* bot)
+{
+    if (!bot || bot->GetMapId() != TOT_MAP_ID)
+        return nullptr;
+
+    Creature* leiShen = bot->FindNearestCreature(TOT_NPC_LEI_SHEN, 150.0f);
+    return leiShen && leiShen->IsAlive() && leiShen->IsInCombat() ? leiShen : nullptr;
+}
+
+bool LeiShenShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindLeiShen(bot));
+    return holder && HasSwapDebuff(holder) && !HasSwapDebuff(bot);
+}
+
+bool LeiShenBlockTaunt(Player* bot) { return OtherTankOn(bot, FindLeiShen(bot)) && !LeiShenShouldTaunt(bot); }
 
 Creature* FindMalakk(Player* bot)
 {

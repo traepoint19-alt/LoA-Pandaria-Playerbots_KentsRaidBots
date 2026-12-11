@@ -155,6 +155,24 @@ bool MopTotQuilenTankSwapAction::Execute(Event /*event*/)
     return Attack(quilen);
 }
 
+bool MopTotSuenTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* suen = MopTot::FindSuen(bot);
+    if (!suen || AI_VALUE(Unit*, "current target") == suen)
+        return false;
+
+    return Attack(suen);
+}
+
+bool MopTotLeiShenTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* leiShen = MopTot::FindLeiShen(bot);
+    if (!leiShen || AI_VALUE(Unit*, "current target") == leiShen)
+        return false;
+
+    return Attack(leiShen);
+}
+
 bool MopTotFocusAction::Execute(Event /*event*/)
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "mop tot focus target"));

@@ -123,4 +123,20 @@ public:
     bool IsActive() override;
 };
 
+// Twin Consorts: a Suen swap is due and this tank is not on her yet.
+class MopTotSuenTankSwapTrigger : public Trigger
+{
+public:
+    MopTotSuenTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot tc tank swap") {}
+    bool IsActive() override;
+};
+
+// Lei Shen: the tank holding him carries Decapitate / Fusion Slash and this tank is not on him yet.
+class MopTotLeiShenTankSwapTrigger : public Trigger
+{
+public:
+    MopTotLeiShenTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot ls tank swap") {}
+    bool IsActive() override;
+};
+
 #endif
