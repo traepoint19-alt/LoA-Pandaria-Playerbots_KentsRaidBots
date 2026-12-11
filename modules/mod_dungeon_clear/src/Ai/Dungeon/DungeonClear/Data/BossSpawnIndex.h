@@ -20,6 +20,10 @@ class BossSpawnIndex
 public:
     static std::vector<DungeonBossInfo> const& Get(uint32 mapId, Difficulty difficulty);
 
+    // Build the index now (server startup), so the first boss-list request
+    // in a dungeon doesn't wait for it.
+    static void Warm() { EnsureBuilt(); }
+
 private:
     static void EnsureBuilt();
     static void Build();
