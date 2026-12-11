@@ -43,4 +43,84 @@ public:
     bool IsActive() override;
 };
 
+// Horridon: a swap is due and this tank is not on him yet.
+class MopTotHorridonTankSwapTrigger : public Trigger
+{
+public:
+    MopTotHorridonTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot hd tank swap") {}
+    bool IsActive() override;
+};
+
+// Horridon: an Orb of Control lies on the ground and this bot is the one to use it.
+class MopTotHorridonOrbTrigger : public Trigger
+{
+public:
+    MopTotHorridonOrbTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot hd use orb") {}
+    bool IsActive() override { return MopTot::HorridonOrbForBot(bot) != nullptr; }
+};
+
+// Council of Elders: a Malakk swap is due and this tank is not on him yet.
+class MopTotMalakkTankSwapTrigger : public Trigger
+{
+public:
+    MopTotMalakkTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot ce tank swap") {}
+    bool IsActive() override;
+};
+
+// Tortos: this bot stands behind a shelled turtle it should kick.
+class MopTotKickShellTrigger : public Trigger
+{
+public:
+    MopTotKickShellTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot tt kick shell") {}
+    bool IsActive() override;
+};
+
+// Ji-Kun: a swap is due and this tank is not on her yet.
+class MopTotJikunTankSwapTrigger : public Trigger
+{
+public:
+    MopTotJikunTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot jk tank swap") {}
+    bool IsActive() override;
+};
+
+// Durumu: a swap is due and this tank is not on him yet.
+class MopTotDurumuTankSwapTrigger : public Trigger
+{
+public:
+    MopTotDurumuTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot du tank swap") {}
+    bool IsActive() override;
+};
+
+// Primordius: a swap is due and this tank is not on him yet.
+class MopTotPrimordiusTankSwapTrigger : public Trigger
+{
+public:
+    MopTotPrimordiusTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot pr tank swap") {}
+    bool IsActive() override;
+};
+
+// Dark Animus encounter: a Massive golem swap is due and this tank is not on it yet.
+class MopTotMassiveGolemTankSwapTrigger : public Trigger
+{
+public:
+    MopTotMassiveGolemTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot da tank swap") {}
+    bool IsActive() override;
+};
+
+// Dark Animus is casting Interrupting Jolt.
+class MopTotJoltTrigger : public Trigger
+{
+public:
+    MopTotJoltTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot da jolt") {}
+    bool IsActive() override;
+};
+
+// Iron Qon: a quilen swap is due and this tank is not on it yet.
+class MopTotQuilenTankSwapTrigger : public Trigger
+{
+public:
+    MopTotQuilenTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop tot iq tank swap") {}
+    bool IsActive() override;
+};
+
 #endif

@@ -37,4 +37,84 @@ public:
     bool Execute(Event event) override;
 };
 
+// Horridon tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotHorridonTankSwapAction : public AttackAction
+{
+public:
+    MopTotHorridonTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot hd tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Horridon: walks to the Orb of Control and uses it.
+class MopTotHorridonOrbAction : public MovementAction
+{
+public:
+    MopTotHorridonOrbAction(PlayerbotAI* botAI) : MovementAction(botAI, "mop tot hd use orb") {}
+    bool Execute(Event event) override;
+};
+
+// Council of Elders: Malakk tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotMalakkTankSwapAction : public AttackAction
+{
+public:
+    MopTotMalakkTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot ce tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Tortos: kicks the shelled turtle toward Tortos once standing behind it (the escape action walks there).
+class MopTotKickShellAction : public Action
+{
+public:
+    MopTotKickShellAction(PlayerbotAI* botAI) : Action(botAI, "mop tot tt kick shell") {}
+    bool Execute(Event event) override;
+};
+
+// Ji-Kun tank swap: target her; the class "lose aggro" taunt then takes her.
+class MopTotJikunTankSwapAction : public AttackAction
+{
+public:
+    MopTotJikunTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot jk tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Durumu tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotDurumuTankSwapAction : public AttackAction
+{
+public:
+    MopTotDurumuTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot du tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Primordius tank swap: target him; the class "lose aggro" taunt then takes him.
+class MopTotPrimordiusTankSwapAction : public AttackAction
+{
+public:
+    MopTotPrimordiusTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot pr tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Dark Animus encounter: target the Massive golem; the class "lose aggro" taunt then takes it.
+class MopTotMassiveGolemTankSwapAction : public AttackAction
+{
+public:
+    MopTotMassiveGolemTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot da tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Interrupting Jolt: stop casting and hold (this action wins every tick while he casts it).
+class MopTotStopCastingAction : public Action
+{
+public:
+    MopTotStopCastingAction(PlayerbotAI* botAI) : Action(botAI, "mop tot da stop casting") {}
+    bool Execute(Event event) override;
+};
+
+// Iron Qon tank swap: target the active quilen; the class "lose aggro" taunt then takes it.
+class MopTotQuilenTankSwapAction : public AttackAction
+{
+public:
+    MopTotQuilenTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop tot iq tank swap") {}
+    bool Execute(Event event) override;
+};
+
 #endif

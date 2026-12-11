@@ -7,6 +7,7 @@
 #include "MopTotActions.h"
 #include "AiObjectContext.h"
 #include "MopTotShared.h"
+#include "GameObject.h"
 #include "Playerbots.h"
 #include <cmath>
 
@@ -52,6 +53,106 @@ bool MopTotJinrokhTankSwapAction::Execute(Event /*event*/)
         return false;
 
     return Attack(jinrokh);
+}
+
+bool MopTotHorridonTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* horridon = MopTot::FindHorridon(bot);
+    if (!horridon || AI_VALUE(Unit*, "current target") == horridon)
+        return false;
+
+    return Attack(horridon);
+}
+
+bool MopTotHorridonOrbAction::Execute(Event /*event*/)
+{
+    GameObject* orb = MopTot::HorridonOrbForBot(bot);
+    if (!orb)
+        return false;
+
+    if (bot->GetExactDist2d(orb) > MopTot::HD_ORB_USE_DIST)
+        return MoveTo(orb->GetMapId(), orb->GetPositionX(), orb->GetPositionY(), orb->GetPositionZ(), false, false,
+                      false, true, MovementPriority::MOVEMENT_COMBAT);
+
+    bot->StopMoving();
+    orb->Use(bot);
+    return true;
+}
+
+bool MopTotMalakkTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* malakk = MopTot::FindMalakk(bot);
+    if (!malakk || AI_VALUE(Unit*, "current target") == malakk)
+        return false;
+
+    return Attack(malakk);
+}
+
+bool MopTotKickShellAction::Execute(Event /*event*/)
+{
+    Creature* shell = MopTot::TortosShellForBot(bot);
+    Creature* tortos = MopTot::FindTortos(bot);
+    if (!shell || !tortos || bot->GetExactDist2d(shell) > MopTot::TT_KICK_BEHIND + 2.0f)
+        return false;
+
+    // the shell flies along the kicker's facing, so face Tortos first
+    bot->StopMoving();
+    bot->SetFacingTo(bot->GetAngle(tortos));
+    bot->CastSpell(shell, MopTot::TOT_SPELL_KICK_SHELL, true);
+    return true;
+}
+
+bool MopTotJikunTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* jikun = MopTot::FindJikun(bot);
+    if (!jikun || AI_VALUE(Unit*, "current target") == jikun)
+        return false;
+
+    return Attack(jikun);
+}
+
+bool MopTotDurumuTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* durumu = MopTot::FindDurumu(bot);
+    if (!durumu || AI_VALUE(Unit*, "current target") == durumu)
+        return false;
+
+    return Attack(durumu);
+}
+
+bool MopTotPrimordiusTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* primordius = MopTot::FindPrimordius(bot);
+    if (!primordius || AI_VALUE(Unit*, "current target") == primordius)
+        return false;
+
+    return Attack(primordius);
+}
+
+bool MopTotMassiveGolemTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* golem = MopTot::FindMassiveGolem(bot);
+    if (!golem || AI_VALUE(Unit*, "current target") == golem)
+        return false;
+
+    return Attack(golem);
+}
+
+bool MopTotStopCastingAction::Execute(Event /*event*/)
+{
+    if (bot->IsNonMeleeSpellCasted(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return true;
+}
+
+bool MopTotQuilenTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* quilen = MopTot::FindActiveQuilen(bot);
+    if (!quilen || AI_VALUE(Unit*, "current target") == quilen)
+        return false;
+
+    return Attack(quilen);
 }
 
 bool MopTotFocusAction::Execute(Event /*event*/)
