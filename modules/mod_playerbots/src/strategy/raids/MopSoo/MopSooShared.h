@@ -74,6 +74,14 @@
 //     unless somebody stomps it (spellclick). Bots stomp them: off-tank first, then melee, then ranged, one bot per
 //     mine, skipping anybody still under Engulfed Explosion (144791).
 //   Not covered: kiting the Cutter Laser through tar, Scatter Laser, heroic Ricochet and Mortar Barrage.
+//
+// Kor'kron Dark Shamans (Earthbreaker Haromm 71859, Wavebinder Kardris 71858), boss_korkron_dark_shamans.cpp:
+//   - Froststorm Strike (144215) stacks on Haromm's tank: the other tank takes Haromm at 5 stacks; tanks do not
+//     taunt Haromm otherwise (Kardris and the wolves are free to pick up).
+//   - DPS kill the wolves (Bloodclaw 71923, Darkfang 71921) first; the shamans share health.
+//   - Keep out of Foul Stream (144090, Haromm's frontal line), away from Toxic Storms (71801), Toxic Tornadoes
+//     (71817), falling ash (71789) and Ashen elementals (71827, they attack anybody within 3.5 yd).
+//   Not covered: Toxic Mist dispels, Foul Geyser positioning, heroic Iron Tomb / Iron Prison.
 
 #ifndef PLAYERBOTS_MOPSOOSHARED_H
 #define PLAYERBOTS_MOPSOOSHARED_H
@@ -83,6 +91,7 @@
 
 class Creature;
 class Player;
+class Unit;
 
 namespace MopSoo
 {
@@ -216,6 +225,30 @@ constexpr float IJ_GROUND_FALLBACK = 4.0f;
 constexpr float IJ_FIXATE_RUN = 10.0f;
 constexpr float IJ_CLICK_RANGE = 2.5f;
 
+// --- Kor'kron Dark Shamans ---
+constexpr uint32 SOO_NPC_HAROMM = 71859;
+constexpr uint32 SOO_NPC_KARDRIS = 71858;
+constexpr uint32 SOO_NPC_DARKFANG = 71921;
+constexpr uint32 SOO_NPC_BLOODCLAW = 71923;
+constexpr uint32 SOO_NPC_TOXIC_STORM = 71801;
+constexpr uint32 SOO_NPC_TOXIC_TORNADO = 71817;
+constexpr uint32 SOO_NPC_FALLING_ASH = 71789;
+constexpr uint32 SOO_NPC_ASHEN_ELEMENTAL = 71827;
+
+constexpr uint32 SOO_SPELL_FROSTSTORM_STRIKE = 144215;
+constexpr uint32 SOO_SPELL_FOUL_STREAM = 144090;
+constexpr uint32 SOO_SPELL_TOXIC_STORM_AURA = 144006;
+constexpr uint32 SOO_SPELL_TOXIC_TORNADO = 144029;
+constexpr uint32 SOO_SPELL_FALLING_ASH_EFF = 143987;
+
+constexpr uint32 DS_SWAP_STACKS = 5;
+constexpr float DS_STREAM_HALF_ANGLE = 0.2f;    // assumed width of the stream
+constexpr float DS_STREAM_LENGTH = 40.0f;
+constexpr float DS_STORM_FALLBACK = 8.0f;
+constexpr float DS_TORNADO_FALLBACK = 4.0f;
+constexpr float DS_ASH_FALLBACK = 6.0f;
+constexpr float DS_ELEMENTAL_AVOID = 5.0f;      // they attack within 3.5 yd
+
 enum class HazardKind
 {
     None,
@@ -235,7 +268,9 @@ enum class HazardKind
     GkStack,
     IjCone,
     IjGround,
-    IjKite
+    IjKite,
+    DsLine,
+    DsGround
 };
 
 struct Hazard
@@ -274,6 +309,11 @@ bool PrideBlockTaunt(Player* bot);
 Creature* FindIronJuggernaut(Player* bot);
 bool JuggernautShouldTaunt(Player* bot);
 bool JuggernautBlockTaunt(Player* bot);
+
+// Kor'kron Dark Shamans: Haromm while engaged, else nullptr; tank swap / taunt block on Froststorm Strike.
+Creature* FindHaromm(Player* bot);
+bool ShamansShouldTaunt(Player* bot);
+bool ShamansBlockTaunt(Player* bot, Unit* currentTarget);
 
 // The unit this bot should walk to and click now (a Norushen Purifying Light orb, an Iron Juggernaut Crawler Mine),
 // else nullptr.

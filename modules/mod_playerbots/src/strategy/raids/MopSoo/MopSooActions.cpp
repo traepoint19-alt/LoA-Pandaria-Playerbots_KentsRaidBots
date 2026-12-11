@@ -90,6 +90,15 @@ bool MopSooJuggernautTankSwapAction::Execute(Event /*event*/)
     return Attack(jugg);
 }
 
+bool MopSooShamansTankSwapAction::Execute(Event /*event*/)
+{
+    Creature* haromm = MopSoo::FindHaromm(bot);
+    if (!haromm || AI_VALUE(Unit*, "current target") == haromm)
+        return false;
+
+    return Attack(haromm);
+}
+
 bool MopSooClickAction::Execute(Event /*event*/)
 {
     Creature* target = MopSoo::ClickTarget(bot);

@@ -67,6 +67,14 @@ public:
     bool IsActive() override;
 };
 
+// Kor'kron Dark Shamans: a Froststorm Strike swap is due and this tank is not on Haromm yet.
+class MopSooShamansTankSwapTrigger : public Trigger
+{
+public:
+    MopSooShamansTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo ds tank swap") {}
+    bool IsActive() override;
+};
+
 // A Purifying Light orb (Norushen) or a Crawler Mine (Iron Juggernaut) is this bot's to click.
 class MopSooClickTrigger : public Trigger
 {

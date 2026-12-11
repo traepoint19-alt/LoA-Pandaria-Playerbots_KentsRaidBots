@@ -61,6 +61,14 @@ public:
     bool Execute(Event event) override;
 };
 
+// Kor'kron Dark Shamans tank swap on Froststorm Strike: target Haromm; the class taunt then takes him.
+class MopSooShamansTankSwapAction : public AttackAction
+{
+public:
+    MopSooShamansTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop soo ds tank swap") {}
+    bool Execute(Event event) override;
+};
+
 // Walk to the unit MopSoo::ClickTarget names and click it: a Purifying Light orb (Norushen trial) or a landed
 // Crawler Mine (Iron Juggernaut stomp).
 class MopSooClickAction : public MovementAction

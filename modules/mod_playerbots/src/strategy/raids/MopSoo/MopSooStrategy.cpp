@@ -89,6 +89,16 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
     triggers.push_back(new TriggerNode("mop soo ij tank swap",
         NextAction::array(0, new NextAction("mop soo ij tank swap", ACTION_RAID + 4), nullptr)));
+
+    // --- Kor'kron Dark Shamans ---
+    // Out of Foul Stream; away from storms, tornadoes, falling ash and Ashen elementals; tanks swap Haromm on
+    // Froststorm Strike; DPS kill the wolves first (focus value).
+    triggers.push_back(new TriggerNode("mop soo ds line",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo ds ground",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo ds tank swap",
+        NextAction::array(0, new NextAction("mop soo ds tank swap", ACTION_RAID + 4), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

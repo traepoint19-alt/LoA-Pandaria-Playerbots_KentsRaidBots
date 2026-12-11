@@ -758,6 +758,65 @@ Creature* MineToStomp(Player* bot, Creature* jugg)
     return nullptr;
 }
 
+// --- Kor'kron Dark Shamans ---
+bool ShamansEngaged(Player* bot)
+{
+    for (uint32 entry : {SOO_NPC_HAROMM, SOO_NPC_KARDRIS})
+        if (Creature* c = bot->FindNearestCreature(entry, 150.0f))
+            if (c->IsAlive() && c->IsInCombat())
+                return true;
+
+    return false;
+}
+
+bool ShamansHazard(Player* bot, Hazard& out)
+{
+    if (Creature* haromm = bot->FindNearestCreature(SOO_NPC_HAROMM, 100.0f))
+        if (haromm->IsAlive() && CurrentCast(haromm, SOO_SPELL_FOUL_STREAM) && haromm->GetVictim() != bot &&
+            EscapeFromCone(haromm->GetPositionX(), haromm->GetPositionY(), haromm->GetOrientation(),
+                           DS_STREAM_HALF_ANGLE, DS_STREAM_LENGTH, 2.0f, bot->GetPositionX(), bot->GetPositionY(),
+                           out.x, out.y))
+        {
+            out.kind = HazardKind::DsLine;
+            return true;
+        }
+
+    struct GroundHazard
+    {
+        uint32 entry;
+        float radius;
+    };
+    GroundHazard const grounds[] = {
+        {SOO_NPC_TOXIC_STORM, SpellRadius(SOO_SPELL_TOXIC_STORM_AURA, DS_STORM_FALLBACK) + 1.5f},
+        {SOO_NPC_TOXIC_TORNADO, SpellRadius(SOO_SPELL_TOXIC_TORNADO, DS_TORNADO_FALLBACK) + 1.5f},
+        {SOO_NPC_FALLING_ASH, SpellRadius(SOO_SPELL_FALLING_ASH_EFF, DS_ASH_FALLBACK) + 1.5f},
+        {SOO_NPC_ASHEN_ELEMENTAL, DS_ELEMENTAL_AVOID}};
+    for (GroundHazard const& ground : grounds)
+    {
+        std::list<Creature*> found;
+        bot->GetCreatureListWithEntryInGrid(found, ground.entry, 50.0f);
+        for (Creature* c : found)
+            if (c && c->IsAlive() && SetAway(bot, c->GetPositionX(), c->GetPositionY(), ground.radius, out.x, out.y))
+            {
+                out.kind = HazardKind::DsGround;
+                return true;
+            }
+    }
+
+    return false;
+}
+
+ObjectGuid ShamansFocus(Player* bot)
+{
+    Creature* best = nullptr;
+    for (uint32 entry : {SOO_NPC_BLOODCLAW, SOO_NPC_DARKFANG})
+        if (Creature* wolf = NearestAttackable(bot, entry, 60.0f))
+            if (!best || wolf->GetHealthPct() < best->GetHealthPct())
+                best = wolf;
+
+    return best ? best->GetGUID() : ObjectGuid::Empty;
+}
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -895,6 +954,31 @@ bool JuggernautBlockTaunt(Player* bot)
     return OtherTankOn(bot, FindIronJuggernaut(bot)) && !JuggernautShouldTaunt(bot);
 }
 
+Creature* FindHaromm(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    Creature* haromm = bot->FindNearestCreature(SOO_NPC_HAROMM, 150.0f);
+    return haromm && haromm->IsAlive() && haromm->IsInCombat() ? haromm : nullptr;
+}
+
+bool ShamansShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindHaromm(bot));
+    if (!holder)
+        return false;
+
+    Aura const* strike = holder->GetAura(SOO_SPELL_FROSTSTORM_STRIKE);
+    return strike && strike->GetStackAmount() >= DS_SWAP_STACKS && !bot->HasAura(SOO_SPELL_FROSTSTORM_STRIKE);
+}
+
+bool ShamansBlockTaunt(Player* bot, Unit* currentTarget)
+{
+    Creature* haromm = FindHaromm(bot);
+    return haromm && currentTarget == haromm && OtherTankOn(bot, haromm) && !ShamansShouldTaunt(bot);
+}
+
 Creature* ClickTarget(Player* bot)
 {
     if (!bot || !bot->IsAlive() || bot->GetMapId() != SOO_MAP_ID)
@@ -1014,6 +1098,9 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (Creature* jugg = FindIronJuggernaut(bot))
         return IronJuggernautHazard(bot, jugg, out);
 
+    if (ShamansEngaged(bot))
+        return ShamansHazard(bot, out);
+
     return false;
 }
 
@@ -1043,6 +1130,9 @@ ObjectGuid ComputeFocusTarget(Player* bot)
 
     if (GalakrasEngaged(bot))
         return GalakrasFocus(bot);
+
+    if (ShamansEngaged(bot))
+        return ShamansFocus(bot);
 
     if (FindIronJuggernaut(bot))
     {
