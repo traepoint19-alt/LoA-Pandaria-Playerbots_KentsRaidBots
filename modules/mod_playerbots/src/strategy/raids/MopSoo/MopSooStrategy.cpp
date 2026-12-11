@@ -28,8 +28,8 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 3), nullptr)));
     triggers.push_back(new TriggerNode("mop soo im tank swap",
         NextAction::array(0, new NextAction("mop soo im tank swap", ACTION_RAID + 4), nullptr)));
-    triggers.push_back(new TriggerNode("mop soo im heal puddle",
-        NextAction::array(0, new NextAction("mop soo im heal puddle", ACTION_MEDIUM_HEAL + 2), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo heal npc",
+        NextAction::array(0, new NextAction("mop soo heal npc", ACTION_MEDIUM_HEAL + 2), nullptr)));
 
     // --- Fallen Protectors ---
     // Everybody out of Noxious Poison and Defiled Ground; all but the melee DPS into Sun's Dark Meditation field;
@@ -38,6 +38,21 @@ void MopSooStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
     triggers.push_back(new TriggerNode("mop soo fp field",
         NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 2), nullptr)));
+
+    // --- Norushen ---
+    // Out of the Blind Hatred beam and an Essence's Expel Corruption path; the least corrupted bot soaks Residual
+    // Corruption; tanks swap on Self Doubt; bots take the Purifying Light orbs into their trials; DPS kill
+    // Manifestations first and healers keep the trial allies alive (focus value / "mop soo heal npc").
+    triggers.push_back(new TriggerNode("mop soo nr beam",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 5), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo nr expel",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo nr soak",
+        NextAction::array(0, new NextAction("mop soo escape", ACTION_EMERGENCY + 1), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo nr tank swap",
+        NextAction::array(0, new NextAction("mop soo nr tank swap", ACTION_RAID + 4), nullptr)));
+    triggers.push_back(new TriggerNode("mop soo nr orb",
+        NextAction::array(0, new NextAction("mop soo nr take orb", ACTION_RAID + 3), nullptr)));
 }
 
 void MopSooStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

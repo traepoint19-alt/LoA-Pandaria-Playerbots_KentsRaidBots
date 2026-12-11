@@ -22,9 +22,14 @@ public:
         creators["mop soo im swirl"] = &MopSooTriggerContext::mop_soo_im_swirl;
         creators["mop soo im ground"] = &MopSooTriggerContext::mop_soo_im_ground;
         creators["mop soo im tank swap"] = &MopSooTriggerContext::mop_soo_im_tank_swap;
-        creators["mop soo im heal puddle"] = &MopSooTriggerContext::mop_soo_im_heal_puddle;
+        creators["mop soo heal npc"] = &MopSooTriggerContext::mop_soo_heal_npc;
         creators["mop soo fp field"] = &MopSooTriggerContext::mop_soo_fp_field;
         creators["mop soo fp ground"] = &MopSooTriggerContext::mop_soo_fp_ground;
+        creators["mop soo nr beam"] = &MopSooTriggerContext::mop_soo_nr_beam;
+        creators["mop soo nr expel"] = &MopSooTriggerContext::mop_soo_nr_expel;
+        creators["mop soo nr soak"] = &MopSooTriggerContext::mop_soo_nr_soak;
+        creators["mop soo nr tank swap"] = &MopSooTriggerContext::mop_soo_nr_tank_swap;
+        creators["mop soo nr orb"] = &MopSooTriggerContext::mop_soo_nr_orb;
         creators["mop soo focus target"] = &MopSooTriggerContext::mop_soo_focus_target;
     }
 
@@ -42,7 +47,7 @@ private:
         return new MopSooHazardTrigger(botAI, "mop soo im ground", MopSoo::HazardKind::ImGround);
     }
     static Trigger* mop_soo_im_tank_swap(PlayerbotAI* botAI) { return new MopSooImmerseusTankSwapTrigger(botAI); }
-    static Trigger* mop_soo_im_heal_puddle(PlayerbotAI* botAI) { return new MopSooHealPuddleTrigger(botAI); }
+    static Trigger* mop_soo_heal_npc(PlayerbotAI* botAI) { return new MopSooHealNpcTrigger(botAI); }
     static Trigger* mop_soo_fp_field(PlayerbotAI* botAI)
     {
         return new MopSooHazardTrigger(botAI, "mop soo fp field", MopSoo::HazardKind::FpField);
@@ -51,6 +56,20 @@ private:
     {
         return new MopSooHazardTrigger(botAI, "mop soo fp ground", MopSoo::HazardKind::FpGround);
     }
+    static Trigger* mop_soo_nr_beam(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo nr beam", MopSoo::HazardKind::NrBeam);
+    }
+    static Trigger* mop_soo_nr_expel(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo nr expel", MopSoo::HazardKind::NrExpel);
+    }
+    static Trigger* mop_soo_nr_soak(PlayerbotAI* botAI)
+    {
+        return new MopSooHazardTrigger(botAI, "mop soo nr soak", MopSoo::HazardKind::NrSoak);
+    }
+    static Trigger* mop_soo_nr_tank_swap(PlayerbotAI* botAI) { return new MopSooNorushenTankSwapTrigger(botAI); }
+    static Trigger* mop_soo_nr_orb(PlayerbotAI* botAI) { return new MopSooNorushenOrbTrigger(botAI); }
     static Trigger* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusTrigger(botAI); }
 };
 

@@ -63,9 +63,33 @@ bool MopSooImmerseusTankSwapAction::Execute(Event /*event*/)
     return Attack(immerseus);
 }
 
-bool MopSooHealPuddleAction::Execute(Event /*event*/)
+bool MopSooNorushenTankSwapAction::Execute(Event /*event*/)
 {
-    Creature* puddle = MopSoo::PuddleToHeal(bot);
+    Creature* amalgam = MopSoo::FindAmalgam(bot);
+    if (!amalgam || AI_VALUE(Unit*, "current target") == amalgam)
+        return false;
+
+    return Attack(amalgam);
+}
+
+bool MopSooNorushenOrbAction::Execute(Event /*event*/)
+{
+    Creature* orb = MopSoo::OrbToTake(bot);
+    if (!orb)
+        return false;
+
+    if (bot->GetExactDist2d(orb) > MopSoo::NR_ORB_CLICK_RANGE)
+        return MoveTo(orb->GetMapId(), orb->GetPositionX(), orb->GetPositionY(), orb->GetPositionZ(), false, false,
+                      false, true, MovementPriority::MOVEMENT_COMBAT);
+
+    bot->StopMoving();
+    orb->HandleSpellClick(bot);
+    return true;
+}
+
+bool MopSooHealNpcAction::Execute(Event /*event*/)
+{
+    Creature* puddle = MopSoo::CreatureToHeal(bot);
     if (!puddle)
         return false;
 

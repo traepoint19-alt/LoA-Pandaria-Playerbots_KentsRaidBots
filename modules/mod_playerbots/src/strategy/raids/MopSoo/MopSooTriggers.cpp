@@ -36,3 +36,12 @@ bool MopSooImmerseusTankSwapTrigger::IsActive()
     Unit* current = AI_VALUE(Unit*, "current target");
     return !current || current->GetEntry() != MopSoo::SOO_NPC_IMMERSEUS;
 }
+
+bool MopSooNorushenTankSwapTrigger::IsActive()
+{
+    if (!MopSoo::NorushenShouldTaunt(bot))
+        return false;
+
+    Unit* current = AI_VALUE(Unit*, "current target");
+    return !current || current->GetEntry() != MopSoo::SOO_NPC_AMALGAM;
+}

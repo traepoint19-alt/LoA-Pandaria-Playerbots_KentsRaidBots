@@ -34,7 +34,7 @@ float MopSooTauntMultiplier::GetValue(Action* action)
     if (!IsTaunt(action))
         return 1.0f;
 
-    return MopSoo::ImmerseusBlockTaunt(bot) ? 0.0f : 1.0f;
+    return MopSoo::ImmerseusBlockTaunt(bot) || MopSoo::NorushenBlockTaunt(bot) ? 0.0f : 1.0f;
 }
 
 float MopSooHazardMultiplier::GetValue(Action* action)

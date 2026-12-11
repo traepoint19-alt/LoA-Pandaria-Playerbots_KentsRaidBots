@@ -43,12 +43,28 @@ public:
     bool IsActive() override;
 };
 
-// Immerseus split: this healer has a Contaminated Puddle to heal.
-class MopSooHealPuddleTrigger : public Trigger
+// Norushen: a Self Doubt swap is due and this tank is not on the Amalgam yet.
+class MopSooNorushenTankSwapTrigger : public Trigger
 {
 public:
-    MopSooHealPuddleTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo im heal puddle") {}
-    bool IsActive() override { return MopSoo::PuddleToHeal(bot) != nullptr; }
+    MopSooNorushenTankSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo nr tank swap") {}
+    bool IsActive() override;
+};
+
+// Norushen: a Purifying Light orb is this bot's to take.
+class MopSooNorushenOrbTrigger : public Trigger
+{
+public:
+    MopSooNorushenOrbTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo nr orb") {}
+    bool IsActive() override { return MopSoo::OrbToTake(bot) != nullptr; }
+};
+
+// This healer has a puddle (Immerseus) or a trial ally (Norushen) to heal; see MopSoo::CreatureToHeal.
+class MopSooHealNpcTrigger : public Trigger
+{
+public:
+    MopSooHealNpcTrigger(PlayerbotAI* botAI) : Trigger(botAI, "mop soo heal npc") {}
+    bool IsActive() override { return MopSoo::CreatureToHeal(bot) != nullptr; }
 };
 
 #endif

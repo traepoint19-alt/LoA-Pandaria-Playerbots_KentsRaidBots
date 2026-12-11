@@ -16,8 +16,10 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 
+#include <algorithm>
 #include <cmath>
 #include <list>
+#include <vector>
 
 namespace MopSoo
 {
@@ -251,6 +253,151 @@ ObjectGuid ProtectorsFocus(Player* bot)
     return best ? best->GetGUID() : ObjectGuid::Empty;
 }
 
+// --- Norushen ---
+uint32 Corruption(Player* player) { return player->GetPower(POWER_ALTERNATE_POWER); }
+
+bool InTrial(Player* player)
+{
+    return player->GetPhaseMask() != 1 || player->HasAura(SOO_SPELL_TEST_DPS) || player->HasAura(SOO_SPELL_TEST_HEAL) ||
+           player->HasAura(SOO_SPELL_TEST_TANK);
+}
+
+bool AmalgamEngaged(Player* bot)
+{
+    Creature* amalgam = bot->FindNearestCreature(SOO_NPC_AMALGAM, 150.0f);
+    return amalgam && amalgam->IsAlive() && amalgam->IsInCombat();
+}
+
+// Step sideways out of the line from (ox, oy) to (tx, ty), to the side `sweep` (a direction) is not heading to.
+bool EscapeFromLine(Player* bot, float ox, float oy, float tx, float ty, float halfWidth, float sweepX, float sweepY,
+                    Hazard& out)
+{
+    float const lx = tx - ox;
+    float const ly = ty - oy;
+    float const len = std::hypot(lx, ly);
+    if (len < 0.5f)
+        return false;
+
+    float const dx = lx / len;
+    float const dy = ly / len;
+    float const bx = bot->GetPositionX() - ox;
+    float const by = bot->GetPositionY() - oy;
+    float const along = bx * dx + by * dy;
+    if (along < -1.0f || along > len + 1.0f)
+        return false;
+
+    float const lateral = -bx * dy + by * dx;  // + is the left of the line
+    if (std::fabs(lateral) >= halfWidth)
+        return false;
+
+    // the left normal is (-dy, dx); go to the side the sweep moves away from
+    float side = lateral >= 0.0f ? 1.0f : -1.0f;
+    float const sweepLeft = -sweepX * dy + sweepY * dx;
+    if (std::fabs(sweepLeft) > 0.1f)
+        side = sweepLeft > 0.0f ? -1.0f : 1.0f;
+
+    float const step = halfWidth + 1.5f;
+    out.x = ox + dx * along - dy * side * step;
+    out.y = oy + dy * along + dx * side * step;
+    return true;
+}
+
+bool NorushenHazard(Player* bot, Creature* amalgam, Hazard& out)
+{
+    if (InTrial(bot))
+        return false;
+
+    // Blind Hatred beam (purified players are immune)
+    if (!bot->HasAura(SOO_SPELL_PURIFIED_IMMUNE))
+        if (Creature* hatred = bot->FindNearestCreature(SOO_NPC_BLIND_HATRED, 100.0f))
+        {
+            float const o = hatred->GetOrientation();
+            float sweepX = 0.0f;
+            float sweepY = 0.0f;
+            if (hatred->isMoving())
+            {
+                sweepX = std::cos(o);
+                sweepY = std::sin(o);
+            }
+
+            if (EscapeFromLine(bot, amalgam->GetPositionX(), amalgam->GetPositionY(), hatred->GetPositionX(),
+                               hatred->GetPositionY(), NR_BEAM_HALF_WIDTH + NR_BEAM_MARGIN, sweepX, sweepY, out))
+            {
+                out.kind = HazardKind::NrBeam;
+                return true;
+            }
+        }
+
+    // Expel Corruption: an Essence's path to the Amalgam
+    std::list<Creature*> essences;
+    bot->GetCreatureListWithEntryInGrid(essences, SOO_NPC_ESSENCE_N, 60.0f);
+    for (Creature* essence : essences)
+        if (essence && essence->IsAlive() && CurrentCast(essence, SOO_SPELL_EXPEL_CORRUPTION) &&
+            EscapeFromCone(essence->GetPositionX(), essence->GetPositionY(), essence->GetAngle(amalgam),
+                           NR_EXPEL_HALF_ANGLE, essence->GetExactDist2d(amalgam) + 5.0f, 2.0f, bot->GetPositionX(),
+                           bot->GetPositionY(), out.x, out.y))
+        {
+            out.kind = HazardKind::NrExpel;
+            return true;
+        }
+
+    // Residual Corruption: the bot with the least Corruption soaks it
+    std::list<Creature*> residuals;
+    bot->GetCreatureListWithEntryInGrid(residuals, SOO_NPC_RESIDUAL_CORRUPTION, 80.0f);
+    Creature* residual = nullptr;
+    for (Creature* r : residuals)
+        if (r && r->IsAlive() && (!residual || bot->GetExactDist2d(r) < bot->GetExactDist2d(residual)))
+            residual = r;
+
+    if (!residual || Corruption(bot) > NR_SOAK_MAX_CORRUPTION || amalgam->GetVictim() == bot)
+        return false;
+
+    Player* soaker = nullptr;
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || !member->IsAlive() || !member->IsInWorld() || member->GetMapId() != bot->GetMapId() ||
+                !GET_PLAYERBOT_AI(member) || InTrial(member) || amalgam->GetVictim() == member ||
+                Corruption(member) > NR_SOAK_MAX_CORRUPTION)
+                continue;
+
+            if (!soaker || Corruption(member) < Corruption(soaker) ||
+                (Corruption(member) == Corruption(soaker) && member->GetGUID() < soaker->GetGUID()))
+                soaker = member;
+        }
+
+    if (soaker != bot || bot->GetExactDist2d(residual) < 1.0f)
+        return false;
+
+    out.x = residual->GetPositionX();
+    out.y = residual->GetPositionY();
+    out.kind = HazardKind::NrSoak;
+    return true;
+}
+
+ObjectGuid NorushenFocus(Player* bot)
+{
+    uint32 const* order = nullptr;
+    size_t count = 0;
+    static uint32 const dpsTrial[] = {SOO_NPC_MANIFEST_L, SOO_NPC_ESSENCE_L};
+    static uint32 const tankTrial[] = {SOO_NPC_TITANIC_CORRUPTION};
+    static uint32 const raid[] = {SOO_NPC_MANIFEST_N, SOO_NPC_ESSENCE_N};
+    if (bot->HasAura(SOO_SPELL_TEST_DPS))
+        order = dpsTrial, count = 2;
+    else if (bot->HasAura(SOO_SPELL_TEST_TANK))
+        order = tankTrial, count = 1;
+    else if (PlayerBotSpec::IsDps(bot) && !InTrial(bot))
+        order = raid, count = 2;
+
+    for (size_t i = 0; i < count; ++i)
+        if (Creature* add = NearestAttackable(bot, order[i], 80.0f))
+            return add->GetGUID();
+
+    return ObjectGuid::Empty;
+}
+
+
 bool ImmerseusEngaged(Player* bot)
 {
     Creature* immerseus = bot->FindNearestCreature(SOO_NPC_IMMERSEUS, 150.0f);
@@ -278,10 +425,25 @@ bool ImmerseusBlockTaunt(Player* bot)
     return OtherTankOn(bot, FindImmerseus(bot)) && !ImmerseusShouldTaunt(bot);
 }
 
-Creature* PuddleToHeal(Player* bot)
+Creature* CreatureToHeal(Player* bot)
 {
-    if (!bot || !bot->IsAlive() || !bot->IsInCombat() || bot->GetMapId() != SOO_MAP_ID || !PlayerBotSpec::IsHeal(bot) ||
-        !ImmerseusEngaged(bot))
+    if (!bot || !bot->IsAlive() || !bot->IsInCombat() || bot->GetMapId() != SOO_MAP_ID || !PlayerBotSpec::IsHeal(bot))
+        return nullptr;
+
+    // Norushen healer trial: keep Sun, Rook and Leven alive, lowest health first
+    if (bot->HasAura(SOO_SPELL_TEST_HEAL))
+    {
+        Creature* best = nullptr;
+        for (uint32 entry : {SOO_NPC_SUN_GC, SOO_NPC_ROOK_GC, SOO_NPC_LEVEN_GC})
+            if (Creature* ally = bot->FindNearestCreature(entry, 60.0f))
+                if (ally->IsAlive() && ally->GetHealthPct() < 100.0f &&
+                    (!best || ally->GetHealthPct() < best->GetHealthPct()))
+                    best = ally;
+
+        return best;
+    }
+
+    if (!ImmerseusEngaged(bot))
         return nullptr;
 
     if (Group* group = bot->GetGroup())
@@ -302,6 +464,114 @@ Creature* PuddleToHeal(Player* bot)
     return best;
 }
 
+Creature* FindAmalgam(Player* bot)
+{
+    if (!bot || bot->GetMapId() != SOO_MAP_ID)
+        return nullptr;
+
+    Creature* amalgam = bot->FindNearestCreature(SOO_NPC_AMALGAM, 150.0f);
+    return amalgam && amalgam->IsAlive() && amalgam->IsInCombat() ? amalgam : nullptr;
+}
+
+bool NorushenShouldTaunt(Player* bot)
+{
+    Player* holder = OtherTankOn(bot, FindAmalgam(bot));
+    if (!holder || InTrial(bot))
+        return false;
+
+    Aura const* doubt = holder->GetAura(SOO_SPELL_SELF_DOUBT);
+    return doubt && doubt->GetStackAmount() >= NR_SWAP_STACKS && !bot->HasAura(SOO_SPELL_SELF_DOUBT);
+}
+
+bool NorushenBlockTaunt(Player* bot)
+{
+    return OtherTankOn(bot, FindAmalgam(bot)) && !NorushenShouldTaunt(bot);
+}
+
+Creature* OrbToTake(Player* bot)
+{
+    Creature* amalgam = FindAmalgam(bot);
+    if (!amalgam || !bot->IsAlive() || InTrial(bot) || Corruption(bot) < NR_ORB_MIN_CORRUPTION)
+        return nullptr;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, SOO_NPC_PURIFYING_LIGHT, 100.0f);
+    std::vector<Creature*> orbs;
+    for (Creature* orb : found)
+        if (orb && orb->IsAlive() && orb->HasNpcFlag(UNIT_NPC_FLAG_SPELLCLICK))
+            orbs.push_back(orb);
+
+    if (orbs.empty())
+        return nullptr;
+
+    std::sort(orbs.begin(), orbs.end(), [](Creature* a, Creature* b) { return a->GetGUID() < b->GetGUID(); });
+
+    Group* group = bot->GetGroup();
+    if (!group)
+        return orbs.front();
+
+    // who is already in a trial, and how many healers are still out
+    bool healerIn = false;
+    bool tankIn = false;
+    uint32 healersOut = 0;
+    std::vector<Player*> candidates;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsAlive() || !member->IsInWorld() || member->GetMapId() != bot->GetMapId())
+            continue;
+
+        if (InTrial(member))
+        {
+            healerIn |= PlayerBotSpec::IsHeal(member);
+            tankIn |= PlayerBotSpec::IsTank(member);
+            continue;
+        }
+
+        if (PlayerBotSpec::IsHeal(member))
+            ++healersOut;
+
+        if (GET_PLAYERBOT_AI(member) && Corruption(member) >= NR_ORB_MIN_CORRUPTION && amalgam->GetVictim() != member)
+            candidates.push_back(member);
+    }
+
+    auto rank = [](Player* p) { return PlayerBotSpec::IsTank(p) ? 1 : PlayerBotSpec::IsHeal(p) ? 2 : 0; };
+    std::sort(candidates.begin(), candidates.end(), [&](Player* a, Player* b) {
+        if (rank(a) != rank(b))
+            return rank(a) < rank(b);
+        if (Corruption(a) != Corruption(b))
+            return Corruption(a) > Corruption(b);
+        return a->GetGUID() < b->GetGUID();
+    });
+
+    size_t index = 0;
+    for (Player* member : candidates)
+    {
+        if (PlayerBotSpec::IsTank(member))
+        {
+            if (tankIn)
+                continue;
+            tankIn = true;
+        }
+        else if (PlayerBotSpec::IsHeal(member))
+        {
+            if (healerIn || healersOut < 2)
+                continue;
+            healerIn = true;
+        }
+
+        if (index >= orbs.size())
+            return nullptr;
+
+        if (member == bot)
+            return orbs[index];
+
+        ++index;
+    }
+
+    return nullptr;
+}
+
 bool ComputeHazard(Player* bot, Hazard& out)
 {
     out = Hazard();
@@ -314,12 +584,22 @@ bool ComputeHazard(Player* bot, Hazard& out)
     if (ProtectorsEngaged(bot))
         return ProtectorsHazard(bot, out);
 
+    if (Creature* amalgam = FindAmalgam(bot))
+        return NorushenHazard(bot, amalgam, out);
+
     return false;
 }
 
 ObjectGuid ComputeFocusTarget(Player* bot)
 {
-    if (!bot || !bot->IsAlive() || bot->GetMapId() != SOO_MAP_ID || !PlayerBotSpec::IsDps(bot))
+    if (!bot || !bot->IsAlive() || bot->GetMapId() != SOO_MAP_ID)
+        return ObjectGuid::Empty;
+
+    // Norushen trials also give tanks a target, so this comes before the DPS-only bosses
+    if (AmalgamEngaged(bot) || bot->HasAura(SOO_SPELL_TEST_DPS) || bot->HasAura(SOO_SPELL_TEST_TANK))
+        return NorushenFocus(bot);
+
+    if (!PlayerBotSpec::IsDps(bot))
         return ObjectGuid::Empty;
 
     if (ImmerseusEngaged(bot))

@@ -37,11 +37,27 @@ public:
     bool Execute(Event event) override;
 };
 
-// Immerseus split: heal a Contaminated Puddle (as raids/MopToes heals Tsulong).
-class MopSooHealPuddleAction : public Action
+// Norushen tank swap on Self Doubt: target the Amalgam; the class taunt then takes him.
+class MopSooNorushenTankSwapAction : public AttackAction
 {
 public:
-    MopSooHealPuddleAction(PlayerbotAI* botAI) : Action(botAI, "mop soo im heal puddle") {}
+    MopSooNorushenTankSwapAction(PlayerbotAI* botAI) : AttackAction(botAI, "mop soo nr tank swap") {}
+    bool Execute(Event event) override;
+};
+
+// Norushen: walk to this bot's Purifying Light orb and click it (enters the Look Within trial).
+class MopSooNorushenOrbAction : public MovementAction
+{
+public:
+    MopSooNorushenOrbAction(PlayerbotAI* botAI) : MovementAction(botAI, "mop soo nr take orb") {}
+    bool Execute(Event event) override;
+};
+
+// Heals the unit MopSoo::CreatureToHeal names (as raids/MopToes heals Tsulong).
+class MopSooHealNpcAction : public Action
+{
+public:
+    MopSooHealNpcAction(PlayerbotAI* botAI) : Action(botAI, "mop soo heal npc") {}
     bool Execute(Event event) override;
 };
 

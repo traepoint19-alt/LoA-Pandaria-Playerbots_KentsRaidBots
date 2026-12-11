@@ -22,14 +22,18 @@ public:
         creators["mop soo escape"] = &MopSooActionContext::mop_soo_escape;
         creators["mop soo focus target"] = &MopSooActionContext::mop_soo_focus_target;
         creators["mop soo im tank swap"] = &MopSooActionContext::mop_soo_im_tank_swap;
-        creators["mop soo im heal puddle"] = &MopSooActionContext::mop_soo_im_heal_puddle;
+        creators["mop soo nr tank swap"] = &MopSooActionContext::mop_soo_nr_tank_swap;
+        creators["mop soo nr take orb"] = &MopSooActionContext::mop_soo_nr_take_orb;
+        creators["mop soo heal npc"] = &MopSooActionContext::mop_soo_heal_npc;
     }
 
 private:
     static Action* mop_soo_escape(PlayerbotAI* botAI) { return new MopSooEscapeAction(botAI); }
     static Action* mop_soo_focus_target(PlayerbotAI* botAI) { return new MopSooFocusAction(botAI); }
     static Action* mop_soo_im_tank_swap(PlayerbotAI* botAI) { return new MopSooImmerseusTankSwapAction(botAI); }
-    static Action* mop_soo_im_heal_puddle(PlayerbotAI* botAI) { return new MopSooHealPuddleAction(botAI); }
+    static Action* mop_soo_nr_tank_swap(PlayerbotAI* botAI) { return new MopSooNorushenTankSwapAction(botAI); }
+    static Action* mop_soo_nr_take_orb(PlayerbotAI* botAI) { return new MopSooNorushenOrbAction(botAI); }
+    static Action* mop_soo_heal_npc(PlayerbotAI* botAI) { return new MopSooHealNpcAction(botAI); }
 };
 
 #endif
