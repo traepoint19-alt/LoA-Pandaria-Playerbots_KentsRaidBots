@@ -247,7 +247,14 @@ std::optional<DungeonBossInfo> NextDungeonBossValue::Calculate()
 
         BossLiveState const state = LookupLive(liveness, info.entry);
         if (state.present && !state.alive)
+        {
+            // Pandaria fallback rows (BossSpawnIndex step 4) have no encounter
+            // bit that will ever flip, so latch the kill here: once the corpse
+            // despawns the boss must not look alive again.
+            if (info.kind == DungeonAnchorKind::Boss && info.encounterIndex >= 100)
+                context->GetValue<std::unordered_set<uint32>&>(DcKey::ClearedAnchors)->Get().insert(info.entry);
             continue;  // corpse — transient, will flip to completed
+        }
 
         cands.push_back(info);
     }
