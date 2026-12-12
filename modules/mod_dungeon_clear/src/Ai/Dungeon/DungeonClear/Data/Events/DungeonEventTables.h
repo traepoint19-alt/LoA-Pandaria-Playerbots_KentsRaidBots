@@ -5972,6 +5972,10 @@ void RegisterOculusRoster(std::vector<BossRosterPatch>& t);
 // spawn), skips Chess and Prince, and replaces Barnes and the Nightbane perch
 // with the event anchors that summon them. See KarazhanEvents.cpp.
 void RegisterKarazhanRoster(std::vector<BossRosterPatch>& t);
+// Pandaria port: path order and event-boss anchors for the Cataclysm and Mists
+// of Pandaria 5-player dungeons (and the Cataclysm Shadowfang Keep and
+// Deadmines). See PandariaRosters.cpp.
+void RegisterPandariaRosters(std::vector<BossRosterPatch>& t);
 
 // --- wing layouts (one appender per split map) ---------------------------
 // Records which boss credit-entries belong to which wing of a multi-wing map;
