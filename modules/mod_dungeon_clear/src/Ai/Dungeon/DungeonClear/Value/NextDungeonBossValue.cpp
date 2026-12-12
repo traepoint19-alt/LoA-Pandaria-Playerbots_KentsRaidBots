@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcKillLedger.h"
 #include "NextDungeonBossValue.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
 
@@ -37,6 +38,7 @@ namespace
     {
         bool present;
         bool alive;
+        bool anyDead = false;  // some copy of this entry lies dead on the map
     };
 
     // One pass over the creature store builds the liveness of every boss
@@ -63,6 +65,8 @@ namespace
             state.present = true;
             if (c->IsAlive())
                 state.alive = true;
+            else
+                state.anyDead = true;
         }
         return liveness;
     }
@@ -245,16 +249,21 @@ std::optional<DungeonBossInfo> NextDungeonBossValue::Calculate()
         if (DcAnchorDoneByInstanceScript(info, inst))
             continue;
 
+        // Pandaria port: a boss is done once any copy of its entry has died in
+        // this instance (kill ledger, or a corpse on the floor). Its encounter
+        // bit may never flip here (missing `instance_encounters` row, credit to
+        // another entry), and an entry can have a second, living copy on the
+        // map (Xin the Weaponmaster). Latch it so it stays done after the
+        // corpse despawns.
         BossLiveState const state = LookupLive(liveness, info.entry);
-        if (state.present && !state.alive)
+        if (info.kind == DungeonAnchorKind::Boss &&
+            (state.anyDead || DcKillLedger::Killed(map, info.entry)))
         {
-            // Pandaria fallback rows (BossSpawnIndex step 4) have no encounter
-            // bit that will ever flip, so latch the kill here: once the corpse
-            // despawns the boss must not look alive again.
-            if (info.kind == DungeonAnchorKind::Boss && info.encounterIndex >= 100)
-                context->GetValue<std::unordered_set<uint32>&>(DcKey::ClearedAnchors)->Get().insert(info.entry);
-            continue;  // corpse — transient, will flip to completed
+            context->GetValue<std::unordered_set<uint32>&>(DcKey::ClearedAnchors)->Get().insert(info.entry);
+            continue;
         }
+        if (state.present && !state.alive)
+            continue;  // corpse — transient, will flip to completed
 
         cands.push_back(info);
     }

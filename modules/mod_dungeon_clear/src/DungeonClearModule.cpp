@@ -88,6 +88,8 @@
 #include "Ai/Dungeon/DungeonClear/Util/DcCombatPurge.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcFirstContact.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcFollowerLifecycle.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcKillLedger.h"
+#include "Ai/Dungeon/DungeonClear/Data/BossSpawnIndex.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcLeaderSignal.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcPathWorker.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcPullBrake.h"
@@ -181,6 +183,9 @@ public:
             DcModule::LatchFromConf();
             if (DcModule::IsEnabled())
             {
+                uint32 const startMs = getMSTime();
+                BossSpawnIndex::Warm();
+                LOG_INFO("module", "mod-dungeon-clear: dungeon boss index built in {} ms", GetMSTimeDiffToNow(startMs));
                 new DungeonClearSpectatorMoverEndScript();
                 LOG_INFO("module", "mod-dungeon-clear: enabled; DungeonClear contexts are added to every bot.");
             }
@@ -288,6 +293,13 @@ public:
             DcLeaderSignal::NoteLeaderEnterCombat(player);
             DcFirstContact::OnEnterCombat(player, FirstEnemy(player));
         }
+    }
+
+    // Feeds the kill ledger (bots are players here, so their kills count).
+    void OnCreatureKill(Player* /*killer*/, Creature* killed) override
+    {
+        if (DcModule::IsEnabled())
+            DcKillLedger::Record(killed);
     }
 
     void OnLogout(Player* player) override

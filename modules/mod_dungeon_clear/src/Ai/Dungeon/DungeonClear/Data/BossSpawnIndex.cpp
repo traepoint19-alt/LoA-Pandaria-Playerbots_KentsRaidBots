@@ -7,6 +7,7 @@
 #include "BossSpawnIndex.h"
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <set>
 
@@ -148,6 +149,93 @@ void BossSpawnIndex::Build()
             info.y = data.posY;
             info.z = data.posZ;
             _store[MakeKey(row.mapId, row.difficulty)].push_back(info);
+        }
+    }
+
+    // 2b. Pandaria: fill in DBC encounters that `instance_encounters` leaves
+    //     out. The DB often lists only a dungeon's last boss (Temple of the
+    //     Jade Serpent had just the Sha of Doubt), so the earlier bosses,
+    //     whose doors gate the last one, were never routed to. Match such an
+    //     encounter to a spawn on its map by creature name. A gossip NPC (an
+    //     event starter such as Lorewalker Stonestep) becomes a travel
+    //     objective instead of a kill target.
+    {
+        auto lower = [](std::string v)
+        {
+            std::transform(v.begin(), v.end(), v.begin(), [](unsigned char c) { return std::tolower(c); });
+            return v;
+        };
+
+        // encounter indexes already known per map
+        std::unordered_map<uint32, std::set<uint32>> known;
+        for (auto const& kv : _store)
+            for (DungeonBossInfo const& info : kv.second)
+                known[info.mapId].insert(info.encounterIndex);
+
+        struct Missing { uint32 encounterIndex; std::set<int32> difficulties; std::string name; };
+        std::unordered_map<uint32, std::vector<Missing>> missingByMap;
+        for (uint32 i = 0; i < sDungeonEncounterStore.GetNumRows(); ++i)
+        {
+            DungeonEncounterEntry const* dbc = sDungeonEncounterStore.LookupEntry(i);
+            if (!dbc || !dbc->encounterName || !*dbc->encounterName)
+                continue;
+            auto const k = known.find(dbc->mapId);
+            if (k != known.end() && k->second.count(dbc->encounterIndex))
+                continue;
+            auto& list = missingByMap[dbc->mapId];
+            bool dup = false;
+            for (Missing& m : list)
+                if (m.encounterIndex == dbc->encounterIndex)
+                {
+                    m.difficulties.insert(dbc->difficulty);
+                    dup = true;
+                }
+            if (!dup)
+                list.push_back({dbc->encounterIndex, {dbc->difficulty}, lower(dbc->encounterName)});
+        }
+
+        if (!missingByMap.empty())
+        {
+            for (auto const& kv : spawns)
+            {
+                CreatureData const& data = kv.second;
+                auto const mit = missingByMap.find(data.mapId);
+                if (mit == missingByMap.end())
+                    continue;
+                uint32 const entry = DungeonClear::SpawnEntry(data);
+                CreatureTemplate const* tmpl = entry ? sObjectMgr->GetCreatureTemplate(entry) : nullptr;
+                if (!tmpl)
+                    continue;
+                std::string const name = lower(tmpl->Name);
+                for (Missing const& m : mit->second)
+                {
+                    if (m.name != name)
+                        continue;
+                    DungeonBossInfo info;
+                    info.entry = entry;
+                    info.encounterIndex = m.encounterIndex;
+                    info.name = tmpl->Name;
+                    info.mapId = data.mapId;
+                    info.x = data.posX;
+                    info.y = data.posY;
+                    info.z = data.posZ;
+                    if (tmpl->npcflag & UNIT_NPC_FLAG_GOSSIP)
+                        info.kind = DungeonAnchorKind::Objective;
+                    for (uint32 d = 0; d < MAX_DIFFICULTY; ++d)
+                    {
+                        // a DBC difficulty below 0 means "any"
+                        bool const anyDifficulty = *m.difficulties.begin() < 0;
+                        if (!anyDifficulty && !m.difficulties.count(int32(d)))
+                            continue;
+                        if (data.spawnMask ? !(data.spawnMask & (1u << d)) : d != 0)
+                            continue;
+                        // only into buckets this map really has
+                        if (anyDifficulty && !sDBCManager.GetMapDifficultyData(data.mapId, Difficulty(d)))
+                            continue;
+                        _store[MakeKey(data.mapId, Difficulty(d))].push_back(info);
+                    }
+                }
+            }
         }
     }
 

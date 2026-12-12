@@ -4,6 +4,7 @@
  */
 
 #include "DcPandariaCompat.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcKillLedger.h"
 #include "DungeonClearChatActions.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
 
@@ -834,8 +835,11 @@ bool DcBossesAction::Execute(Event event)
             continue;
         }
 
+        // Pandaria port: also the run's kill latch and the kill ledger (see
+        // NextDungeonBossValue) — the encounter bit may never flip here.
         bool const killed =
-            info.encounterIndex < 32 && (completedMask & (1u << info.encounterIndex)) != 0u;
+            (info.encounterIndex < 32 && (completedMask & (1u << info.encounterIndex)) != 0u) ||
+            cleared.count(info.entry) || DcKillLedger::Killed(bot->GetMap(), info.entry);
         bool const liveOnMap = DcTargeting::FindLiveCreatureOnMap(bot, info.entry) != nullptr;
         // Only scan a second time for a corpse when there's no live instance.
         bool const corpseOnMap =
