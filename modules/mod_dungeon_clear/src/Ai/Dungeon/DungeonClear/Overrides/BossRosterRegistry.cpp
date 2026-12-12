@@ -43,7 +43,10 @@ namespace
             RegisterBlackrockDepthsRoster(t);
             RegisterBlackrockSpireRoster(t);
             RegisterBlackwingLairRoster(t);
-            RegisterDeadminesRoster(t);
+            // Pandaria port: the AzerothCore Deadmines patch (Sneed's
+            // Shredder, the Iron Clad Door) describes the old instance; the
+            // Cataclysm Deadmines has other bosses. Its patch lives in
+            // RegisterPandariaRosters with the other rebuilt dungeons.
             RegisterWailingCavernsRoster(t);
             RegisterBlackfathomDeepsRoster(t);
             RegisterStratholmeRoster(t);
@@ -78,6 +81,7 @@ namespace
             RegisterTrialOfTheChampionRoster(t);
             RegisterOculusRoster(t);
             RegisterKarazhanRoster(t);
+            RegisterPandariaRosters(t);
             return t;
         }();
         return kPatches;

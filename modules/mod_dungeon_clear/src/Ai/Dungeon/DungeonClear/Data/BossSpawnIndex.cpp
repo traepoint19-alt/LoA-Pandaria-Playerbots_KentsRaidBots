@@ -221,13 +221,24 @@ void BossSpawnIndex::Build()
                     info.z = data.posZ;
                     if (tmpl->npcflag & UNIT_NPC_FLAG_GOSSIP)
                         info.kind = DungeonAnchorKind::Objective;
+                    // A friendly or neutral NPC that carries an encounter's
+                    // name (an event host the party cannot attack) is a place
+                    // to go to, not a kill target.
+                    if (FactionTemplateEntry const* ft = sFactionTemplateStore.LookupEntry(tmpl->faction))
+                        if (!ft->IsHostileToPlayers() &&
+                            (ft->IsNeutralToAll() || (ft->friendlyMask & FACTION_MASK_PLAYER)))
+                            info.kind = DungeonAnchorKind::Objective;
                     for (uint32 d = 0; d < MAX_DIFFICULTY; ++d)
                     {
-                        // a DBC difficulty below 0 means "any"
-                        bool const anyDifficulty = *m.difficulties.begin() < 0;
+                        // A DBC difficulty of -1 or 0 means "any": Cataclysm
+                        // and Pandaria rows use 0 (Shadowfang Keep, Halls of
+                        // Origination, Throne of the Tides...), older rows -1.
+                        bool const anyDifficulty = *m.difficulties.begin() <= 0;
                         if (!anyDifficulty && !m.difficulties.count(int32(d)))
                             continue;
-                        if (data.spawnMask ? !(data.spawnMask & (1u << d)) : d != 0)
+                        // spawnMask 0 is "no filter", as in step 2 (Deadmines'
+                        // Helix Gearbreaker and Vanessa VanCleef rows).
+                        if (data.spawnMask && !(data.spawnMask & (1u << d)))
                             continue;
                         // only into buckets this map really has
                         if (anyDifficulty && !sDBCManager.GetMapDifficultyData(data.mapId, Difficulty(d)))
