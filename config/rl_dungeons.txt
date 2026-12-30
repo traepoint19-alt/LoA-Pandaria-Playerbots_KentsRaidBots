@@ -1,0 +1,175 @@
+# Dungeons the bots can train in. Edit, then use 'rl dungeon reload' (party must be down).
+# Lines:  dungeon <key> / name / map / tele (game_tele name) / level / boss <entry> (one line each)
+#         trash <entry> (one line per kind) / trash_total <n> / speed <full_s> <zero_s> / stall <s> / timeout <s> / end
+# The FIRST dungeon below is the one selected after a server restart (Deadmines, level 20). Change it in the panel under 'Dungeon and level'.
+# Deadmines (Cataclysm version). Bosses in path order: Glubtok, Helix Gearbreaker, Foe Reaper 5000,
+# Admiral Ripsnarl, "Captain" Cookie, Vanessa VanCleef. Entries read from the server database and the
+# dungeon-clear roster. Trash list = hostile level 14-16 spawns (125 in total). trash_total, level,
+# speed, stall and timeout are first guesses; calibrate after the first clean run.
+dungeon deadmines
+name The Deadmines
+map 36
+tele Deadmines
+level 20
+boss 47162
+boss 47296
+boss 43778
+boss 47626
+boss 47739
+boss 49541
+# Boss positions (x y z) read from recorded runs; used by the 'bosses' order. Vanessa not recorded.
+boss_pos 47162 -193 -442 54
+boss_pos 47296 -304 -517 56
+boss_pos 43778 -210 -569 21
+boss_pos 47626 -62 -823 43
+boss_pos 47739 -88 -819 39
+# 0.19.0: watched objects. Roles cannon, lever and button can be clicked with the use order; door is only reported.
+go 16397 door
+go 16398 cannon -107.56 -659.67 7.21
+# Dungeon Clear's own boss list ends at Cookie (it never fights Vanessa), so the run ends when this boss dies.
+last_boss 47739
+trash 48522
+trash 48279
+trash 3947
+trash 48521
+trash 657
+trash 48445
+trash 48502
+trash 48505
+trash 48230
+trash 48417
+trash 48418
+trash 48262
+trash 48421
+trash 1732
+trash 48419
+trash 48229
+trash 48420
+trash 598
+trash_total 125
+speed 900 2400
+stall 600
+timeout 3000
+end
+
+dungeon rfc
+name Ragefire Chasm
+map 389
+tele RFC
+level 14
+boss 61408
+boss 61412
+boss 61463
+boss 61528
+# Boss positions (x y z) read from recorded runs; used by the 'bosses' order.
+boss_pos 61408 -285 -54 -61
+boss_pos 61412 -117 71 -21
+boss_pos 61463 -257 173 -16
+boss_pos 61528 -360 198 -22
+trash 61678
+trash 61672
+trash 61657
+trash 61658
+trash 61644
+trash 61705
+trash 61666
+trash_total 58
+speed 400 1200
+stall 300
+timeout 1500
+end
+
+# Entries and counts read from the server database by dungeon-scan2.cmd 43 wail (2026-12-23).
+# Bosses in encounter-bit order: Lady Anacondra, Lord Cobrahn, Kresh, Lord Pythas, Skum, Lord Serpentis, Verdan the Everliving,
+# then Mutanus the Devourer (3654), who has no spawn row: the Disciple of Naralex summons him at the end of the escort.
+# Trash list = hostile level 17-19 creatures (rank normal or elite), 111 spawns in total (first guess, includes 5 Evolving Ectoplasm).
+# trash_total, speed, stall and timeout are first guesses; calibrate after the first clean runs. boss_pos lines come from the first runs' traces.
+dungeon wc
+name Wailing Caverns
+map 43
+tele WC
+level 20
+boss 3671
+boss 3669
+boss 3653
+boss 3670
+boss 3674
+boss 3673
+boss 5775
+boss 3654
+last_boss 3654
+# Boss positions (x y z) read from the world database by wc-boss-pos.cmd (2026-12-28). Mutanus (3654) has no spawn row: the Disciple of Naralex summons him.
+boss_pos 3671 -55 275 -93
+boss_pos 3653 -72 350 -106
+boss_pos 3670 -45 372 -60
+boss_pos 3669 -151 414 -73
+boss_pos 3674 -232 -15 -106
+boss_pos 3673 -120 -24 -29
+boss_pos 5775 -104 13 -31
+trash 3840
+trash 3636
+trash 3637
+trash 5755
+trash 5761
+trash 5048
+trash 3640
+trash 5056
+trash 5756
+trash 5053
+trash 5055
+trash 8886
+trash_total 111
+speed 1200 3000
+stall 600
+timeout 3600
+end
+
+# Shadowfang Keep (Cataclysm version, 5 bosses, party level 20; bosses are level 21 elite). Entries and positions read from the server database by sfk-scan.cmd (2026-12-28).
+# Bosses in path order: Baron Ashbury, Baron Silverlaine, Commander Springvale, Lord Walden, Lord Godfrey. Entrance (areatrigger target) at (-228,2111,77), game_tele SFK.
+# Trash list = hostile level 18-21 elites plus the Frantic Geist and Dark Creeper spawns (134 spawns in total, first guess). Left out because I could not tell if they are hostile:
+# Forsaken Trooper (47865, level 13), Crown Apothecary (36885), Magistrate Henry Maleb (47862), Haunting Spirit (4958), and the rare Deathsworn Captain (3872).
+# trash_total, speed, stall and timeout are first guesses; calibrate after the first clean runs. No watched doors yet (go lines): add them if the first runs show a blocked door.
+dungeon sfk
+name Shadowfang Keep
+map 33
+tele SFK
+level 20
+boss 46962
+boss 3887
+boss 4278
+boss 46963
+boss 46964
+last_boss 46964
+boss_pos 46962 -256 2117 81
+boss_pos 3887 -266 2294 76
+boss_pos 4278 -225 2264 103
+boss_pos 46963 -150 2162 129
+boss_pos 46964 -83 2157 156
+trash 47030
+trash 3875
+trash 47031
+trash 47231
+trash 47134
+trash 3877
+trash 47143
+trash 3870
+trash 47232
+trash 47137
+trash 3873
+trash 47140
+trash 47135
+trash 47136
+trash 47145
+trash 47141
+trash 47146
+trash 47138
+trash 3865
+trash 3869
+trash 3864
+trash 47131
+trash 47132
+trash_total 134
+speed 1200 3000
+stall 600
+timeout 3600
+end

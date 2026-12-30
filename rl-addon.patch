@@ -1,0 +1,3862 @@
+diff --git a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Action/DungeonClearChatActions.cpp b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Action/DungeonClearChatActions.cpp
+index 1415957..6b459f9 100755
+--- a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Action/DungeonClearChatActions.cpp
++++ b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Action/DungeonClearChatActions.cpp
+@@ -66,6 +66,13 @@ namespace
+         Player* owner = const_cast<Event&>(event).getOwner();
+         if (!owner)
+             return false;
++        // RL episode runner (mod_rl_episode): the training harness has no human
++        // in the party, so it issues dc commands as the group's own tank bot
++        // with the event source "rl". Trusted only when the issuer is a member
++        // of this bot's group; chat/addon commands never use this source.
++        if (const_cast<Event&>(event).GetSource() == "rl" && bot && bot->GetGroup() &&
++            bot->GetGroup()->IsMember(owner->GetGUID()))
++            return true;
+         // Reject true bots, but allow self-bot players (a real player whose
+         // own PlayerbotAI has master == bot). Without this exception the
+         // moment a player enables bot self mode they would be silently
+diff --git a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/DungeonEventRegistry.cpp b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/DungeonEventRegistry.cpp
+index cf18eb2..e45adfe 100644
+--- a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/DungeonEventRegistry.cpp
++++ b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/DungeonEventRegistry.cpp
+@@ -168,6 +168,13 @@ EventBuilder& EventBuilder::ReportUse()
+     return *this;
+ }
+ 
++EventBuilder& EventBuilder::SearchSpiral()
++{
++    if (!_ev.steps.empty())
++        _ev.steps.back().spiralSearch = true;
++    return *this;
++}
++
+ EventBuilder& EventBuilder::CarryItem(uint32 itemId)
+ {
+     if (!_ev.steps.empty())
+diff --git a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/DungeonEventRegistry.h b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/DungeonEventRegistry.h
+index 4d41351..763a5c7 100644
+--- a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/DungeonEventRegistry.h
++++ b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/DungeonEventRegistry.h
+@@ -343,6 +343,11 @@ struct EventStep
+     // which is the path that fires loot, traps, summons and spell targets.
+     bool   reportUse{false};
+ 
++    // UseGameObject only (Pandaria port, training copy): when no GO of goEntry is within `radius` of the bot, walk an expanding ring
++    // search around (x, y) until it is in range: 6 points 20 yd out, then 12 points 40 yd out, and so on up to 5 rings, one new
++    // point every few seconds. (x, y) must be set. See DungeonEventExecutor SpiralPoint.
++    bool   spiralSearch{false};
++
+     // Gossip only. When set, the step WAITS (Running) while the target creature is
+     // still moving, so the bot never talks to an NPC mid-walk. Used when a scripted
+     // NPC walks to a final position before its gossip is meaningful (ZulFarrak's
+@@ -936,6 +941,8 @@ public:
+     // GameObject::Use() (see EventStep::reportUse). Chain after the step:
+     //   .UseGO(GO_LEVER, 80).ReportUse()
+     EventBuilder& ReportUse();
++    // Chain after UseGO(goEntry, radius, x, y, z): if the object is not found within `radius`, search outward in rings around (x, y).
++    EventBuilder& SearchSpiral();
+     // Put `itemId` in the clicker's bags (if missing) before the LAST-added UseGO
+     // step's click: for a GO whose script checks that the clicker carries a key
+     // item. Karazhan's Blackened Urn needs item 24140 once mod-individual-progression
+diff --git a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/Events/DeadminesEvents.cpp b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/Events/DeadminesEvents.cpp
+index e9f5054..6c4c612 100644
+--- a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/Events/DeadminesEvents.cpp
++++ b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/Events/DeadminesEvents.cpp
+@@ -40,20 +40,25 @@ void RegisterDeadminesEvents(std::vector<DungeonEvent>& out)
+ {
+     constexpr uint32 DM_GO_IRON_CLAD_DOOR = 16397;
+     constexpr uint32 DM_DOOR_OPEN_STATE   = 2;  // GO_STATE_ACTIVE_ALTERNATIVE
+-    constexpr uint32 DM_FIRE_CANNON_HOOK  = 2;  // ObjectiveHookRegistry id
++    constexpr uint32 DM_GO_CANNON         = 16398;
+ 
+     out.push_back(
+         EventBuilder(36, 1, "Iron Clad Door (Defias Cannon)")
+             .Anchored(/*encounterIndex*/ 3)
+             .Persistent()
+-            // 1. Step up onto the cannon (the objective's arrive radius may
+-            //    leave the tank ~10yd off; the cannon GO is at this spot).
++            // 1. Step up to the cannon. The spot is the Defias Cannon's spawn in
++            //    this server's world database (GO 16398 on map 36).
+             .MoveTo(-107.56f, -659.67f, 7.21f, /*radius*/ 5.0f)
+-            // 2. Fire it. The hook casts spell 6250 at the cannon GO -> its
+-            //    SmartAI opens the door + summons the Squallshapers.
+-            .Custom(DM_FIRE_CANNON_HOOK)
++            // 2. Click it. On this core the cannon runs go_defias_cannon (deadmines.cpp): its
++            //    OnGossipHello sets DATA_CANNON_EVENT, which fires the cannon and blasts the
++            //    Iron Clad Door open. No gunpowder and no spell are involved here. The click
++            //    finds the cannon by its entry within 40 yd; if it is not there, the tank
++            //    searches outward in rings around that spot (up to 4 minutes).
++            .UseGO(DM_GO_CANNON, /*searchRadius*/ 40.0f, -107.56f, -659.67f, 7.21f)
++            .SearchSpiral()
++            .Timeout(240000)
+             // 3. Hold until the Iron Clad Door is confirmed open, then the clear
+-            //    advances through it to Mr. Smite and the rest of the ship.
++            //    advances through it.
+             .WaitForGOState(DM_GO_IRON_CLAD_DOOR, DM_DOOR_OPEN_STATE)
+             .Timeout(30000)
+             .Build());
+diff --git a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/Events/PandariaRosters.cpp b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/Events/PandariaRosters.cpp
+index 958b31c..0170355 100644
+--- a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/Events/PandariaRosters.cpp
++++ b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Data/Events/PandariaRosters.cpp
+@@ -51,6 +51,13 @@ void RegisterPandariaRosters(std::vector<BossRosterPatch>& t)
+         p.add = {
+             MakeBossWithBit(47296, 36, "Helix Gearbreaker", -289.453f, -513.009f, 49.6785f,
+                             /*encounterIndex*/ 4, /*orderOverride*/ 2),
++            // The Iron Clad Door between the Foundry and the ship (Admiral Ripsnarl) is blasted open by
++            // clicking the Defias Cannon (GO 16398, script go_defias_cannon). Event 1 in DeadminesEvents
++            // does that. Same clear-order key as Ripsnarl (4): at equal keys an objective sorts before a
++            // boss, so the cannon comes right after Foe Reaper (3). encounterIndex 1 is Ripsnarl's bit.
++            MakeObjective(OBJ(1), /*encounterIndex*/ 1, 36, "Iron Clad Door",
++                          -107.56f, -659.67f, 7.21f, /*arriveRadius*/ 10.0f,
++                          /*gateEntry*/ 0, /*hook*/ 0, /*eventId*/ 1, /*orderOverride*/ 4),
+         };
+         p.reorder = { {47162, 1}, {43778, 3}, {47626, 4}, {47739, 5}, {49541, 6} };
+         t.push_back(std::move(p));
+diff --git a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Settings/DcSettingsRegistry.h b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Settings/DcSettingsRegistry.h
+index 8f131cd..0d743ce 100644
+--- a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Settings/DcSettingsRegistry.h
++++ b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Settings/DcSettingsRegistry.h
+@@ -109,6 +109,11 @@ inline constexpr DcSettingDef kDcSettings[] =
+ 
+     { "LootMinQuality",        DcType::UInt,   0,   0,   6,  true  },
+ 
++    // Loot only upgrades (RL training build). 1: a corpse is worth a stop only if it holds an item that
++    // this bot's own "item usage" check calls an equip or replace (an upgrade); quest items still qualify,
++    // and gold-only corpses are skipped. 0 (default): unchanged behaviour. Stacks with LootMinQuality.
++    { "LootUpgradesOnly",      DcType::Bool,   0,   0,   1,  true  },
++
+     // Better Loot Rolling. Master toggle for a set of fixes to mod-playerbots'
+     // automatic group-loot rolling. Server-only: read straight from conf by the
+     // playerbots loot-roll action (no per-run override — it governs self-bot
+diff --git a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Util/DcLootPolicy.cpp b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Util/DcLootPolicy.cpp
+index ced4311..22f7a16 100644
+--- a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Util/DcLootPolicy.cpp
++++ b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Util/DcLootPolicy.cpp
+@@ -19,6 +19,7 @@
+ #include "DungeonClearMath.h"
+ #include "DungeonClearTuning.h"
+ #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
++#include "ItemVisitors.h"   // ItemUsage enum (LootUpgradesOnly)
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdint>
+@@ -314,6 +315,7 @@ bool DcLootPolicy::CorpseHasTakeableLoot(Player* bot, Creature* creature, uint32
+         return true;  // can't classify -> never skip on our account
+ 
+     Loot const& loot = creature->loot;
++    bool const upgradesOnly = DcSettings::GetBool(bot, "LootUpgradesOnly");
+ 
+     // Bags full -> only money is takeable (it needs no slot). Managed bots
+     // auto-sell so this is rare, but it's a genuine un-finishable case the camp
+@@ -357,6 +359,16 @@ bool DcLootPolicy::CorpseHasTakeableLoot(Player* bot, Creature* creature, uint32
+         if (!questItem && proto->Quality < minQuality)
+             continue;
+ 
++        // LootUpgradesOnly: stop only for an item this bot would equip or use to replace what it wears.
++        if (!questItem && upgradesOnly)
++        {
++            ItemUsage const usage = botAI
++                ? botAI->GetAiObjectContext()->GetValue<ItemUsage>("item usage", item.itemid)->Get()
++                : ITEM_USAGE_NONE;
++            if (usage != ITEM_USAGE_EQUIP && usage != ITEM_USAGE_REPLACE)
++                continue;
++        }
++
+         if (bagsFull)
+             continue;  // would take it, but nowhere to put it
+ 
+@@ -366,7 +378,7 @@ bool DcLootPolicy::CorpseHasTakeableLoot(Player* bot, Creature* creature, uint32
+     // No qualifying item. Gold earns a stop ONLY with no quality floor set
+     // (minQuality 0 == stock "loot everything"); once a floor is set, gold-only
+     // corpses are skipped so the floor genuinely cuts the number of stops.
+-    return loot.gold > 0 && minQuality == 0;
++    return loot.gold > 0 && minQuality == 0 && !upgradesOnly;
+ }
+ 
+ std::string DcLootPolicy::DescribePendingBossLoot(Player* driver, std::vector<DungeonBossInfo> const& bosses)
+diff --git a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Util/DungeonEventExecutor.cpp b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Util/DungeonEventExecutor.cpp
+index e66cbb5..f935f05 100644
+--- a/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Util/DungeonEventExecutor.cpp
++++ b/modules/mod_dungeon_clear/src/Ai/Dungeon/DungeonClear/Util/DungeonEventExecutor.cpp
+@@ -191,6 +191,28 @@ namespace
+         prog.progressMs = nowMs;
+     }
+ 
++    // Ring search used by UseGameObject steps with spiralSearch: point number k (0, 1, 2 ...) around (cx, cy). Ring 1 has 6 points
++    // 20 yd out, ring 2 has 12 points 40 yd out, ring 3 has 18 points 60 yd out ... Returns false past the last ring.
++    constexpr float DC_EVENT_SPIRAL_STEP_YD = 20.0f;
++    constexpr uint32 DC_EVENT_SPIRAL_RINGS = 5;
++    constexpr uint32 DC_EVENT_SPIRAL_HOP_MS = 8000;   // a new search point every 8 s while the object is not in sight
++
++    bool SpiralPoint(uint32 k, float cx, float cy, float& ox, float& oy)
++    {
++        uint32 ring = 1;
++        while (ring <= DC_EVENT_SPIRAL_RINGS && k >= 6 * ring)
++        {
++            k -= 6 * ring;
++            ++ring;
++        }
++        if (ring > DC_EVENT_SPIRAL_RINGS)
++            return false;
++        float const angle = 6.2831853f * float(k) / float(6 * ring);
++        ox = cx + std::cos(angle) * DC_EVENT_SPIRAL_STEP_YD * float(ring);
++        oy = cy + std::sin(angle) * DC_EVENT_SPIRAL_STEP_YD * float(ring);
++        return true;
++    }
++
+     void HopTo(Player* bot, float x, float y, float z)
+     {
+         if (bot->isMoving())
+@@ -777,7 +799,27 @@ StepResult DungeonEventExecutor::RunStep(Player* bot, AiObjectContext* context,
+             float const search = step.radius > 0.0f ? step.radius : DC_EVENT_GO_SEARCH;
+             GameObject* go = bot->FindNearestGameObject(step.goEntry, search);
+             if (!go)
++            {
++                // Not in sight. With a ring search, walk outward around the step's (x, y) until the object is in range.
++                if (step.spiralSearch && (step.x != 0.0f || step.y != 0.0f))
++                {
++                    uint32 const hop = getMSTimeDiff(prog.stepStartMs, nowMs) / DC_EVENT_SPIRAL_HOP_MS;
++                    float sx = 0.0f, sy = 0.0f;
++                    if (SpiralPoint(hop, step.x, step.y, sx, sy))
++                    {
++                        static uint32 s_lastHop = 0xFFFFFFFFu;
++                        if (hop != s_lastHop)
++                        {
++                            s_lastHop = hop;
++                            LOG_INFO("playerbots.dungeonclear",
++                                     "[DC:{}] event-step Use GO {}: not within {:.0f}yd -> search point {} at ({:.1f}, {:.1f})",
++                                     bot->GetName(), step.goEntry, search, hop, sx, sy);
++                        }
++                        HopTo(bot, sx, sy, bot->GetPositionZ());
++                    }
++                }
+                 return StepResult::Running;  // not in range yet / not spawned
++            }
+             // Idempotent: a lever/door already in a non-READY (activated) state
+             // has been used — toggling it again would undo it (re-close the cell
+             // gate). Treat as already done so a restart of the step chain is safe.
+diff --git a/modules/mod_dungeon_clear/src/DcStrategyGate.cpp b/modules/mod_dungeon_clear/src/DcStrategyGate.cpp
+index 8635815..e42f877 100644
+--- a/modules/mod_dungeon_clear/src/DcStrategyGate.cpp
++++ b/modules/mod_dungeon_clear/src/DcStrategyGate.cpp
+@@ -16,6 +16,9 @@
+ #include "Playerbots.h"
+ #include "PlayerbotAI.h"
+ 
++#include <mutex>
++#include <set>
++
+ #include "Ai/Dungeon/DungeonClear/Action/DcActionShared.h"
+ #include "Ai/Dungeon/DungeonClear/Util/DcFollowerLifecycle.h"
+ #include "Ai/Dungeon/DungeonClear/Util/DcMovement.h"
+@@ -23,6 +26,9 @@
+ 
+ namespace
+ {
++    std::mutex g_holdMutex;                 // 0.20.2: bots held out of the DC strategies (see SetStripHold)
++    std::set<ObjectGuid> g_held;
++
+     char const* const kNonCombat = "dungeon clear";
+     char const* const kCombat    = "dungeon clear combat";
+ 
+@@ -59,6 +65,21 @@ namespace
+ 
+ namespace DcStrategyGate
+ {
++    void SetStripHold(ObjectGuid guid, bool hold)
++    {
++        std::lock_guard<std::mutex> lk(g_holdMutex);
++        if (hold)
++            g_held.insert(guid);
++        else
++            g_held.erase(guid);
++    }
++
++    bool IsStripHeld(ObjectGuid guid)
++    {
++        std::lock_guard<std::mutex> lk(g_holdMutex);
++        return g_held.count(guid) != 0;
++    }
++
+     void Reconcile(Player* bot)
+     {
+         // Master switch. With the module disabled nothing was ever registered
+@@ -76,7 +97,7 @@ namespace DcStrategyGate
+             return;  // real player (no bot AI) — nothing to gate
+ 
+         Map* map = bot->GetMap();
+-        bool const inDungeon = map && map->IsDungeon();
++        bool const inDungeon = map && map->IsDungeon() && !IsStripHeld(bot->GetGUID());   // 0.20.2: a held bot counts as "not in a dungeon"
+ 
+         bool const hasNon = botAI->HasStrategy(kNonCombat, BOT_STATE_NON_COMBAT);
+         bool const hasCmb = botAI->HasStrategy(kCombat, BOT_STATE_COMBAT);
+diff --git a/modules/mod_dungeon_clear/src/DcStrategyGate.h b/modules/mod_dungeon_clear/src/DcStrategyGate.h
+index e89ff57..6b19f74 100644
+--- a/modules/mod_dungeon_clear/src/DcStrategyGate.h
++++ b/modules/mod_dungeon_clear/src/DcStrategyGate.h
+@@ -6,6 +6,8 @@
+ #ifndef _DC_STRATEGY_GATE_H
+ #define _DC_STRATEGY_GATE_H
+ 
++#include "ObjectGuid.h"
++
+ class Player;
+ 
+ // Dungeon-gated install of the DC strategies. The whole module's per-tick cost
+@@ -127,6 +129,13 @@ namespace DcStrategyGate
+     // throttled cadence from the world tick. This is the correctness net for the
+     // reset-while-in-dungeon case described above.
+     void ReconcileAllBots();
++
++    // 0.20.2 (used by mod_rl_episode, order free_healer): keep one bot OUT of the DC strategies even while it is in a dungeon. A held bot is
++    // treated as "not in a dungeon" by Reconcile(), so the next call strips both DC strategies and tears the follower state down exactly as
++    // when a bot leaves a dungeon, and the sweep does not put them back until the hold is released. Releasing lets the sweep reinstall them
++    // within one interval. Thread-safe. Nothing else in the gate changes: with no bot held the behaviour is identical to before.
++    void SetStripHold(ObjectGuid guid, bool hold);
++    bool IsStripHeld(ObjectGuid guid);
+ }
+ 
+ #endif  // _DC_STRATEGY_GATE_H
+diff --git a/modules/mod_playerbots/src/Manager/PlayerbotMgr.cpp b/modules/mod_playerbots/src/Manager/PlayerbotMgr.cpp
+index a6683f2..5f2a580 100644
+--- a/modules/mod_playerbots/src/Manager/PlayerbotMgr.cpp
++++ b/modules/mod_playerbots/src/Manager/PlayerbotMgr.cpp
+@@ -145,6 +145,12 @@ void PlayerbotHolder::HandlePlayerBotLoginCallback(PlayerbotLoginQueryHolder con
+ 
+     // At login DBC locale should be what the server is set to use by default (as spells etc are hardcoded to ENUS this
+     // allows channels to work as intended)
++    // RL training fix: a character that logged out earlier can still have its old PlayerbotAI record in the map, pointing at
++    // a freed Player. Login sends SMSG_TIME_SYNC_REQ before OnBotLogin replaces that record, so the old record was used and
++    // bot->GetSession() read freed memory (SIGSEGV in HandleTimeSyncResp). If this character is not online, drop the record.
++    if (!ObjectAccessor::FindPlayer(botGUID))
++        sPlayerbotsMgr->RemovePlayerBotData(botGUID, true);
++
+     // Créer une session WorldSession pour le bot
+     WorldSession* botSession = new WorldSession(botAccountId, "", nullptr, AccountTypes::SEC_PLAYER, Expansions::EXPANSION_MISTS_OF_PANDARIA, 0, LOCALE_frFR, 0, false, false, true, true /*isBot, as AC*/);
+ 
+@@ -454,6 +460,7 @@ void PlayerbotHolder::LogoutPlayerBot(ObjectGuid guid)
+             botAI->TellMaster("Goodbye!");
+             { std::unique_lock<std::shared_mutex> guard(playerBotsMutex); playerBots.erase(guid); }                  // deletes bot player ptr inside this WorldSession PlayerBotMap
+             botWorldSessionPtr->LogoutPlayer(true);  // this will delete the bot Player object and PlayerbotAI object
++            sPlayerbotsMgr->RemovePlayerBotData(guid, true);  // RL training fix: do not leave a record that points at the freed Player
+             delete botWorldSessionPtr;               // finally delete the bot's WorldSession
+         }
+     }
+@@ -491,6 +498,7 @@ void PlayerbotHolder::DisablePlayerBot(ObjectGuid guid)
+ 
+         { std::unique_lock<std::shared_mutex> guard(playerBotsMutex); playerBots.erase(guid); }  // deletes bot player ptr inside this WorldSession PlayerBotMap
+ 
++        sPlayerbotsMgr->RemovePlayerBotData(guid, true);  // RL training fix: the record must not outlive the object deleted next
+         delete botAI;
+     }
+ }
+diff --git a/modules/mod_rl_episode/README.md b/modules/mod_rl_episode/README.md
+new file mode 100644
+index 0000000..bf63627
+--- /dev/null
++++ b/modules/mod_rl_episode/README.md
+@@ -0,0 +1,4 @@
++# mod_rl_episode
++
++Episode runner for reinforcement-learning dungeon training on the TRAINING server only.
++Step 1: skeleton (.rl status, .rl ping). See the project design doc for the plan.
+diff --git a/modules/mod_rl_episode/src/RlEpisode.cpp b/modules/mod_rl_episode/src/RlEpisode.cpp
+new file mode 100644
+index 0000000..7e409a6
+--- /dev/null
++++ b/modules/mod_rl_episode/src/RlEpisode.cpp
+@@ -0,0 +1,3452 @@
++/*
++ * mod_rl_episode - episode runner for reinforcement-learning dungeon training.
++ * TRAINING SERVER ONLY.
++ *
++ * Step 3 adds .rl run start|stop|status: one graded dungeon run (see below).
++ * Step 2: the fixed party. Five bots are logged in with no human master, set to
++ * the training level, geared, given a spec, grouped, and moved around.
++ *
++ *   .rl status            module version and state
++ *   .rl ping              "pong"
++ *   .rl party up          log in + prepare + group the five bots (stands in Orgrimmar)
++ *   .rl dungeon [key|list|reload]   show / choose / list / re-read the dungeon (data file etc/rl_dungeons.txt)
++ *   .rl level [n|auto]    show / set the bot level (auto = the dungeon's own default)
++ *   .rl party enter       release the group's old dungeon binding, teleport into the chosen dungeon
++ *   .rl party summon      inside the dungeon: bring every bot to the tank (revives the dead); "All present" when none was needed
++ *   .rl tune [list|set <Key> <n>|clear [Key]]  Dungeon Clear settings applied to every following run (whitelisted keys), recorded with each run
++ *   .rl party leave       teleport back to Orgrimmar
++ *   .rl party down        disband the group and log the bots out
++ *   .rl party status      one line per member
++ *
++ * Every command also works from the server console and SOAP (Console::Yes).
++ * Planned: step 3 runs and grades one dungeon run, step 4 loops runs.
++ */
++
++#include "BotFactory.h"
++#include "DungeonClearDispatch.h"
++#include "DcStrategyGate.h"
++#include "Ai/Dungeon/DungeonClear/Util/DcStatusPublisher.h"
++#include "Ai/Dungeon/DungeonClear/Util/DcLeaderSignal.h"
++#include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
++#include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
++#include "Chat.h"
++#include "DBCStores.h"
++#include "Creature.h"
++#include "GameObject.h"
++#include "CellImpl.h"
++#include "GridNotifiers.h"
++#include "GridNotifiersImpl.h"
++#include "Ai/Dungeon/DungeonClear/DcValueKeys.h"
++#include "LootObjectStack.h"
++#include "ChatCommand.h"
++#include "Group.h"
++#include "GroupMgr.h"
++#include "InstanceScript.h"
++#include "Map.h"
++#include "Log.h"
++#include "ObjectAccessor.h"
++#include "ObjectMgr.h"
++#include "Player.h"
++#include "Spell.h"
++#include "SpellInfo.h"
++#include "SpellMgr.h"
++#include "PlayerbotAI.h"
++#include "Playerbots.h"
++#include "RandomPlayerbotMgr.h"
++#include "ScriptMgr.h"
++#include "World.h"
++
++#include <algorithm>
++#include <atomic>
++#include <functional>
++#include <boost/asio.hpp>
++#include <memory>
++#include <chrono>
++#include <bitset>
++#include <cctype>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <ctime>
++#include <exception>
++#include <filesystem>
++#include <fstream>
++#include <list>
++#include <map>
++#include <mutex>
++#include <random>
++#include <set>
++#include <sstream>
++#include <string>
++#include <thread>
++#include <vector>
++#include <execinfo.h>
++#include <fcntl.h>
++#include <signal.h>
++#include <unistd.h>
++
++using namespace Trinity::ChatCommands;
++
++// Time scale for the world loop, in percent (100 = real time). Read by WorldUpdateLoop() in worldserver/Main.cpp,
++// which multiplies each tick's elapsed time by it. Set with 'rl speed'; always 100 after a restart.
++std::atomic<uint32> g_rlTimeScalePct{100};
++
++namespace
++{
++    // Same permission the playerbots `.bot` command and `.dc` use.
++    rbac::RBACPermissions const PERM_RL = static_cast<rbac::RBACPermissions>(1346);
++
++    char const* const RL_VERSION = "0.20.3 (step 16: healer flight data, logging only: new hx event line once per second in a fight (healer engine, strategies, spell known/cooldown/global-cooldown bits, current spell, stun/root/silence/sitting, attackers, master) and the same fields on healer_idle; step 15c: order free_healer holds the healer out of the Dungeon Clear strategies for one run (DcStrategyGate::SetStripHold); step 15b: crash breadcrumbs file logs/rl_crumbs.log + backtrace on a crash signal; healer_idle event lines; step 15: combat log: cast lines (bot spell casts), dmg lines (damage taken by each bot, per attacker, summed per sample), dealt lines (damage done by each bot), heal lines (healing between bots), spell lines (spell names, once per run), killer and recent damage on bot_died; step 14: world model: foes[] every hostile creature near the tank, gos[] watched objects, ev lines (creature and bot deaths, party combat, object state, boss kills), use order, go lines in the dungeon file; step 13: goto path mode (reach 400 yd, stuck judged by movement, result line with distance walked), bosses order, boss_pos lines, step 12: Dungeon Clear can stay off for a whole run (rl dcfree on), orders report the party combat state, step 11: whole-party exit marks the run invalid, revive and rescue rules can run log-only, gear saved and restored before every run, per-bot gear report with empty slots listed, revive and resume, run ends when the last boss dies by kill or by boss count, grade v3: trash worth 10, party sent back to where it was after leaving the dungeon, exit logged, dead or stranded bots rescued)";
++
++    // ---- settings --------------------------------------------------------------
++    char const* const STAGING_TELE = "Orgrimmar";   // game_tele row name where the party waits
++    char const* const DUNGEON_FILE = "../etc/rl_dungeons.txt";
++
++    // One dungeon, read from etc/rl_dungeons.txt (format described there).
++    struct Dungeon
++    {
++        std::string key;                 // short name used by 'rl dungeon <key>'
++        std::string name;                // display name
++        uint32 map = 0;
++        std::string tele;                // game_tele row name of the entrance
++        uint32 level = 14;               // default bot level for this dungeon
++        std::vector<uint32> bosses;      // boss creature entries (count = bosses in the dungeon)
++        struct BossPos { uint32 entry; float x, y, z; };
++        std::vector<BossPos> bossPos;    // optional "boss_pos <entry> <x> <y> <z>" lines (for the bosses order)
++        std::set<uint32> bossSet;
++        struct GoWatch { uint32 entry; std::string role; float x, y, z; bool hasPos; };
++        std::vector<GoWatch> goWatch;    // 0.19.0: optional "go <entry> <role> [x y z]" lines: objects the stream reports (gos[]) and the use order may touch (roles cannon, lever, button)
++        uint32 lastBoss = 0;             // when this boss dies the run ends as complete (0 = only when every boss is down)
++        std::set<uint32> trash;          // hostile trash entries that count
++        uint32 trashTotal = 0;           // total hostile trash spawns
++        uint32 speedFullS = 600;         // full speed bonus at or under this many seconds
++        uint32 speedZeroS = 1200;        // no speed bonus at or over this many seconds
++        uint32 stallS = 300;             // no progress this long ends the run
++        uint32 timeoutS = 1500;          // hard time limit
++    };
++
++    Dungeon BuiltinRfc();   // defined below
++
++    std::vector<Dungeon> g_dungeons;
++    size_t g_dgIdx = 0;
++    uint32 g_levelOverride = 0;          // 0 = use the dungeon's own level
++    bool g_dcFree = false;               // "rl dcfree on": the next runs never switch Dungeon Clear on (stays until turned off or restart)
++
++    Dungeon const& Dg()
++    {
++        if (g_dungeons.empty())
++        {
++            g_dungeons.push_back(BuiltinRfc());
++            g_dgIdx = 0;
++        }
++        return g_dungeons[g_dgIdx];
++    }
++    uint32 Level() { return g_levelOverride ? g_levelOverride : Dg().level; }
++
++    std::string Lower(std::string s)
++    {
++        for (char& c : s)
++            c = char(std::tolower(static_cast<unsigned char>(c)));
++        return s;
++    }
++
++    std::string Trim(std::string const& s)
++    {
++        size_t a = s.find_first_not_of(" \t\r\n");
++        if (a == std::string::npos)
++            return "";
++        size_t b = s.find_last_not_of(" \t\r\n");
++        return s.substr(a, b - a + 1);
++    }
++
++    // Names go into JSON and chat unescaped, so keep them plain.
++    std::string CleanName(std::string const& s)
++    {
++        std::string o;
++        for (char c : s)
++            if (c != '"' && c != '\\' && static_cast<unsigned char>(c) >= 32)
++                o.push_back(c);
++        return Trim(o);
++    }
++
++    // Where a bot is standing, as the game names it: "area / zone" (e.g. a dungeon wing and the dungeon), or just the zone.
++    std::string AreaLabel(Player* p)
++    {
++        if (!p)
++            return "";
++        AreaTableEntry const* a = sAreaTableStore.LookupEntry(p->GetAreaId());
++        if (!a || !a->area_name || !*a->area_name)
++            return "";
++        std::string out = a->area_name;
++        if (a->ParentAreaID)
++            if (AreaTableEntry const* z = sAreaTableStore.LookupEntry(a->ParentAreaID))
++                if (z->area_name && *z->area_name && out != z->area_name)
++                    out += std::string(" / ") + z->area_name;
++        return CleanName(out);
++    }
++
++    // What a bot is trying to loot right now, as a small JSON object for the trace ("" when it is not looting).
++    // Read-only: it only looks at the bot's own "can loot" / "loot target" values and the corpse's loot list.
++    std::string LootInfo(Player* b)
++    {
++        PlayerbotAI* ai = b ? GET_PLAYERBOT_AI(b) : nullptr;
++        if (!ai)
++            return "";
++        AiObjectContext* c = ai->GetAiObjectContext();
++        bool const can = c->GetValue<bool>(DcKey::Stock::CanLoot)->Get();
++        bool const hl = c->GetValue<bool>(DcKey::Stock::HasAvailableLoot)->Get();
++        LootObject t = c->GetValue<LootObject>(DcKey::Stock::LootTarget)->Get();
++        // No committed target but loot is waiting in the stack: look at the nearest entry instead.
++        if (t.IsEmpty() && hl)
++            if (LootObjectStack* st = c->GetValue<LootObjectStack*>(DcKey::Stock::AvailableLoot)->Get())
++                t = st->GetLoot(0);
++        if (!can && !hl && t.IsEmpty())
++            return "";
++        uint32 const skipped = uint32(c->GetValue<std::map<ObjectGuid, uint32>&>(DcKey::LootSkip)->Get().size());
++        std::ostringstream s;
++        s << "{\"can\":" << (can ? 1 : 0) << ",\"hl\":" << (hl ? 1 : 0) << ",\"skip\":" << skipped;
++        if (!t.IsEmpty())
++        {
++            if (Creature* cr = ai->GetCreature(t.guid))
++            {
++                uint32 n = 0, q = 0, quest = 0;
++                for (LootItem const& it : cr->loot.items)
++                {
++                    if (it.is_looted)
++                        continue;
++                    ++n;
++                    if (ItemTemplate const* pr = sObjectMgr->GetItemTemplate(it.itemid))
++                    {
++                        q = std::max<uint32>(q, pr->Quality);
++                        if (it.needs_quest || pr->StartQuest)
++                            ++quest;
++                    }
++                }
++                s << ",\"k\":\"c\",\"n\":\"" << CleanName(cr->GetName()) << "\",\"items\":" << n << ",\"q\":" << q
++                  << ",\"quest\":" << quest << ",\"gold\":" << (cr->loot.gold > 0 ? 1 : 0)
++                  << ",\"d\":" << int(b->GetDistance(cr));
++            }
++            else if (GameObject* go = ai->GetGameObject(t.guid))
++                s << ",\"k\":\"o\",\"n\":\"" << CleanName(go->GetName()) << "\",\"d\":" << int(b->GetDistance(go));
++            else
++                s << ",\"k\":\"?\"";
++        }
++        s << "}";
++        return s.str();
++    }
++
++    // The current dungeon's bosses as (entry, name), names from the creature templates.
++    std::vector<std::pair<uint32, std::string>> BossNames()
++    {
++        std::vector<std::pair<uint32, std::string>> out;
++        for (uint32 e : Dg().bosses)
++        {
++            CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(e);
++            out.emplace_back(e, t ? std::string(t->Name) : std::string("?"));
++        }
++        return out;
++    }
++
++    // [{"e":entry,"n":"name"},...] for the stream
++    std::string BossNamesJson()
++    {
++        std::string j = "[";
++        bool first = true;
++        for (auto const& b : BossNames())
++        {
++            j += std::string(first ? "" : ",") + "{\"e\":" + std::to_string(b.first) + ",\"n\":\"" + CleanName(b.second) + "\"}";
++            first = false;
++        }
++        return j + "]";
++    }
++
++    void FinishDungeon(Dungeon& d)
++    {
++        d.bossSet.clear();
++        for (uint32 e : d.bosses)
++            d.bossSet.insert(e);
++        if (d.speedZeroS <= d.speedFullS)
++            d.speedZeroS = d.speedFullS + 1;
++    }
++
++    Dungeon BuiltinRfc()
++    {
++        Dungeon d;
++        d.key = "rfc";
++        d.name = "Ragefire Chasm";
++        d.map = 389;
++        d.tele = "RFC";
++        d.level = 14;
++        d.bosses = { 61408, 61412, 61463, 61528 };
++        d.trash = { 61678, 61672, 61657, 61658, 61644, 61705, 61666 };
++        d.trashTotal = 58;
++        FinishDungeon(d);
++        return d;
++    }
++
++    // Reads the dungeon list. A missing or empty file leaves just the built-in Ragefire Chasm.
++    uint32 LoadDungeons()
++    {
++        std::string const keepKey = g_dungeons.empty() ? std::string() : Dg().key;
++        g_dungeons.clear();
++        std::ifstream in(DUNGEON_FILE);
++        if (!in.is_open())
++            in.open("etc/rl_dungeons.txt");
++        Dungeon cur;
++        bool open = false;
++        std::string line;
++        while (in.is_open() && std::getline(in, line))
++        {
++            size_t hash = line.find('#');
++            if (hash != std::string::npos)
++                line = line.substr(0, hash);
++            line = Trim(line);
++            if (line.empty())
++                continue;
++            std::istringstream ls(line);
++            std::string word;
++            ls >> word;
++            word = Lower(word);
++            std::string rest;
++            std::getline(ls, rest);
++            rest = Trim(rest);
++
++            if (word == "dungeon")
++            {
++                cur = Dungeon();
++                cur.key = Lower(CleanName(rest));
++                open = !cur.key.empty();
++            }
++            else if (!open)
++                continue;
++            else if (word == "end")
++            {
++                if (cur.map && !cur.tele.empty() && !cur.bosses.empty())
++                {
++                    if (cur.name.empty())
++                        cur.name = cur.key;
++                    FinishDungeon(cur);
++                    g_dungeons.push_back(cur);
++                }
++                else
++                    TC_LOG_ERROR("server.rl", "mod_rl_episode: dungeon '%s' skipped (needs map, tele and at least one boss)", cur.key.c_str());
++                open = false;
++            }
++            else if (word == "name")
++                cur.name = CleanName(rest);
++            else if (word == "map")
++                cur.map = uint32(std::strtoul(rest.c_str(), nullptr, 10));
++            else if (word == "tele")
++                cur.tele = CleanName(rest);
++            else if (word == "level")
++                cur.level = std::max<uint32>(1, std::min<uint32>(85, uint32(std::strtoul(rest.c_str(), nullptr, 10))));
++            else if (word == "boss")
++            {
++                if (uint32 e = uint32(std::strtoul(rest.c_str(), nullptr, 10)))
++                    cur.bosses.push_back(e);
++            }
++            else if (word == "boss_pos")
++            {
++                std::istringstream ps(rest);
++                uint32 e = 0;
++                double bx = 0, by = 0, bz = 0;
++                if (ps >> e >> bx >> by >> bz)
++                    cur.bossPos.push_back({ e, float(bx), float(by), float(bz) });
++            }
++            else if (word == "go")
++            {
++                std::istringstream gs(rest);
++                uint32 e = 0;
++                std::string role;
++                double gx = 0, gy = 0, gz = 0;
++                gs >> e >> role;
++                bool const hasPos = static_cast<bool>(gs >> gx >> gy >> gz);
++                if (e && !role.empty())
++                    cur.goWatch.push_back({ e, Lower(CleanName(role)), float(gx), float(gy), float(gz), hasPos });
++            }
++            else if (word == "last_boss")
++                cur.lastBoss = uint32(std::strtoul(rest.c_str(), nullptr, 10));
++            else if (word == "trash")
++            {
++                std::istringstream ts(rest);
++                uint32 e = 0, n = 0;
++                ts >> e >> n;
++                if (e)
++                {
++                    cur.trash.insert(e);
++                    cur.trashTotal += n;   // per-kind count is optional when trash_total is given
++                }
++            }
++            else if (word == "trash_total")
++                cur.trashTotal = uint32(std::strtoul(rest.c_str(), nullptr, 10));
++            else if (word == "speed")
++            {
++                std::istringstream ts(rest);
++                ts >> cur.speedFullS >> cur.speedZeroS;
++            }
++            else if (word == "stall")
++                cur.stallS = std::max<uint32>(30, uint32(std::strtoul(rest.c_str(), nullptr, 10)));
++            else if (word == "timeout")
++                cur.timeoutS = std::max<uint32>(60, uint32(std::strtoul(rest.c_str(), nullptr, 10)));
++        }
++        if (g_dungeons.empty())
++            g_dungeons.push_back(BuiltinRfc());
++        g_dgIdx = 0;
++        for (size_t i = 0; i < g_dungeons.size(); ++i)
++            if (g_dungeons[i].key == keepKey)
++                g_dgIdx = i;
++        TC_LOG_INFO("server.rl", "mod_rl_episode: %u dungeon(s) loaded, current '%s'",
++            uint32(g_dungeons.size()), Dg().key.c_str());
++        return uint32(g_dungeons.size());
++    }
++
++    struct Slot
++    {
++        uint8 cls;          // 1 warrior, 4 rogue, 5 priest, 8 mage ...
++        char const* spec;   // premade spec name, "" keeps whatever Randomize picked
++        ObjectGuid guid;
++    };
++
++    // Slot 0 is the tank and becomes the group leader.
++    std::vector<Slot> g_slots;
++
++    enum class PartyState { Down, LoggingIn, Prepping, Ready };
++    PartyState g_state = PartyState::Down;
++    uint32 g_accum = 0;       // ms since last tick
++    uint32 g_stateMs = 0;     // ms spent in the current state
++    size_t g_prepIdx = 0;
++    uint32 g_prepWaitMs = 0;
++
++
++    // ---- run settings and state (step 3) ------------------------------------
++    uint32 const WIPE_GRACE_MS = 15000;     // all five dead this long = wipe
++    // Stall and timeout limits, boss and trash lists come from the chosen dungeon (Dg()).
++
++    struct BossKill { uint32 entry; uint32 tMs; };
++
++    struct Run
++    {
++        bool active = false;
++        uint32 id = 0;                 // unix time of the start
++        uint32 instanceId = 0;
++        uint32 elapsedMs = 0;
++        uint32 lastProgressMs = 0;
++        uint32 lastExploreMs = 0;          // last time the tank entered a map cell it had not been in before
++        std::set<uint64> cells;            // map cells the tank has visited (8 yd squares, 8 yd high bands)
++        uint32 allDeadMs = 0;
++        uint32 trash = 0;
++        uint32 deaths = 0;
++        std::vector<BossKill> bosses;
++        std::map<uint32, uint32> kills;    // entry -> count
++        std::vector<bool> wasAlive;        // per party slot
++        std::chrono::steady_clock::time_point realStart;   // wall clock at the start
++        uint32 speedPct = 100;             // world time scale during this run
++        std::map<std::string, double> tune;   // Dungeon Clear settings this run used (copied from g_tune at the start)
++        ObjectGuid tuneOwner;              // run owner the overrides were stored under (for ClearRun)
++        float ilvlStart = 0.0f;            // party average equipped item level when the run started (0 = not measured)
++        uint64 wealthStart = 0;            // party gold plus vendor value of every item carried or worn, in copper, at the start
++        std::string gearStart;             // per-bot gear report (JSON array) taken when the run started
++        uint32 revives = 0;                // times the module revived the party and switched Dungeon Clear back on
++        uint32 dcOffMs = 0;                // how long Dungeon Clear has been off during this run (it switches itself off after some deaths)
++        bool resuming = false;             // party revived, waiting to send 'dc on'
++        uint32 resumeAtMs = 0;             // run time at which to send 'dc on'
++        bool hasLastPos = false;           // the tank's last position inside the dungeon is known
++        float lastX = 0.0f, lastY = 0.0f, lastZ = 0.0f, lastO = 0.0f;
++        uint32 lastPosMs = 0;              // run time of that position
++        bool outLogged = false;            // the party is outside the dungeon and that has been logged
++        std::string dcLastLine;            // Dungeon Clear's latest "state: detail" text seen inside the dungeon
++        std::vector<std::string> dcHistory;   // the last few distinct Dungeon Clear lines, each with its run time
++        uint32 deadMs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };     // per party slot: how long it has been dead without a break
++        uint32 outMs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };      // per party slot: how long it has been off the dungeon map without a break
++        uint32 rescues[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };    // per party slot: times it was brought back this run
++        uint32 rescuesTotal = 0;
++        bool scaffoldLog = false;          // revive and rescue rules only log what they would do (set per run by the 'scaffold' order)
++        bool dcFree = false;               // this run never switched Dungeon Clear on (copied from g_dcFree at start)
++        uint32 combatMs = 0;               // how long some living bot has been in combat without a break (seconds x 1000)
++        uint32 partyExits = 0;             // times 4 or more living party members were seen outside the dungeon at once
++        bool invalidExit = false;          // the run is flagged invalid because of that (the learner skips it)
++        uint32 wouldRevive = 0;            // log-only mode: revives that would have happened
++        uint32 wouldRescue = 0;            // log-only mode: rescues that would have happened
++        bool wouldReviveLogged = false;    // log-only mode: the current 'would revive' has been logged
++    };
++    Run g_run;
++
++    // ---- Dungeon Clear tuning: a small whitelist of its per-run settings (DcSettingsRegistry.h) ----
++    struct TuneKey { char const* name; double lo; double hi; };
++    TuneKey const TUNE_KEYS[] =
++    {
++        { "LootMinQuality", 0, 6 },          // 0 = loot everything, 1 = common+, 2 = uncommon+, 3 = rare+ ..., 6 = no looting at all (quest items still)
++        { "LootUpgradesOnly", 0, 1 },        // 1 = stop only for items that are an upgrade for that bot (needs the training copy of Dungeon Clear, patched)
++        { "RestHealthPct", 0, 100 },         // party waits until everyone is above this health (0 = Dungeon Clear's own default)
++        { "RestManaPct", 0, 100 },           // same for mana
++        { "SmartRest", 0, 1 },               // 1 = rest rarely but to full
++        { "SmartRestHealthPct", 0, 100 },
++        { "SmartRestDpsManaPct", 0, 100 },
++        { "SmartRestHealerManaPct", 0, 100 },
++        { "PartyMaxSpread", 10, 120 },       // yards the party may spread before the tank waits
++    };
++    std::map<std::string, double> g_tune;    // chosen with 'rl tune set', applied at the next 'rl run start'
++
++    TuneKey const* FindTuneKey(std::string const& name)
++    {
++        std::string const l = Lower(name);
++        for (TuneKey const& k : TUNE_KEYS)
++            if (Lower(k.name) == l)
++                return &k;
++        return nullptr;
++    }
++
++    std::string TuneJson(std::map<std::string, double> const& m)
++    {
++        std::ostringstream o;
++        o << "{";
++        bool first = true;
++        for (auto const& kv : m)
++        {
++            o << (first ? "" : ",") << "\"" << kv.first << "\":" << kv.second;
++            first = false;
++        }
++        o << "}";
++        return o.str();
++    }
++
++    // ---- local live stream: JSON lines over TCP, one line per trace record (step 7a) ----
++    // Listens on a fixed port inside the container; docker publishes it on 127.0.0.1 only. Read-only, never blocks:
++    // a client that cannot keep up is dropped rather than slowing the server.
++    uint16 const RL_STREAM_PORT = 7979;
++    namespace rlnet
++    {
++        using boost::asio::ip::tcp;
++
++        struct Client
++        {
++            std::unique_ptr<tcp::socket> sock;
++            std::string in;               // bytes received, not yet a full line
++            bool authed = false;          // sent the right token
++            std::chrono::steady_clock::time_point lastOrder{};
++            uint32 bad = 0;               // wrong tokens and malformed lines
++        };
++
++        boost::asio::io_context g_io;
++        std::unique_ptr<tcp::acceptor> g_acc;
++        std::vector<Client> g_clients;
++        std::string g_token;              // empty = orders disabled
++        uint32 const MAX_CLIENTS = 4;
++
++        void LoadToken()
++        {
++            g_token.clear();
++            std::ifstream f("../etc/rl_stream_token.txt");
++            std::string t;
++            if (f.is_open() && std::getline(f, t))
++            {
++                while (!t.empty() && (t.back() == '\r' || t.back() == ' ' || t.back() == '\t'))
++                    t.pop_back();
++                if (t.size() >= 16 && t.size() <= 128)
++                    g_token = t;
++            }
++            TC_LOG_INFO("server.rl", "mod_rl_episode: stream orders %s", g_token.empty() ? "disabled (no token file)" : "enabled");
++        }
++
++        // First string value of "key" in a flat one-line JSON object ("" when absent or when it holds an escape).
++        std::string JsonStr(std::string const& line, char const* key)
++        {
++            std::string const k = std::string("\"") + key + "\"";
++            size_t p = line.find(k);
++            if (p == std::string::npos)
++                return "";
++            p = line.find(':', p + k.size());
++            if (p == std::string::npos)
++                return "";
++            p = line.find('"', p + 1);
++            if (p == std::string::npos)
++                return "";
++            size_t const e = line.find('"', p + 1);
++            if (e == std::string::npos)
++                return "";
++            std::string v = line.substr(p + 1, e - p - 1);
++            if (v.find('\\') != std::string::npos)
++                return "";
++            return v;
++        }
++
++        // Numeric value of a key ("x":123.5); false if missing or not a finite number.
++        bool JsonNum(std::string const& line, char const* key, double& out)
++        {
++            std::string const k = std::string("\"") + key + "\"";
++            size_t p = line.find(k);
++            if (p == std::string::npos)
++                return false;
++            p = line.find(':', p + k.size());
++            if (p == std::string::npos)
++                return false;
++            char const* start = line.c_str() + p + 1;
++            char* end = nullptr;
++            double const v = std::strtod(start, &end);
++            if (end == start || !std::isfinite(v))
++                return false;
++            out = v;
++            return true;
++        }
++
++        bool SameToken(std::string const& a)
++        {
++            if (g_token.empty() || a.size() != g_token.size())
++                return false;
++            unsigned char diff = 0;
++            for (size_t i = 0; i < a.size(); ++i)
++                diff |= static_cast<unsigned char>(a[i] ^ g_token[i]);
++            return diff == 0;
++        }
++
++        void Start()
++        {
++            LoadToken();
++            try
++            {
++                g_acc = std::make_unique<tcp::acceptor>(g_io, tcp::endpoint(tcp::v4(), RL_STREAM_PORT), true);
++                g_acc->non_blocking(true);
++                TC_LOG_INFO("server.rl", "mod_rl_episode: live stream listening on port %u", uint32(RL_STREAM_PORT));
++            }
++            catch (std::exception const& e)
++            {
++                g_acc.reset();
++                TC_LOG_ERROR("server.rl", "mod_rl_episode: live stream could not start: %s", e.what());
++            }
++        }
++
++        bool WriteAll(tcp::socket& s, std::string const& line)
++        {
++            boost::system::error_code ec;
++            size_t const n = s.write_some(boost::asio::buffer(line), ec);
++            return !ec && n == line.size();      // a partial line would corrupt the stream, so it counts as a failure
++        }
++
++        void Drop(size_t i)
++        {
++            boost::system::error_code ec;
++            g_clients[i].sock->close(ec);
++            g_clients.erase(g_clients.begin() + i);
++            TC_LOG_INFO("server.rl", "mod_rl_episode: stream client dropped (%u left)", uint32(g_clients.size()));
++        }
++
++        void Send(std::string line)
++        {
++            if (g_clients.empty())
++                return;
++            line += "\n";
++            for (size_t i = 0; i < g_clients.size();)
++            {
++                if (WriteAll(*g_clients[i].sock, line))
++                    ++i;
++                else
++                    Drop(i);
++            }
++        }
++
++        // Accept new clients, read their lines, and answer them. `onOrder` handles one order line from an
++        // authenticated client and returns the reply line. Everything is non-blocking.
++        template <class HelloFn, class OrderFn>
++        void Poll(HelloFn makeHello, OrderFn onOrder)
++        {
++            if (!g_acc)
++                return;
++            for (int i = 0; i < 4; ++i)
++            {
++                Client c;
++                c.sock = std::make_unique<tcp::socket>(g_io);
++                boost::system::error_code ec;
++                g_acc->accept(*c.sock, ec);
++                if (ec)
++                    break;
++                c.sock->non_blocking(true, ec);
++                if (g_clients.size() >= MAX_CLIENTS || !WriteAll(*c.sock, makeHello(!g_token.empty()) + "\n"))
++                    continue;
++                g_clients.push_back(std::move(c));
++                TC_LOG_INFO("server.rl", "mod_rl_episode: stream client connected (%u now)", uint32(g_clients.size()));
++            }
++            for (size_t i = 0; i < g_clients.size();)
++            {
++                Client& c = g_clients[i];
++                char buf[1024];
++                boost::system::error_code ec;
++                size_t n = c.sock->read_some(boost::asio::buffer(buf), ec);
++                if (ec && ec != boost::asio::error::would_block)
++                {
++                    Drop(i);
++                    continue;
++                }
++                bool drop = false;
++                if (!ec && n)
++                {
++                    c.in.append(buf, n);
++                    if (c.in.size() > 4096)
++                        drop = true;                         // far longer than any order: not our client
++                }
++                size_t nl;
++                while (!drop && (nl = c.in.find('\n')) != std::string::npos)
++                {
++                    std::string line = c.in.substr(0, nl);
++                    c.in.erase(0, nl + 1);
++                    while (!line.empty() && line.back() == '\r')
++                        line.pop_back();
++                    if (line.empty())
++                        continue;
++                    std::string reply;
++                    if (g_token.empty())
++                        reply = "{\"type\":\"ack\",\"ok\":0,\"msg\":\"orders are disabled on this server\"}";
++                    else if (!c.authed)
++                    {
++                        if (SameToken(JsonStr(line, "auth")))
++                        {
++                            c.authed = true;
++                            reply = "{\"type\":\"ack\",\"ok\":1,\"msg\":\"authenticated\"}";
++                        }
++                        else
++                        {
++                            reply = "{\"type\":\"ack\",\"ok\":0,\"msg\":\"authenticate first with the token\"}";
++                            if (++c.bad >= 5)
++                                drop = true;
++                        }
++                    }
++                    else
++                    {
++                        auto const now = std::chrono::steady_clock::now();
++                        if (now - c.lastOrder < std::chrono::milliseconds(250))
++                            reply = "{\"type\":\"ack\",\"ok\":0,\"msg\":\"too fast, wait 250 ms between orders\"}";
++                        else
++                        {
++                            c.lastOrder = now;
++                            reply = onOrder(line);
++                        }
++                    }
++                    if (!reply.empty() && !WriteAll(*c.sock, reply + "\n"))
++                        drop = true;
++                }
++                if (drop)
++                    Drop(i);
++                else
++                    ++i;
++            }
++        }
++    }
++
++    // ---- run limits that end a run early (step 7a) ----
++    uint32 g_noProgressS = 0;      // 0 = off; otherwise end the run when the tank enters no new map cell and nothing is killed for this long
++    std::string g_lastResult = "no run yet";
++
++    char const* StateName(PartyState s)
++    {
++        switch (s)
++        {
++            case PartyState::Down:      return "Down";
++            case PartyState::LoggingIn: return "LoggingIn";
++            case PartyState::Prepping:  return "Prepping";
++            case PartyState::Ready:     return "Ready";
++        }
++        return "?";
++    }
++
++    // 0.20.2: see ApplyFreeHealer (declared here because the healer_idle line reads it)
++    uint32 g_freeHealerRun = 0;                  // run id it was ordered for (0 = off)
++    ObjectGuid g_freeHealerHeld;                 // the guid currently held
++
++    // ---- 0.20.1 crash breadcrumbs ----
++    // The world server has exited (SIGSEGV) four or five times while the five bots log in between runs, with nothing in Server.log. Every
++    // step of the party build, and every bot login the core reports, is written to ../logs/rl_crumbs.log with the server uptime, the
++    // process memory (VmRSS) and a thread number. The file is opened, written and closed on every line, so the last line survives a crash.
++    // A crash signal handler adds a backtrace (frame offsets inside the worldserver binary: resolve with addr2line -e worldserver -f -C).
++    // Read only with respect to the game: nothing here touches a Player or a Group.
++    std::mutex g_crumbMutex;
++    char g_crumbPath[600] = "";
++
++    long RssMb()
++    {
++        long kb = -1;
++        if (FILE* f = fopen("/proc/self/status", "r"))
++        {
++            char line[200];
++            while (fgets(line, sizeof(line), f))
++                if (!strncmp(line, "VmRSS:", 6))
++                {
++                    kb = atol(line + 6);
++                    break;
++                }
++            fclose(f);
++        }
++        return kb < 0 ? -1 : kb / 1024;
++    }
++
++    void Crumb(char const* step, std::string const& detail = std::string())
++    {
++        if (!g_crumbPath[0])
++            return;
++        std::lock_guard<std::mutex> lk(g_crumbMutex);
++        time_t const now = time(nullptr);
++        struct tm tmv;
++        localtime_r(&now, &tmv);
++        char stamp[16];
++        strftime(stamp, sizeof(stamp), "%H:%M:%S", &tmv);
++        char line[500];
++        snprintf(line, sizeof(line), "%s up=%us rss=%ldMB thr=%zu %s %s\n", stamp, uint32(sWorld->GetUptime()), RssMb(),
++                 std::hash<std::thread::id>()(std::this_thread::get_id()) % 100000, step, detail.c_str());
++        if (FILE* f = fopen(g_crumbPath, "a"))
++        {
++            fputs(line, f);
++            fflush(f);
++            fclose(f);
++        }
++    }
++
++    struct sigaction g_oldAbort;
++
++    void CrashSignalHandler(int sig)
++    {
++        static volatile sig_atomic_t s_in = 0;
++        if (!s_in)
++        {
++            s_in = 1;
++            int const fd = open(g_crumbPath, O_WRONLY | O_APPEND | O_CREAT, 0644);
++            if (fd >= 0)
++            {
++                char const* nm = sig == SIGSEGV ? "SIGSEGV" : sig == SIGABRT ? "SIGABRT" : sig == SIGBUS ? "SIGBUS" : sig == SIGFPE ? "SIGFPE" : "SIGILL";
++                char const* a = "!!! crash signal ";
++                char const* b = ", backtrace follows (frame offsets in the worldserver binary)\n";
++                ssize_t r = write(fd, a, strlen(a));
++                r = write(fd, nm, strlen(nm));
++                r = write(fd, b, strlen(b));
++                (void)r;
++                void* frames[48];
++                int const n = backtrace(frames, 48);
++                backtrace_symbols_fd(frames, n, fd);
++                close(fd);
++            }
++        }
++        if (sig == SIGABRT && g_oldAbort.sa_handler && g_oldAbort.sa_handler != SIG_DFL && g_oldAbort.sa_handler != SIG_IGN)
++            g_oldAbort.sa_handler(sig);         // the core's own abort handler still runs
++        signal(sig, SIG_DFL);
++        raise(sig);
++    }
++
++    void TerminateHandler()
++    {
++        std::string what = "no active exception";
++        if (std::exception_ptr ep = std::current_exception())
++        {
++            try { std::rethrow_exception(ep); }
++            catch (std::exception const& e) { what = e.what(); }
++            catch (...) { what = "non-standard exception"; }
++        }
++        Crumb("std::terminate", what);
++        std::abort();
++    }
++
++    void InstallCrashCrumbs()
++    {
++        std::error_code ec;
++        std::filesystem::create_directories("../logs", ec);
++        std::filesystem::path p = std::filesystem::absolute("../logs/rl_crumbs.log", ec);
++        std::string const ps = p.lexically_normal().string();
++        if (ps.size() >= sizeof(g_crumbPath))
++            return;
++        if (std::filesystem::exists(ps, ec) && std::filesystem::file_size(ps, ec) > 4u * 1024u * 1024u)
++            std::filesystem::rename(ps, ps + ".old", ec);       // keep the file small: one old copy
++        memcpy(g_crumbPath, ps.c_str(), ps.size() + 1);
++        void* prime[4];
++        backtrace(prime, 4);                                     // loads libgcc now, so the first backtrace in a crash does not allocate
++        struct sigaction sa;
++        memset(&sa, 0, sizeof(sa));
++        sa.sa_handler = CrashSignalHandler;
++        sigemptyset(&sa.sa_mask);
++        sa.sa_flags = SA_NODEFER;
++        sigaction(SIGSEGV, &sa, nullptr);
++        sigaction(SIGBUS, &sa, nullptr);
++        sigaction(SIGFPE, &sa, nullptr);
++        sigaction(SIGILL, &sa, nullptr);
++        sigaction(SIGABRT, &sa, &g_oldAbort);
++        std::set_terminate(TerminateHandler);
++        Crumb("module_loaded", RL_VERSION);
++    }
++
++    void SetState(PartyState s)
++    {
++        g_state = s;
++        g_stateMs = 0;
++        TC_LOG_INFO("server.rl", "mod_rl_episode: party state -> %s", StateName(s));
++        Crumb("state", StateName(s));
++    }
++
++    Player* FindBot(ObjectGuid guid)
++    {
++        Player* p = ObjectAccessor::FindPlayer(guid);
++        return (p && p->IsInWorld()) ? p : nullptr;
++    }
++
++    GameTele const* FindTele(char const* name)
++    {
++        GameTele const* t = sObjectMgr->GetGameTeleExactName(name);
++        if (!t)
++            t = sObjectMgr->GetGameTele(std::string(name));
++        return t;
++    }
++
++    void ResetSlots()
++    {
++        g_slots.clear();
++        g_slots.push_back({ 1, "prot pve",  ObjectGuid::Empty });   // tank + leader
++        g_slots.push_back({ 5, "holy pve",  ObjectGuid::Empty });   // healer
++        g_slots.push_back({ 8, "frost pve", ObjectGuid::Empty });   // damage
++        g_slots.push_back({ 4, "",          ObjectGuid::Empty });   // damage
++        g_slots.push_back({ 1, "arms pve",  ObjectGuid::Empty });   // damage
++    }
++
++    // Pick five free Horde characters from the addclass pool, one per slot.
++    bool PickCharacters(std::string& err)
++    {
++        std::mt19937 gen(std::random_device{}());
++        std::set<ObjectGuid> used;
++        for (Slot& s : g_slots)
++        {
++            s.guid = ObjectGuid::Empty;
++            std::vector<ObjectGuid> pool =
++                sRandomPlayerbotMgr->AddclassCache()[RandomPlayerbotMgr::GetTeamClassIdx(false, s.cls)];
++            std::shuffle(pool.begin(), pool.end(), gen);
++            for (ObjectGuid const& g : pool)
++            {
++                if (used.count(g) || ObjectAccessor::FindConnectedPlayer(g))
++                    continue;
++                // Goblins start in Kezan and cannot be teleported or summoned out of it.
++                if (CharacterNameData const* cd = sWorld->GetCharacterNameData(g))
++                    if (cd->m_race == RACE_GOBLIN)
++                        continue;
++                s.guid = g;
++                used.insert(g);
++                break;
++            }
++            if (s.guid.IsEmpty())
++            {
++                err = "no free addclass character for class id " + std::to_string(uint32(s.cls));
++                return false;
++            }
++        }
++        return true;
++    }
++
++    // ---- gear: saved when the party is built, put back before every run (step 10) ----
++    // The party is geared once, when it is built (PrepBot). The set is saved then. Before every run the saved set is put back
++    // (looted upgrades come off, anything destroyed comes back), weapons and armor left in the bags are deleted so the bots cannot
++    // equip them again, gear is repaired and health, mana and cooldowns are refilled. Every run then starts from the same state.
++    struct GearItem
++    {
++        uint32 entry = 0;
++        int32 randomProp = 0;
++        uint32 enchant[MAX_ENCHANTMENT_SLOT] = { 0 };
++    };
++    struct GearSet { GearItem slot[EQUIPMENT_SLOT_END]; };
++    std::vector<GearSet> g_gear;   // same order as g_slots
++
++    bool GearSlotCounts(uint8 slot)   // shirt, tabard and the old ranged slot do not count as missing gear
++    {
++        return slot != EQUIPMENT_SLOT_BODY && slot != EQUIPMENT_SLOT_TABARD && slot != EQUIPMENT_SLOT_RANGED;
++    }
++
++    void SnapshotGear()
++    {
++        g_gear.assign(g_slots.size(), GearSet());
++        uint32 items = 0;
++        for (size_t i = 0; i < g_slots.size(); ++i)
++        {
++            Player* bot = FindBot(g_slots[i].guid);
++            if (!bot)
++                continue;
++            for (uint8 sl = EQUIPMENT_SLOT_START; sl < EQUIPMENT_SLOT_END; ++sl)
++                if (Item* it = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, sl))
++                {
++                    GearItem& g = g_gear[i].slot[sl];
++                    g.entry = it->GetEntry();
++                    g.randomProp = it->GetItemRandomPropertyId();
++                    for (uint32 e = 0; e < MAX_ENCHANTMENT_SLOT; ++e)
++                        if (e != TEMP_ENCHANTMENT_SLOT)
++                            g.enchant[e] = it->GetEnchantmentId(EnchantmentSlot(e));
++                    ++items;
++                }
++        }
++        TC_LOG_INFO("server.rl", "mod_rl_episode: gear saved, %u equipped items for %u bots", items, uint32(g_slots.size()));
++    }
++
++    // Puts the saved set back. Returns how many slots had to be changed.
++    uint32 RestoreGear(size_t idx, Player* bot)
++    {
++        if (idx >= g_gear.size())
++            return 0;
++        uint32 changed = 0;
++        for (uint8 sl = EQUIPMENT_SLOT_START; sl < EQUIPMENT_SLOT_END; ++sl)
++        {
++            GearItem const& want = g_gear[idx].slot[sl];
++            Item* cur = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, sl);
++            bool const same = cur ? (cur->GetEntry() == want.entry && cur->GetItemRandomPropertyId() == want.randomProp) : (want.entry == 0);
++            if (same)
++                continue;
++            ++changed;
++            if (cur)
++                bot->DestroyItem(INVENTORY_SLOT_BAG_0, sl, true);
++            if (!want.entry)
++                continue;
++            Item* ni = Item::CreateItem(want.entry, 1, bot);
++            if (!ni)
++                continue;
++            if (want.randomProp)
++                ni->SetItemRandomProperties(want.randomProp);
++            for (uint32 e = 0; e < MAX_ENCHANTMENT_SLOT; ++e)
++                if (e != TEMP_ENCHANTMENT_SLOT && ni->GetEnchantmentId(EnchantmentSlot(e)) != want.enchant[e])
++                    ni->SetEnchantment(EnchantmentSlot(e), want.enchant[e], 0, 0);
++            uint16 dest = 0;
++            if (bot->CanEquipItem(sl, dest, ni, false) == EQUIP_ERR_OK)
++                bot->EquipItem(dest, ni, true);
++            else
++            {
++                TC_LOG_ERROR("server.rl", "mod_rl_episode: gear restore: %s cannot equip item %u in slot %u", bot->GetName().c_str(), want.entry, uint32(sl));
++                delete ni;
++            }
++        }
++        return changed;
++    }
++
++    // Deletes weapons and armor carried in the backpack and bags (loot from earlier runs). Returns how many.
++    uint32 RemoveLootedGear(Player* bot)
++    {
++        std::vector<std::pair<uint8, uint8>> pos;
++        bot->DoForEachItem([&pos](Item* it)
++        {
++            if (ItemTemplate const* t = it->GetTemplate())
++                if (t->Class == ITEM_CLASS_WEAPON || t->Class == ITEM_CLASS_ARMOR)
++                    pos.emplace_back(it->GetBagSlot(), it->GetSlot());
++            return false;   // keep going
++        }, true, true, false, false, false);
++        for (auto const& p : pos)
++            bot->DestroyItem(p.first, p.second, true);
++        return uint32(pos.size());
++    }
++
++    // Everything that makes a run start from the same state: saved gear, repaired, full health and mana, no cooldowns.
++    void PrepForRun(size_t idx, Player* bot)
++    {
++        if (!bot->IsAlive())
++            bot->ResurrectPlayer(1.0f);
++        uint32 const swapped = RestoreGear(idx, bot);
++        uint32 const dropped = RemoveLootedGear(bot);
++        bot->DurabilityRepairAll(false, 0.0f, false);
++        bot->RemoveAllSpellCooldown();
++        bot->RemoveAurasDueToSpell(15007);   // resurrection sickness
++        bot->SetHealth(bot->GetMaxHealth());
++        if (bot->GetPowerType() == POWER_MANA)
++            bot->SetPower(POWER_MANA, bot->GetMaxPower(POWER_MANA));
++        TC_LOG_INFO("server.rl", "mod_rl_episode: run prep %s: %u gear slots put back, %u loose weapons/armor deleted, repaired", bot->GetName().c_str(), swapped, dropped);
++    }
++
++    // Per-bot gear report for the run record: average item level, empty slots, and how many items of each quality (0 poor ... 5 legendary).
++    std::string GearReportJson()
++    {
++        std::ostringstream o;
++        o.setf(std::ios::fixed);
++        o.precision(1);
++        o << "[";
++        for (size_t i = 0; i < g_slots.size(); ++i)
++        {
++            Player* b = FindBot(g_slots[i].guid);
++            uint32 q[6] = { 0, 0, 0, 0, 0, 0 };
++            uint32 empty = 0;
++            std::string gaps;   // slot numbers left empty (0 head 1 neck 2 shoulders 4 chest 5 waist 6 legs 7 feet 8 wrists 9 hands 10-11 rings 12-13 trinkets 14 back 15 main hand 16 off hand)
++            if (b)
++                for (uint8 sl = EQUIPMENT_SLOT_START; sl < EQUIPMENT_SLOT_END; ++sl)
++                {
++                    if (!GearSlotCounts(sl))
++                        continue;
++                    Item* it = b->GetItemByPos(INVENTORY_SLOT_BAG_0, sl);
++                    if (!it)
++                    {
++                        ++empty;
++                        gaps += (gaps.empty() ? "" : ",") + std::to_string(uint32(sl));
++                        continue;
++                    }
++                    if (ItemTemplate const* t = it->GetTemplate())
++                        if (t->Quality < 6)
++                            ++q[t->Quality];
++                }
++            o << (i ? "," : "") << "{\"i\":" << i << ",\"cls\":" << uint32(g_slots[i].cls)
++              << ",\"ilvl\":" << (b ? b->GetAverageItemLevel() : 0.0f) << ",\"empty\":" << empty << ",\"gaps\":[" << gaps << "],\"q\":["
++              << q[0] << "," << q[1] << "," << q[2] << "," << q[3] << "," << q[4] << "," << q[5] << "]}";
++        }
++        o << "]";
++        return o.str();
++    }
++
++    // Level, gear and spec: the same recipe the addclass command applies on login.
++    void PrepBot(Slot const& s)
++    {
++        Crumb("prep_begin", "class=" + std::to_string(s.cls));
++        Player* bot = FindBot(s.guid);
++        if (!bot)
++        {
++            Crumb("prep_skipped_not_online", "class=" + std::to_string(s.cls));
++            return;
++        }
++        if (!bot->IsAlive())
++            bot->ResurrectPlayer(1.0f);
++        if (bot->GetGroup())
++            bot->RemoveFromGroup();
++
++        sRandomPlayerbotMgr->SetValue(bot, "level", Level());
++        sRandomPlayerbotMgr->Randomize(bot);
++
++        if (s.spec && *s.spec)
++            if (PlayerbotAI* ai = GET_PLAYERBOT_AI(bot))
++                ai->DoSpecificAction("talents", Event("rl", std::string("spec ") + s.spec), true);
++
++        BotFactory factory(bot, bot->GetLevel());
++        factory.InitEquipment(true);
++        bot->SetHealth(bot->GetMaxHealth());
++        Crumb("prep_end", "class=" + std::to_string(s.cls));
++    }
++
++    void TeleportAllTo(GameTele const* t)
++    {
++        if (!t)
++            return;
++        Crumb("teleport_all_begin", "map=" + std::to_string(t->mapId));
++        for (Slot const& s : g_slots)
++            if (Player* bot = FindBot(s.guid))
++                bot->TeleportTo(t->mapId, t->position_x, t->position_y, t->position_z, t->orientation);
++        Crumb("teleport_all_end");
++    }
++
++    void FormGroup()
++    {
++        Player* leader = FindBot(g_slots[0].guid);
++        if (!leader)
++            return;
++        Crumb("form_group_begin");
++        Group* group = new Group();
++        group->Create(leader);
++        sGroupMgr->AddGroup(group);
++        for (size_t i = 1; i < g_slots.size(); ++i)
++            if (Player* bot = FindBot(g_slots[i].guid))
++                group->AddMember(bot);
++        TC_LOG_INFO("server.rl", "mod_rl_episode: group formed, %u members, leader %s",
++            uint32(group->GetMembersCount()), leader->GetName().c_str());
++        Crumb("form_group_end", "members=" + std::to_string(group->GetMembersCount()));
++    }
++
++
++    double ClampD(double v, double lo, double hi) { return std::max(lo, std::min(hi, v)); }
++
++    // Grade v3, out of 100: bosses 45 (split evenly), trash 10, clear time 45 (complete runs only), -3 per death (max -30).
++    // Trash is worth little on purpose: the aim is to finish the dungeon quickly, not to kill everything.
++    // Time scores 30 at or under the dungeon's 'par' (speed line, first number) and 0 at or over the second number,
++    // so a clear at the old script's pace cannot reach 100.
++    double Grade(bool complete, double seconds, size_t bosses, uint32 trash, uint32 deaths)
++    {
++        Dungeon const& d = Dg();
++        double const nb = double(std::max<size_t>(1, d.bosses.size()));
++        double b = 45.0 * ClampD(double(bosses) / nb, 0.0, 1.0);
++        double t = d.trashTotal ? 10.0 * ClampD(double(trash) / double(d.trashTotal), 0.0, 1.0) : 10.0;
++        double sp = complete ? 45.0 * ClampD((double(d.speedZeroS) - seconds) / double(d.speedZeroS - d.speedFullS), 0.0, 1.0) : 0.0;
++        double pen = std::min(30.0, 3.0 * double(deaths));
++        return std::max(0.0, b + t + sp - pen);
++    }
++
++    // Average equipped item level over the party members that are online (0 when none are).
++    float PartyIlvl()
++    {
++        float sum = 0.0f;
++        uint32 n = 0;
++        for (Slot const& s : g_slots)
++            if (Player* b = FindBot(s.guid))
++            {
++                sum += b->GetAverageItemLevel();
++                ++n;
++            }
++        return n ? sum / float(n) : 0.0f;
++    }
++
++    // Party wealth in copper: gold carried plus the vendor sell price of every item in bags and equipment.
++    // The difference between the end and the start of a run is a measure of what the party looted (net of what it used up).
++    uint64 PartyWealth()
++    {
++        uint64 total = 0;
++        for (Slot const& s : g_slots)
++            if (Player* b = FindBot(s.guid))
++            {
++                total += b->GetMoney();
++                b->DoForEachItem([&total](Item* it)
++                {
++                    if (ItemTemplate const* t = it->GetTemplate())
++                        total += uint64(t->SellPrice) * it->GetCount();
++                    return false;   // keep going
++                }, true, true, true, false, false);
++            }
++        return total;
++    }
++
++    std::string BuildJson(std::string const& reason, double score)
++    {
++        std::time_t now = std::time(nullptr);
++        char iso[32] = { 0 };
++        std::tm tmv;
++#ifdef _WIN32
++        gmtime_s(&tmv, &now);
++#else
++        gmtime_r(&now, &tmv);
++#endif
++        std::strftime(iso, sizeof(iso), "%Y-%m-%dT%H:%M:%SZ", &tmv);
++
++        std::ostringstream o;
++        o.setf(std::ios::fixed);
++        o.precision(1);
++        o << "{\"run_id\":" << g_run.id << ",\"ended_utc\":\"" << iso << "\""
++          << ",\"version\":\"" << RL_VERSION << "\""
++          << ",\"grade_version\":3,\"dungeon\":\"" << Dg().name << "\",\"dungeon_key\":\"" << Dg().key << "\",\"level\":" << Level()
++          << ",\"instance\":" << g_run.instanceId
++          << ",\"reason\":\"" << reason << "\""
++          << ",\"seconds\":" << (double(g_run.elapsedMs) / 1000.0)
++          << ",\"speed\":" << (double(g_run.speedPct) / 100.0)
++          << ",\"tuning\":" << TuneJson(g_run.tune)
++          << ",\"real_seconds\":" << std::chrono::duration<double>(std::chrono::steady_clock::now() - g_run.realStart).count()
++          << ",\"bosses_killed\":" << g_run.bosses.size() << ",\"bosses_total\":" << Dg().bosses.size()
++          << ",\"trash_killed\":" << g_run.trash << ",\"trash_total\":" << Dg().trashTotal
++          << ",\"deaths\":" << g_run.deaths
++          << ",\"cells\":" << g_run.cells.size()
++          << ",\"ilvl_start\":" << g_run.ilvlStart << ",\"ilvl_end\":" << PartyIlvl()
++          << ",\"wealth_start\":" << g_run.wealthStart << ",\"wealth_end\":" << PartyWealth()
++          << ",\"revives\":" << g_run.revives
++          << ",\"rescues\":" << g_run.rescuesTotal
++          << ",\"party_exits\":" << g_run.partyExits
++          << ",\"invalid\":" << (g_run.invalidExit ? "true" : "false")
++          << ",\"scaffold\":\"" << (g_run.scaffoldLog ? "log" : "on") << "\""
++          << ",\"dc_free\":" << (g_run.dcFree ? "true" : "false")
++          << ",\"would_revive\":" << g_run.wouldRevive
++          << ",\"would_rescue\":" << g_run.wouldRescue
++          << ",\"gear_start\":" << (g_run.gearStart.empty() ? std::string("[]") : g_run.gearStart)
++          << ",\"score\":" << score
++          << ",\"boss_kills\":[";
++        for (size_t i = 0; i < g_run.bosses.size(); ++i)
++            o << (i ? "," : "") << "{\"entry\":" << g_run.bosses[i].entry << ",\"t\":" << (double(g_run.bosses[i].tMs) / 1000.0) << "}";
++        o << "],\"kills_by_entry\":{";
++        bool first = true;
++        for (auto const& kv : g_run.kills)
++        {
++            o << (first ? "" : ",") << "\"" << kv.first << "\":" << kv.second;
++            first = false;
++        }
++        o << "},\"party\":[";
++        for (size_t i = 0; i < g_slots.size(); ++i)
++        {
++            Player* b = FindBot(g_slots[i].guid);
++            o << (i ? "," : "") << "{\"class\":" << uint32(g_slots[i].cls) << ",\"spec\":\"" << g_slots[i].spec
++              << "\",\"name\":\"" << (b ? b->GetName() : std::string("?")) << "\"}";
++        }
++        o << "]}";
++        return o.str();
++    }
++
++    // Send a dungeon-clear action ("dc on"/"dc off") to the group's leader tank
++    // with event source "rl", which mod_dungeon_clear trusts for group members
++    // (a bot-only party has no human to issue it). Returns bots that handled it.
++    uint32 RlDcDispatch(Player* tank, std::string const& action, std::string const& param = "")
++    {
++        if (!tank)
++            return 0;
++        Player* leader = DcLeaderSignal::FindLeaderTank(tank);
++        if (!leader)
++            return 0;
++        PlayerbotAI* leaderAI = GET_PLAYERBOT_AI(leader);
++        if (!leaderAI)
++            return 0;
++        leaderAI->DoSpecificAction(action, Event("rl", param, tank), true);
++        return 1;
++    }
++
++    // ---- run trace (Stage B, observation side) -------------------------------------
++    // While a run is active, a snapshot of the party and the dungeon's known mobs is written twice per game second
++    // to ../logs/rl_trace/run_<id>.jsonl. One JSON object per line: a header, many "s" samples, then the result.
++    // This is the raw material for a learner: what the bots saw and did while the hand-written script played.
++    std::ofstream g_trace;
++    uint32 g_traceAccum = 0;
++    uint32 const TRACE_EVERY_MS = 500;
++
++    // ---- tank walk orders (Stage C experiment) --------------------------------------
++    // 'goto' walks the tank to a point while Dungeon Clear is paused. One walk at a time. It ends by itself when
++    // the tank arrives, gets no closer for 5 s (stuck), dies, or 60 s pass; a "goto_done" line goes to the stream.
++    struct GotoState
++    {
++        bool active = false;
++        float x = 0, y = 0, z = 0;
++        uint32 startMs = 0;
++        uint32 lastImproveMs = 0;
++        float bestDist = 0;
++        // path mode ("path":1): long reach, stuck judged by real movement, results carry the distance walked
++        bool path = false;
++        uint32 timeoutMs = 60000;
++        float startDist = 0;               // straight-line yards from the start to the target
++        float walked = 0;                  // yards actually walked (sum of per-second steps)
++        float lastX = 0, lastY = 0, lastZ = 0;
++        float winX = 0, winY = 0;          // where the tank was when the movement window started
++        uint32 winMs = 0;
++        bool combatSeen = false;           // some bot was in combat at some point during the walk
++    };
++    GotoState g_goto;
++    uint32 const GOTO_POINT_ID = 9100;
++    float const GOTO_MAX_YARDS = 150.0f;
++    float const GOTO_ARRIVE_YARDS = 3.5f;
++    uint32 const GOTO_STUCK_MS = 5000;
++    uint32 const GOTO_TIMEOUT_MS = 60000;
++    float const GOTO_MAX_PATH_YARDS = 400.0f;   // reach in path mode
++    uint32 const GOTO_PATH_STUCK_MS = 5000;     // path mode: stuck when the tank moved under GOTO_PATH_MOVE_YARDS in this long
++    float const GOTO_PATH_MOVE_YARDS = 1.0f;
++
++    float DistTo(Player* p, float x, float y, float z)
++    {
++        float const dx = p->GetPositionX() - x, dy = p->GetPositionY() - y, dz = p->GetPositionZ() - z;
++        return std::sqrt(dx * dx + dy * dy + dz * dz);
++    }
++
++    // True when the run's Dungeon Clear is enabled (it switches itself off after some deaths).
++    bool DcIsEnabled(Player* tank)
++    {
++        Player* leader = DcLeaderSignal::FindLeaderTank(tank);
++        if (!leader)
++            return false;
++        PlayerbotAI* ai = GET_PLAYERBOT_AI(leader);
++        if (!ai)
++            return false;
++        return DcRun::Of(ai).enabled;
++    }
++
++    // True when the run's Dungeon Clear is enabled and paused (the only time we may drive the tank).
++    bool DcIsPaused(Player* tank)
++    {
++        Player* leader = DcLeaderSignal::FindLeaderTank(tank);
++        if (!leader)
++            return false;
++        PlayerbotAI* ai = GET_PLAYERBOT_AI(leader);
++        if (!ai)
++            return false;
++        DcRunState& st = DcRun::Of(ai);
++        return st.enabled && st.paused;
++    }
++
++    // Counts of the party right now: living bots, living bots in combat, living bots with a target.
++    void PartyCombatCounts(uint32& alive, uint32& inCombat, uint32& withTarget)
++    {
++        alive = inCombat = withTarget = 0;
++        for (size_t i = 0; i < g_slots.size(); ++i)
++        {
++            Player* b = FindBot(g_slots[i].guid);
++            if (!b || !b->IsAlive())
++                continue;
++            ++alive;
++            if (b->IsInCombat())
++                ++inCombat;
++            if (b->GetVictim())
++                ++withTarget;
++        }
++    }
++
++    void GotoFinish(Player* tank, std::string const& result, uint32 nowMs)
++    {
++        if (!g_goto.active)
++            return;
++        g_goto.active = false;
++        float d = -1.0f;
++        if (tank)
++        {
++            d = DistTo(tank, g_goto.x, g_goto.y, g_goto.z);
++            if (result != "arrived")
++            {
++                tank->GetMotionMaster()->Clear();
++                tank->StopMoving();
++            }
++        }
++        std::ostringstream o;
++        o.setf(std::ios::fixed);
++        o.precision(1);
++        uint32 pAlive = 0, pCmb = 0, pTgt = 0;
++        PartyCombatCounts(pAlive, pCmb, pTgt);
++        o << "{\"type\":\"goto_done\",\"t\":" << nowMs << ",\"result\":\"" << result << "\",\"dist\":" << d
++          << ",\"elapsed_ms\":" << (nowMs - g_goto.startMs) << ",\"bots_alive\":" << pAlive << ",\"bots_in_combat\":" << pCmb
++          << ",\"bots_with_target\":" << pTgt << ",\"combat_s\":" << (g_run.combatMs / 1000)
++          << ",\"path\":" << (g_goto.path ? 1 : 0) << ",\"walked_yd\":" << g_goto.walked << ",\"straight_yd\":" << g_goto.startDist
++          << ",\"combat_seen\":" << (g_goto.combatSeen ? 1 : 0) << "}";
++        if (g_trace.is_open())
++            g_trace << o.str() << "\n";
++        rlnet::Send(o.str());
++        TC_LOG_INFO("server.rl", "mod_rl_episode: goto finished: %s (%.1f yards left)", result.c_str(), d);
++    }
++
++    // Called once per game second while a run is active.
++    void GotoStep(Player* tank, uint32 nowMs)
++    {
++        if (!g_goto.active)
++            return;
++        if (!tank || !tank->IsAlive())
++        {
++            GotoFinish(tank, "tank_dead", nowMs);
++            return;
++        }
++        float const d = DistTo(tank, g_goto.x, g_goto.y, g_goto.z);
++        {
++            float const sx = tank->GetPositionX() - g_goto.lastX, sy = tank->GetPositionY() - g_goto.lastY;
++            float const step = std::sqrt(sx * sx + sy * sy);
++            if (step < 30.0f)   // ignore teleports
++                g_goto.walked += step;
++            g_goto.lastX = tank->GetPositionX();
++            g_goto.lastY = tank->GetPositionY();
++            g_goto.lastZ = tank->GetPositionZ();
++            if (tank->IsInCombat())
++                g_goto.combatSeen = true;
++        }
++        if (d <= GOTO_ARRIVE_YARDS)
++            GotoFinish(tank, "arrived", nowMs);
++        else if (nowMs - g_goto.startMs >= g_goto.timeoutMs)
++            GotoFinish(tank, "timeout", nowMs);
++        else if (g_goto.path)
++        {
++            // path mode: stuck means the tank hardly moved for a while (a winding corridor is not stuck)
++            float const wx = tank->GetPositionX() - g_goto.winX, wy = tank->GetPositionY() - g_goto.winY;
++            if (std::sqrt(wx * wx + wy * wy) >= GOTO_PATH_MOVE_YARDS)
++            {
++                g_goto.winX = tank->GetPositionX();
++                g_goto.winY = tank->GetPositionY();
++                g_goto.winMs = nowMs;
++            }
++            else if (nowMs - g_goto.winMs >= GOTO_PATH_STUCK_MS)
++                GotoFinish(tank, g_goto.walked < 3.0f ? "no_path" : "stuck", nowMs);
++        }
++        else
++        {
++            if (d < g_goto.bestDist - 1.0f)
++            {
++                g_goto.bestDist = d;
++                g_goto.lastImproveMs = nowMs;
++            }
++            if (nowMs - g_goto.lastImproveMs >= GOTO_STUCK_MS)
++                GotoFinish(tank, "stuck", nowMs);
++        }
++    }
++
++
++    void TraceOpen()
++    {
++        g_traceAccum = 0;
++        std::error_code ec;
++        std::filesystem::create_directories("../logs/rl_trace", ec);
++        g_trace.open("../logs/rl_trace/run_" + std::to_string(g_run.id) + ".jsonl", std::ios::trunc);
++        if (!g_trace.is_open())
++            return;
++        g_trace << "{\"type\":\"header\",\"run_id\":" << g_run.id << ",\"version\":\"" << RL_VERSION
++                << "\",\"dungeon_key\":\"" << Dg().key << "\",\"map\":" << Dg().map << ",\"level\":" << Level()
++                << ",\"dc_free\":" << (g_run.dcFree ? "true" : "false") << ",\"speed\":" << (double(g_run.speedPct) / 100.0) << ",\"tuning\":" << TuneJson(g_run.tune) << ",\"sample_ms\":" << TRACE_EVERY_MS
++                << ",\"bosses\":[";
++        for (size_t i = 0; i < Dg().bosses.size(); ++i)
++            g_trace << (i ? "," : "") << Dg().bosses[i];
++        g_trace << "]}\n";
++        rlnet::Send(std::string("{\"type\":\"header\",\"run_id\":") + std::to_string(g_run.id) + ",\"version\":\"" + RL_VERSION + "\",\"dungeon\":\"" + Dg().key + "\",\"level\":" + std::to_string(Level()) + ",\"sample_ms\":" + std::to_string(TRACE_EVERY_MS) + ",\"bosses\":" + BossNamesJson() + "}");
++    }
++
++    // What Dungeon Clear says the tank is doing, from the same STATUS line it sends its addon
++    // (fields: STATUS, enabled, next boss entry, next boss, stall, skipped, state, detail, ...).
++    void DcStateOf(Player* tank, std::string& state, std::string& detail)
++    {
++        state.clear();
++        detail.clear();
++        PlayerbotAI* ai = GET_PLAYERBOT_AI(tank);
++        if (!ai)
++            return;
++        std::string const p = DcStatusPublisher::BuildStatusPayload(ai);
++        std::vector<std::string> f;
++        size_t a = 0;
++        while (true)
++        {
++            size_t b = p.find('\t', a);
++            f.push_back(p.substr(a, b == std::string::npos ? std::string::npos : b - a));
++            if (b == std::string::npos)
++                break;
++            a = b + 1;
++        }
++        if (f.size() > 7)
++        {
++            state = CleanName(f[6]);
++            detail = CleanName(f[7]);
++        }
++    }
++
++    // ---- 0.19.0 world model: the creature and object lists in each sample, and event lines ----
++    struct FoeRow { Creature* c; float d; };
++
++    // Every living hostile (or in-combat) creature within 60 yd of the tank, whatever its entry, nearest first, at most 40.
++    void BuildFoes(Player* tank, std::vector<FoeRow>& rows)
++    {
++        std::list<Unit*> units;
++        Trinity::AnyUnitInObjectRangeCheck check(tank, 60.0f);
++        Trinity::UnitListSearcher<Trinity::AnyUnitInObjectRangeCheck> searcher(tank, units, check);
++        tank->VisitNearbyObject(60.0f, searcher);
++        for (Unit* u : units)
++        {
++            Creature* c = u ? u->ToCreature() : nullptr;
++            if (!c || !c->IsAlive() || c->IsPet() || c->IsTotem() || c->IsTrigger() || c->GetCreatureType() == CREATURE_TYPE_CRITTER)
++                continue;
++            if (tank->IsFriendlyTo(c))
++                continue;
++            if (!c->IsInCombat() && !tank->IsHostileTo(c))
++                continue;
++            rows.push_back({ c, tank->GetDistance(c) });
++        }
++        std::sort(rows.begin(), rows.end(), [](FoeRow const& a, FoeRow const& b) { return a.d < b.d; });
++        if (rows.size() > 40)
++            rows.resize(40);
++    }
++
++    struct FoeSeen { uint32 entry; float x, y, z; };
++    std::map<ObjectGuid, FoeSeen> g_foeSeen;                 // hostile creatures seen alive at the last sample (for 'died' lines)
++    bool g_evCombat = false;                                 // some living bot was in combat at the last sample
++    bool g_evBotAlive[8] = { true, true, true, true, true, true, true, true };
++    size_t g_evBosses = 0;                                   // boss kills already reported
++    std::map<ObjectGuid, uint32> g_evGoState;                // watched object (by guid) -> last seen go state
++
++    // One event line: {"type":"ev","t":<run ms>,<body>} to the trace and to the stream.
++    void EvEmit(std::string const& body)
++    {
++        std::string line = std::string("{\"type\":\"ev\",\"t\":") + std::to_string(g_run.elapsedMs + g_accum) + "," + body + "}";
++        if (g_trace.is_open())
++            g_trace << line << "\n";
++        rlnet::Send(line);
++    }
++
++    // ---- 0.20.0 combat log: who cast what, who hit whom, who healed whom ----
++    // The hooks below run on whichever thread the core fires them on, so they only add to counters under a mutex. The world thread
++    // writes the counters out as event lines once per sample (FlushCombatLog), so the trace order stays simple and the volume small:
++    // damage and healing are summed per sample, casts are listed one by one (triggered spells are skipped).
++    // Attacker codes: a creature is its entry; a bot (or a bot's pet) is -(slot+1); anything else is 0.
++    struct CastRow { uint8 slot; uint32 spell; int32 target; };
++    struct SumRow { uint32 n = 0; uint64 amt = 0; };
++    struct LastHit { int32 attacker = 0; uint32 amt = 0; uint32 atMs = 0; bool any = false; };
++    std::mutex g_clMutex;
++    std::vector<CastRow> g_clCasts;
++    std::map<std::pair<int32, uint8>, SumRow> g_clDmgIn;        // (attacker code, victim slot) -> hits and damage taken
++    std::map<uint8, SumRow> g_clDealt;                          // bot slot -> damage dealt to anything that is not a bot
++    std::map<std::pair<uint8, uint8>, SumRow> g_clHeal;         // (healer slot, target slot) -> heals and effective healing
++    std::map<uint32, std::string> g_clNewSpells;                // spell ids cast this run that have no 'spell' line yet
++    std::set<uint32> g_clSpellsSent;
++    LastHit g_clLast[8];                                        // last damage taken, per bot slot (for the killer on bot_died)
++    uint32 g_clLastCastMs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };      // 0.20.1: run time + 1 of the last cast, per bot slot (0 = none yet)
++
++    // Slot of this unit's owner (or itself) if it is one of the five bots, else -1.
++    int ClSlotOf(Unit* u)
++    {
++        if (!u)
++            return -1;
++        Unit* o = u->GetCharmerOrOwnerOrSelf();
++        if (!o || o->GetTypeId() != TYPEID_PLAYER)
++            return -1;
++        ObjectGuid const g = o->GetGUID();
++        for (size_t i = 0; i < g_slots.size() && i < 8; ++i)
++            if (g_slots[i].guid == g)
++                return int(i);
++        return -1;
++    }
++
++    void ClNoteDamage(Unit* attacker, Unit* victim, uint32 damage)
++    {
++        if (!g_run.active || !victim || !damage)
++            return;
++        int const vs = ClSlotOf(victim);
++        int const as = ClSlotOf(attacker);
++        if (vs < 0 && as < 0)
++            return;
++        std::lock_guard<std::mutex> lk(g_clMutex);
++        if (vs >= 0)
++        {
++            int32 code = 0;
++            if (as >= 0)
++                code = -(as + 1);
++            else if (attacker && attacker->GetTypeId() == TYPEID_UNIT)
++                code = int32(attacker->GetEntry());
++            SumRow& r = g_clDmgIn[{ code, uint8(vs) }];
++            ++r.n;
++            r.amt += damage;
++            LastHit& l = g_clLast[vs];
++            l.attacker = code;
++            l.amt = damage;
++            l.atMs = g_run.elapsedMs;
++            l.any = true;
++        }
++        if (as >= 0 && vs < 0)
++        {
++            SumRow& r = g_clDealt[uint8(as)];
++            ++r.n;
++            r.amt += damage;
++        }
++    }
++
++    void ClNoteHeal(Unit* healer, Unit* receiver, uint32 gain)
++    {
++        if (!g_run.active)
++            return;
++        int const hs = ClSlotOf(healer);
++        int const rs = ClSlotOf(receiver);
++        if (hs < 0 || rs < 0)
++            return;
++        std::lock_guard<std::mutex> lk(g_clMutex);
++        SumRow& r = g_clHeal[{ uint8(hs), uint8(rs) }];
++        ++r.n;
++        r.amt += gain;
++    }
++
++    void ClNoteCast(Player* player, Spell* spell)
++    {
++        if (!g_run.active || !spell || spell->IsTriggered())
++            return;
++        int const s = ClSlotOf(player);
++        if (s < 0)
++            return;
++        SpellInfo const* si = spell->GetSpellInfo();
++        if (!si)
++            return;
++        int32 target = 0;
++        if (Unit* t = spell->m_targets.GetUnitTarget())
++        {
++            int const ts = ClSlotOf(t);
++            target = ts >= 0 ? -(ts + 1) : (t->GetTypeId() == TYPEID_UNIT ? int32(t->GetEntry()) : 0);
++        }
++        std::lock_guard<std::mutex> lk(g_clMutex);
++        if (s < 8)
++            g_clLastCastMs[s] = g_run.elapsedMs + 1;
++        g_clCasts.push_back({ uint8(s), si->Id, target });
++        if (!g_clSpellsSent.count(si->Id))
++        {
++            g_clSpellsSent.insert(si->Id);
++            g_clNewSpells[si->Id] = si->SpellName ? si->SpellName : "";
++        }
++    }
++
++    // Reset at the start of a run (called from TraceEvents' run-id check).
++    void ClReset()
++    {
++        std::lock_guard<std::mutex> lk(g_clMutex);
++        g_clCasts.clear();
++        g_clDmgIn.clear();
++        g_clDealt.clear();
++        g_clHeal.clear();
++        g_clNewSpells.clear();
++        g_clSpellsSent.clear();
++        for (LastHit& l : g_clLast)
++            l = LastHit();
++        for (uint32& c : g_clLastCastMs)
++            c = 0;
++    }
++
++    // Killer for a bot that just died: the creature entry (or bot code) of its last hit and how long ago, as extra fields for bot_died.
++    std::string ClKillerFields(size_t slot)
++    {
++        std::lock_guard<std::mutex> lk(g_clMutex);
++        if (slot >= 8 || !g_clLast[slot].any)
++            return "";
++        LastHit const& l = g_clLast[slot];
++        uint32 const now = g_run.elapsedMs;
++        std::ostringstream o;
++        o << ",\"by\":" << l.attacker << ",\"last_amt\":" << l.amt << ",\"ago_ms\":" << (now >= l.atMs ? now - l.atMs : 0);
++        return o.str();
++    }
++
++    // Write out the combat counters collected since the last sample as event lines, then clear them.
++    void FlushCombatLog()
++    {
++        std::vector<CastRow> casts;
++        std::map<std::pair<int32, uint8>, SumRow> dmgIn;
++        std::map<uint8, SumRow> dealt;
++        std::map<std::pair<uint8, uint8>, SumRow> heal;
++        std::map<uint32, std::string> spells;
++        {
++            std::lock_guard<std::mutex> lk(g_clMutex);
++            casts.swap(g_clCasts);
++            dmgIn.swap(g_clDmgIn);
++            dealt.swap(g_clDealt);
++            heal.swap(g_clHeal);
++            spells.swap(g_clNewSpells);
++        }
++        std::ostringstream b;
++        for (auto const& sp : spells)
++        {
++            b.str("");
++            b << "\"k\":\"spell\",\"id\":" << sp.first << ",\"n\":\"";
++            for (char ch : sp.second)
++                if (ch != '"' && ch != '\\' && uint8(ch) >= 32)
++                    b << ch;
++            b << "\"";
++            EvEmit(b.str());
++        }
++        for (CastRow const& c : casts)
++        {
++            b.str("");
++            b << "\"k\":\"cast\",\"i\":" << int(c.slot) << ",\"sp\":" << c.spell << ",\"tg\":" << c.target;
++            EvEmit(b.str());
++        }
++        for (auto const& d : dmgIn)
++        {
++            b.str("");
++            b << "\"k\":\"dmg\",\"by\":" << d.first.first << ",\"i\":" << int(d.first.second) << ",\"n\":" << d.second.n << ",\"amt\":" << d.second.amt;
++            EvEmit(b.str());
++        }
++        for (auto const& d : dealt)
++        {
++            b.str("");
++            b << "\"k\":\"dealt\",\"i\":" << int(d.first) << ",\"n\":" << d.second.n << ",\"amt\":" << d.second.amt;
++            EvEmit(b.str());
++        }
++        for (auto const& h : heal)
++        {
++            b.str("");
++            b << "\"k\":\"heal\",\"i\":" << int(h.first.first) << ",\"to\":" << int(h.first.second) << ",\"n\":" << h.second.n << ",\"amt\":" << h.second.amt;
++            EvEmit(b.str());
++        }
++    }
++
++    // 0.20.3: what can hold the healer's hands. Read only; the same fields go on the healer_idle line and on the new hx line.
++    //   sk / scd / sgcd: bit 0 Flash Heal (2061), bit 1 Heal (2050), bit 2 Renew (139), bit 3 Power Word: Shield (17): spell known /
++    //                    on its own cooldown / blocked by the global cooldown.
++    //   sit: 1 when the healer is not standing (sitting, eating, drinking, kneeling).  stn: unit state bits 1 stunned, 2 rooted,
++    //   4 fleeing, 8 confused, 16 casting.  sil: silenced or pacified-silenced.
++    //   ha / ta: how many enemies attack the healer / the tank.  hv: low guid of what the healer is meleeing (0 none),
++    //   hs: low guid of what it has selected (0 none).  cg / cc / ca: spell id of its current generic / channelled / auto-repeat
++    //   (wand) spell, 0 none.  ms: 1 when the bot has a master, mt: 1 when that master is the tank.
++    //   sc / sn: bit masks of strategies on in the combat / non-combat engine (names listed below).
++    void AppendHealerState(std::ostringstream& o, Player* healer, Player* tank)
++    {
++        static uint32 const kSpells[4] = { 2061, 2050, 139, 17 };
++        int known = 0, cd = 0, gcd = 0;
++        for (int i = 0; i < 4; ++i)
++        {
++            if (healer->HasSpell(kSpells[i]))
++                known |= (1 << i);
++            if (healer->HasSpellCooldown(kSpells[i]))
++                cd |= (1 << i);
++            if (SpellInfo const* si = sSpellMgr->GetSpellInfo(kSpells[i]))
++                if (healer->GetGlobalCooldownMgr().HasGlobalCooldown(si))
++                    gcd |= (1 << i);
++        }
++        int stn = 0;
++        if (healer->HasUnitState(UNIT_STATE_STUNNED)) stn |= 1;
++        if (healer->HasUnitState(UNIT_STATE_ROOT)) stn |= 2;
++        if (healer->HasUnitState(UNIT_STATE_FLEEING)) stn |= 4;
++        if (healer->HasUnitState(UNIT_STATE_CONFUSED)) stn |= 8;
++        if (healer->HasUnitState(UNIT_STATE_CASTING)) stn |= 16;
++        auto spellId = [&](CurrentSpellTypes t) -> uint32
++        {
++            Spell* s = healer->GetCurrentSpell(t);
++            return (s && s->GetSpellInfo()) ? s->GetSpellInfo()->Id : 0;
++        };
++        Unit* hv = healer->GetVictim();
++        Unit* hs = healer->GetSelectedUnit();
++        o << ",\"sk\":" << known << ",\"scd\":" << cd << ",\"sgcd\":" << gcd << ",\"sit\":" << (healer->IsStandState() ? 0 : 1)
++          << ",\"stn\":" << stn << ",\"sil\":" << ((healer->HasAuraType(SPELL_AURA_MOD_SILENCE) || healer->HasAuraType(SPELL_AURA_MOD_PACIFY_SILENCE)) ? 1 : 0)
++          << ",\"ha\":" << healer->getAttackers().size() << ",\"ta\":" << tank->getAttackers().size()
++          << ",\"hv\":" << (hv ? hv->GetGUID().GetCounter() : 0) << ",\"hs\":" << (hs ? hs->GetGUID().GetCounter() : 0)
++          << ",\"cg\":" << spellId(CURRENT_GENERIC_SPELL) << ",\"cc\":" << spellId(CURRENT_CHANNELED_SPELL) << ",\"ca\":" << spellId(CURRENT_AUTOREPEAT_SPELL);
++        PlayerbotAI* ai = GET_PLAYERBOT_AI(healer);
++        if (ai)
++        {
++            Player* master = ai->GetMaster();
++            o << ",\"ms\":" << (master ? 1 : 0) << ",\"mt\":" << (master == tank ? 1 : 0);
++            // mtp / htp: master / healer flagged "being teleported". While the master is flagged, DoNextAction returns early (PlayerbotAI.cpp:2295).
++            o << ",\"mtp\":" << ((master && master->IsBeingTeleported()) ? 1 : 0) << ",\"htp\":" << (healer->IsBeingTeleported() ? 1 : 0);
++            // combat engine: heal, holy heal, holy dps, dps, stay, passive, follow, flee, guard, wait for attack
++            static char const* const kCombat[] = { "heal", "holy heal", "holy dps", "dps", "stay", "passive", "follow", "flee", "guard", "wait for attack" };
++            // non-combat engine: nc, buff, cure, healer dps, stay, passive, follow, grind, guard, rest
++            static char const* const kNon[] = { "nc", "buff", "cure", "healer dps", "stay", "passive", "follow", "grind", "guard", "rest" };
++            int sc = 0, sn = 0;
++            for (int i = 0; i < 10; ++i)
++            {
++                if (ai->HasStrategy(kCombat[i], BOT_STATE_COMBAT))
++                    sc |= (1 << i);
++                if (ai->HasStrategy(kNon[i], BOT_STATE_NON_COMBAT))
++                    sn |= (1 << i);
++            }
++            o << ",\"sc\":" << sc << ",\"sn\":" << sn;
++        }
++    }
++
++    // Compare this sample with the last one and write the events: creature deaths, bot deaths, party combat start and end,
++    // watched object state changes, boss kills. Resolution is the sample interval (0.5 s).
++    // 0.20.1: why does the healer not heal? One 'healer_idle' event line per second while the tank is below 65% health, the healer is alive and
++    // has not started a cast for 3 s. It records what could stop a cast: is the healer in combat (and which of the bot's engines runs:
++    // st 0 combat, 1 non-combat), is it moving or already casting, how far away is the tank and is there a line of sight, mana, and
++    // whether the strategies that hold or pin a bot are on (stay / passive / follow / dungeon clear, in the non-combat (N) or combat (C) engine).
++    // It only reads.
++    void TraceHealerIdle(Player* tank)
++    {
++        static uint32 s_lastEmit = 0;
++        static uint32 s_runId = 0;
++        if (s_runId != g_run.id)             // 0.20.2 fix: the throttle clock was never reset, so a run that started after a longer one logged nothing until it passed that time
++        {
++            s_runId = g_run.id;
++            s_lastEmit = 0;
++        }
++        if (!g_run.active || !tank || g_slots.size() < 2 || g_slots[1].cls != 5 || !tank->IsAlive())
++            return;
++        if (tank->GetHealthPct() >= 65.0f)
++            return;
++        Player* healer = FindBot(g_slots[1].guid);
++        if (!healer || !healer->IsAlive())
++            return;
++        uint32 const now = g_run.elapsedMs;
++        if (now < s_lastEmit || now - s_lastEmit < 1000)
++            return;
++        uint32 last = 0;
++        {
++            std::lock_guard<std::mutex> lk(g_clMutex);
++            last = g_clLastCastMs[1];
++        }
++        int64_t const gap = last ? int64_t(now) + 1 - int64_t(last) : -1;
++        if (gap >= 0 && gap < 3000)
++            return;
++        s_lastEmit = now;
++        PlayerbotAI* ai = GET_PLAYERBOT_AI(healer);
++        uint32 const maxMana = healer->GetMaxPower(POWER_MANA);
++        std::ostringstream o;
++        o << "\"k\":\"healer_idle\",\"tk\":" << int(tank->GetHealthPct()) << ",\"d\":" << int(healer->GetDistance2d(tank))
++          << ",\"los\":" << (healer->IsWithinLOSInMap(tank) ? 1 : 0) << ",\"cmb\":" << (healer->IsInCombat() ? 1 : 0)
++          << ",\"mv\":" << (healer->isMoving() ? 1 : 0) << ",\"cst\":" << (healer->IsNonMeleeSpellCasted(false) ? 1 : 0)
++          << ",\"pw\":" << (maxMana ? int(100u * healer->GetPower(POWER_MANA) / maxMana) : -1) << ",\"gap\":" << gap << ",\"free\":" << ((g_freeHealerRun != 0 && g_freeHealerRun == g_run.id) ? 1 : 0);
++        if (ai)
++            o << ",\"st\":" << int(ai->GetState()) << ",\"stayN\":" << (ai->HasStrategy("stay", BOT_STATE_NON_COMBAT) ? 1 : 0)
++              << ",\"stayC\":" << (ai->HasStrategy("stay", BOT_STATE_COMBAT) ? 1 : 0) << ",\"pasC\":" << (ai->HasStrategy("passive", BOT_STATE_COMBAT) ? 1 : 0)
++              << ",\"folN\":" << (ai->HasStrategy("follow", BOT_STATE_NON_COMBAT) ? 1 : 0) << ",\"dcN\":" << (ai->HasStrategy("dungeon clear", BOT_STATE_NON_COMBAT) ? 1 : 0)
++              << ",\"dcC\":" << (ai->HasStrategy("dungeon clear combat", BOT_STATE_COMBAT) ? 1 : 0);
++        AppendHealerState(o, healer, tank);   // 0.20.3
++        EvEmit(o.str());
++    }
++
++    // 0.20.3: one 'hx' line per second while the healer is alive and the tank or the healer is in combat. Same idea as healer_idle
++    // but it also runs while the healer is casting normally, so passing runs give a baseline to compare against. It only reads.
++    void TraceHealerHx(Player* tank)
++    {
++        static uint32 s_lastEmit = 0;
++        static uint32 s_runId = 0;
++        if (s_runId != g_run.id)
++        {
++            s_runId = g_run.id;
++            s_lastEmit = 0;
++        }
++        if (!g_run.active || !tank || g_slots.size() < 2 || g_slots[1].cls != 5)
++            return;
++        Player* healer = FindBot(g_slots[1].guid);
++        if (!healer || !healer->IsAlive() || !healer->IsInWorld())
++            return;
++        if (!tank->IsInCombat() && !healer->IsInCombat())
++            return;
++        uint32 const now = g_run.elapsedMs;
++        if (now < s_lastEmit || now - s_lastEmit < 1000)
++            return;
++        s_lastEmit = now;
++        uint32 last = 0;
++        {
++            std::lock_guard<std::mutex> lk(g_clMutex);
++            last = g_clLastCastMs[1];
++        }
++        int64_t const gap = last ? int64_t(now) + 1 - int64_t(last) : -1;
++        PlayerbotAI* ai = GET_PLAYERBOT_AI(healer);
++        uint32 const maxMana = healer->GetMaxPower(POWER_MANA);
++        std::ostringstream o;
++        o << "\"k\":\"hx\",\"tk\":" << (tank->IsAlive() ? int(tank->GetHealthPct()) : -1) << ",\"tc\":" << (tank->IsInCombat() ? 1 : 0)
++          << ",\"d\":" << int(healer->GetDistance2d(tank)) << ",\"los\":" << (healer->IsWithinLOSInMap(tank) ? 1 : 0)
++          << ",\"cmb\":" << (healer->IsInCombat() ? 1 : 0) << ",\"mv\":" << (healer->isMoving() ? 1 : 0)
++          << ",\"pw\":" << (maxMana ? int(100u * healer->GetPower(POWER_MANA) / maxMana) : -1) << ",\"gap\":" << gap;
++        if (ai)
++            o << ",\"st\":" << int(ai->GetState());
++        AppendHealerState(o, healer, tank);
++        EvEmit(o.str());
++    }
++
++    void TraceEvents(Player* tank, std::vector<FoeRow> const& foes)
++    {
++        static uint32 s_runId = 0;
++        if (s_runId != g_run.id)
++        {
++            s_runId = g_run.id;
++            g_foeSeen.clear();
++            g_evCombat = false;
++            g_evBosses = g_run.bosses.size();
++            g_evGoState.clear();
++            for (bool& b : g_evBotAlive)
++                b = true;
++            ClReset();
++        }
++        FlushCombatLog();
++        TraceHealerIdle(tank);
++        TraceHealerHx(tank);   // 0.20.3
++        std::ostringstream b;
++        b.setf(std::ios::fixed);
++        b.precision(1);
++
++        std::set<ObjectGuid> now;
++        for (FoeRow const& r : foes)
++            now.insert(r.c->GetGUID());
++        for (auto it = g_foeSeen.begin(); it != g_foeSeen.end();)
++        {
++            if (now.count(it->first))
++            {
++                ++it;
++                continue;
++            }
++            Creature* c = ObjectAccessor::GetCreature(*tank, it->first);
++            if (c && !c->IsAlive())
++            {
++                b.str("");
++                b << "\"k\":\"died\",\"e\":" << it->second.entry << ",\"g\":" << it->first.GetCounter()
++                  << ",\"x\":" << it->second.x << ",\"y\":" << it->second.y << ",\"z\":" << it->second.z;
++                EvEmit(b.str());
++            }
++            it = g_foeSeen.erase(it);    // dead, despawned, out of range or no longer hostile: forget it
++        }
++        for (FoeRow const& r : foes)
++            g_foeSeen[r.c->GetGUID()] = { r.c->GetEntry(), r.c->GetPositionX(), r.c->GetPositionY(), r.c->GetPositionZ() };
++
++        bool anyCombat = false;
++        for (size_t i = 0; i < g_slots.size() && i < 8; ++i)
++        {
++            Player* bot = FindBot(g_slots[i].guid);
++            if (!bot)
++                continue;
++            bool const alive = bot->IsAlive();
++            if (alive && bot->IsInCombat())
++                anyCombat = true;
++            if (g_evBotAlive[i] && !alive)
++            {
++                b.str("");
++                b << "\"k\":\"bot_died\",\"i\":" << i << ",\"x\":" << bot->GetPositionX() << ",\"y\":" << bot->GetPositionY() << ",\"z\":" << bot->GetPositionZ() << ClKillerFields(i);
++                EvEmit(b.str());
++            }
++            g_evBotAlive[i] = alive;
++        }
++        if (anyCombat != g_evCombat)
++        {
++            g_evCombat = anyCombat;
++            EvEmit(anyCombat ? "\"k\":\"combat_start\"" : "\"k\":\"combat_end\"");
++        }
++
++        for (; g_evBosses < g_run.bosses.size(); ++g_evBosses)
++            EvEmit(std::string("\"k\":\"boss_kill\",\"e\":") + std::to_string(g_run.bosses[g_evBosses].entry));
++
++        for (Dungeon::GoWatch const& gw : Dg().goWatch)
++        {
++            std::list<GameObject*> gl;
++            tank->GetGameObjectListWithEntryInGrid(gl, gw.entry, 100.0f);
++            for (GameObject* go : gl)
++            {
++                if (!go)
++                    continue;
++                uint32 const st = uint32(go->GetGoState());
++                auto it = g_evGoState.find(go->GetGUID());
++                if (it == g_evGoState.end())
++                    g_evGoState[go->GetGUID()] = st;          // first sight: no event (the script reads gos[].st as the level signal)
++                else if (it->second != st)
++                {
++                    EvEmit(std::string("\"k\":\"go_state\",\"e\":") + std::to_string(gw.entry) + ",\"from\":" + std::to_string(it->second) + ",\"to\":" + std::to_string(st));
++                    it->second = st;
++                }
++            }
++        }
++    }
++
++    void TraceSample()
++    {
++        if (!g_trace.is_open())
++            return;
++        Player* tank = FindBot(g_slots[0].guid);
++        if (!tank)
++            return;
++
++        std::ostringstream o;
++        o.setf(std::ios::fixed);
++        o.precision(2);
++        o << "{\"type\":\"s\",\"t\":" << (g_run.elapsedMs + g_accum) << ",\"bosses_done\":" << g_run.bosses.size()
++          << ",\"trash_done\":" << g_run.trash << ",\"deaths\":" << g_run.deaths
++          << ",\"cells\":" << g_run.cells.size() << ",\"goto\":" << (g_goto.active ? 1 : 0);
++        {
++            std::string dcState, dcDetail;
++            DcStateOf(tank, dcState, dcDetail);
++            o << ",\"dc\":{\"st\":\"" << dcState << "\",\"d\":\"" << dcDetail << "\"}";
++        }
++        o << ",\"bots\":[";
++        bool first = true;
++        for (size_t i = 0; i < g_slots.size(); ++i)
++        {
++            Player* b = FindBot(g_slots[i].guid);
++            if (!b)
++                continue;
++            Unit* v = b->GetVictim();
++            o << (first ? "" : ",") << "{\"i\":" << i << ",\"cls\":" << uint32(b->GetClass())
++              << ",\"x\":" << b->GetPositionX() << ",\"y\":" << b->GetPositionY() << ",\"z\":" << b->GetPositionZ()
++              << ",\"o\":" << b->GetOrientation() << ",\"hp\":" << b->GetHealthPct()
++              << ",\"pw\":" << b->GetPowerPct(b->GetPowerType())
++              << ",\"alive\":" << (b->IsAlive() ? 1 : 0) << ",\"cmb\":" << (b->IsInCombat() ? 1 : 0)
++              << ",\"tgt\":" << (v ? v->GetEntry() : 0u) << ",\"ar\":\"" << AreaLabel(b) << "\"";
++            {
++                std::string li = LootInfo(b);
++                if (!li.empty())
++                    o << ",\"lt\":" << li;
++            }
++            o << "}";
++            first = false;
++        }
++        o << "],\"mobs\":[";
++
++        // Known mobs (the dungeon's boss and trash entries) within 60 yards of the tank.
++        first = true;
++        uint32 count = 0;
++        auto emit = [&](uint32 entry, bool boss)
++        {
++            std::list<Creature*> found;
++            tank->GetCreatureListWithEntryInGrid(found, entry, 60.0f);
++            for (Creature* c : found)
++            {
++                if (!c || !c->IsAlive() || count >= 80)
++                    continue;
++                o << (first ? "" : ",") << "{\"e\":" << entry << ",\"g\":" << c->GetGUID().GetCounter()
++                  << ",\"x\":" << c->GetPositionX() << ",\"y\":" << c->GetPositionY() << ",\"z\":" << c->GetPositionZ()
++                  << ",\"hp\":" << c->GetHealthPct() << ",\"lvl\":" << uint32(c->GetLevel())
++                  << ",\"cmb\":" << (c->IsInCombat() ? 1 : 0) << ",\"boss\":" << (boss ? 1 : 0) << "}";
++                first = false;
++                ++count;
++            }
++        };
++        for (uint32 e : Dg().bosses)
++            emit(e, true);
++        for (uint32 e : Dg().trash)
++            emit(e, false);
++        o << "]";
++        // 0.19.0: every hostile creature near the tank (foes), and the watched objects (gos)
++        std::vector<FoeRow> foes;
++        BuildFoes(tank, foes);
++        o << ",\"foes\":[";
++        first = true;
++        for (FoeRow const& r : foes)
++        {
++            Creature* c = r.c;
++            bool targetsParty = false;
++            if (Unit* v = c->GetVictim())
++                for (size_t i = 0; i < g_slots.size(); ++i)
++                    if (v->GetGUID() == g_slots[i].guid)
++                        targetsParty = true;
++            bool const listed = Dg().bossSet.count(c->GetEntry()) || Dg().trash.count(c->GetEntry());
++            o << (first ? "" : ",") << "{\"e\":" << c->GetEntry() << ",\"g\":" << c->GetGUID().GetCounter()
++              << ",\"x\":" << c->GetPositionX() << ",\"y\":" << c->GetPositionY() << ",\"z\":" << c->GetPositionZ()
++              << ",\"hp\":" << c->GetHealthPct() << ",\"lvl\":" << uint32(c->GetLevel()) << ",\"d\":" << r.d
++              << ",\"cmb\":" << (c->IsInCombat() ? 1 : 0) << ",\"tg\":" << (targetsParty ? 1 : 0) << ",\"k\":" << (listed ? 1 : 0) << "}";
++            first = false;
++        }
++        o << "],\"gos\":[";
++        first = true;
++        for (Dungeon::GoWatch const& gw : Dg().goWatch)
++        {
++            std::list<GameObject*> gl;
++            tank->GetGameObjectListWithEntryInGrid(gl, gw.entry, 100.0f);
++            for (GameObject* go : gl)
++            {
++                if (!go)
++                    continue;
++                o << (first ? "" : ",") << "{\"e\":" << gw.entry << ",\"r\":\"" << gw.role << "\",\"g\":" << go->GetGUID().GetCounter()
++                  << ",\"x\":" << go->GetPositionX() << ",\"y\":" << go->GetPositionY() << ",\"z\":" << go->GetPositionZ()
++                  << ",\"st\":" << uint32(go->GetGoState()) << ",\"ls\":" << uint32(go->getLootState())
++                  << ",\"fl\":" << go->GetUInt32Value(GAMEOBJECT_FIELD_FLAGS) << "}";
++                first = false;
++            }
++        }
++        o << "]}\n";
++        g_trace << o.str();
++        {
++            std::string line = o.str();
++            while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))
++                line.pop_back();
++            rlnet::Send(line);
++        }
++        TraceEvents(tank, foes);
++    }
++
++    void TraceClose(std::string const& resultJson)
++    {
++        if (!g_trace.is_open())
++            return;
++        g_trace << "{\"type\":\"result\",\"result\":" << resultJson << "}\n";
++        rlnet::Send("{\"type\":\"result\",\"result\":" + resultJson + "}");
++        g_trace.close();
++    }
++
++    void FinishRun(std::string const& reason)
++    {
++        if (!g_run.active)
++            return;
++        g_run.active = false;
++        g_goto.active = false;
++
++        if (!g_run.dcFree)
++        {
++            if (Player* tank = FindBot(g_slots[0].guid))
++                RlDcDispatch(tank, "dc off");
++        }
++        if (!g_run.tune.empty())
++            DcSettings::ClearRun(g_run.tuneOwner);
++
++        bool const complete = (reason == "complete");
++        double const score = Grade(complete, double(g_run.elapsedMs) / 1000.0, g_run.bosses.size(), g_run.trash, g_run.deaths);
++        std::string const json = BuildJson(reason, score);
++        if (Player* evTank = FindBot(g_slots[0].guid))    // 0.19.0: the last boss kill would otherwise be lost between samples
++        {
++            std::vector<FoeRow> evFoes;
++            BuildFoes(evTank, evFoes);
++            TraceEvents(evTank, evFoes);
++        }
++        TraceClose(json);
++
++        std::ofstream out("../logs/rl_runs.jsonl", std::ios::app);
++        if (!out.is_open())
++            out.open("rl_runs.jsonl", std::ios::app);
++        if (out.is_open())
++            out << json << "\n";
++        TC_LOG_INFO("server.rl", "mod_rl_episode: RUN RESULT %s", json.c_str());
++
++        std::ostringstream sum;
++        sum.setf(std::ios::fixed);
++        sum.precision(1);
++        sum << reason << ": score " << score << ", " << g_run.bosses.size() << "/" << Dg().bosses.size() << " bosses, "
++            << g_run.trash << "/" << Dg().trashTotal << " trash, " << g_run.deaths << " deaths, "
++            << (double(g_run.elapsedMs) / 1000.0) << " s";
++        g_lastResult = sum.str();
++
++        // Put the party back on its feet and back at the staging area.
++        for (Slot const& s : g_slots)
++            if (Player* bot = FindBot(s.guid))
++            {
++                if (!bot->IsAlive())
++                    bot->ResurrectPlayer(1.0f);
++                bot->SetHealth(bot->GetMaxHealth());
++            }
++        TeleportAllTo(FindTele(STAGING_TELE));
++    }
++
++    // ---- orders from a learner over the local stream (step 7b) ----
++    std::string Ack(bool ok, std::string const& msg)
++    {
++        return std::string("{\"type\":\"ack\",\"ok\":") + (ok ? "1" : "0") + ",\"msg\":\"" + msg + "\"}";
++    }
++
++    bool PlainText(std::string const& v, size_t maxLen)
++    {
++        if (v.empty() || v.size() > maxLen)
++            return false;
++        for (unsigned char ch : v)
++            if (!(std::isalnum(ch) || ch == ' ' || ch == '\'' || ch == '-'))
++                return false;
++        return true;
++    }
++
++    // 0.20.2: order free_healer {"on":1}. In a run without Dungeon Clear the bots still carry the DC strategies (the gate installs them in every
++    // dungeon). The DC non-combat ladder sits above the stock rotation, and a healer that is not in combat itself runs that engine: in runs 263
++    // and 268 it stood still, out of combat and out of line of sight while the tank died. While this is on for the run, the healer (slot 1) is
++    // held out of the DC strategies, so its stock follow and heal rules apply. Off by default; it ends with the run.
++
++    void ApplyFreeHealer()
++    {
++        bool const want = g_run.active && g_freeHealerRun != 0 && g_freeHealerRun == g_run.id && g_slots.size() > 1 && !g_slots[1].guid.IsEmpty();
++        ObjectGuid const g = g_slots.size() > 1 ? g_slots[1].guid : ObjectGuid::Empty;
++        if (!g_freeHealerHeld.IsEmpty() && (!want || g_freeHealerHeld != g))
++        {
++            DcStrategyGate::SetStripHold(g_freeHealerHeld, false);
++            g_freeHealerHeld = ObjectGuid::Empty;
++            Crumb("free_healer_released");
++        }
++        if (want && g_freeHealerHeld.IsEmpty())
++        {
++            DcStrategyGate::SetStripHold(g, true);
++            g_freeHealerHeld = g;
++            Crumb("free_healer_held");
++        }
++    }
++
++    // One order from an authenticated client. Runs on the world thread (called from OnUpdate), so it may touch the bots.
++    //   {"cmd":"ping"}                      -> pong (no game effect)
++    //   {"cmd":"go","boss":"<name|entry>"}  -> Dungeon Clear 'dc go'
++    //   {"cmd":"skip"} / {"cmd":"pause"}    -> Dungeon Clear 'dc skip' / 'dc pause' (pause toggles)
++    //   {"cmd":"goto","x":..,"y":..,"z":..} -> walk the tank there (Dungeon Clear must be paused); ends with a goto_done line
++    //   {"cmd":"stop"}                      -> cancel a goto and halt the tank
++    //   {"cmd":"where"}                     -> one "where" line: tank position and the 10 nearest known mobs
++    //   {"cmd":"use","go":<entry>}          -> click a watched object (dungeon file 'go' line, role cannon, lever or button) within 8 yd of the tank
++    //   {"cmd":"end_run","reason":"text"}   -> end the run now; the record's reason is client_<text>
++    std::string HandleOrder(std::string const& line)
++    {
++        std::string const cmd = rlnet::JsonStr(line, "cmd");
++        if (cmd.empty())
++            return Ack(false, "no cmd");
++        if (cmd == "ping")
++            return Ack(true, "pong");
++        if (!g_run.active)
++            return Ack(false, "no active run");
++        Player* tank = FindBot(g_slots[0].guid);
++        if (!tank)
++            return Ack(false, "tank is not online");
++
++        if (cmd == "free_healer")
++        {
++            double on = 1;
++            rlnet::JsonNum(line, "on", on);
++            g_freeHealerRun = on > 0 ? g_run.id : 0;
++            ApplyFreeHealer();
++            EvEmit(std::string("\"k\":\"free_healer\",\"on\":") + (on > 0 ? "1" : "0"));
++            return Ack(true, on > 0 ? "healer held out of the Dungeon Clear strategies for this run" : "healer back under the Dungeon Clear strategies");
++        }
++
++        std::string what = cmd;
++        if (cmd == "goto")
++        {
++            double x = 0, y = 0, z = 0;
++            if (!rlnet::JsonNum(line, "x", x) || !rlnet::JsonNum(line, "y", y) || !rlnet::JsonNum(line, "z", z))
++                return Ack(false, "goto needs numbers x, y and z");
++            if (!g_run.dcFree && !DcIsPaused(tank))
++                return Ack(false, "goto needs Dungeon Clear paused first (send pause)");
++            if (!tank->IsAlive())
++                return Ack(false, "tank is dead");
++            Map* m = tank->GetMap();
++            if (!m || m->GetId() != Dg().map || m->GetInstanceId() != g_run.instanceId)
++                return Ack(false, "tank is not inside the dungeon");
++            if (g_goto.active)
++                return Ack(false, "a goto is already running (send stop first)");
++            double pathFlag = 0;
++            bool const pathMode = rlnet::JsonNum(line, "path", pathFlag) && pathFlag > 0;
++            float const d = DistTo(tank, float(x), float(y), float(z));
++            if (d > (pathMode ? GOTO_MAX_PATH_YARDS : GOTO_MAX_YARDS))
++                return Ack(false, pathMode ? "target is too far (max 400 yards from the tank in path mode)" : "target is too far (max 150 yards from the tank)");
++            g_goto = GotoState();
++            g_goto.path = pathMode;
++            g_goto.timeoutMs = pathMode ? (30000 + uint32(d / 4.0f * 1000.0f)) : GOTO_TIMEOUT_MS;
++            g_goto.startDist = d;
++            g_goto.lastX = tank->GetPositionX();
++            g_goto.lastY = tank->GetPositionY();
++            g_goto.lastZ = tank->GetPositionZ();
++            g_goto.winX = g_goto.lastX;
++            g_goto.winY = g_goto.lastY;
++            g_goto.winMs = g_run.elapsedMs;
++            g_goto.active = true;
++            g_goto.x = float(x);
++            g_goto.y = float(y);
++            g_goto.z = float(z);
++            g_goto.startMs = g_run.elapsedMs;
++            g_goto.lastImproveMs = g_run.elapsedMs;
++            g_goto.bestDist = d;
++            tank->GetMotionMaster()->MovePoint(GOTO_POINT_ID, float(x), float(y), float(z), true);
++            char buf[96];
++            std::snprintf(buf, sizeof(buf), pathMode ? "goto %.1f %.1f %.1f path" : "goto %.1f %.1f %.1f", x, y, z);
++            what = buf;
++        }
++        else if (cmd == "stop")
++        {
++            if (g_goto.active)
++                GotoFinish(tank, "stopped", g_run.elapsedMs);
++            else
++            {
++                tank->GetMotionMaster()->Clear();
++                tank->StopMoving();
++            }
++        }
++        else if (cmd == "where")
++        {
++            struct M { float d; uint32 e; std::string name; float x, y, z, hp; uint32 lvl; bool cmb; };
++            std::vector<M> nearest;
++            auto collect = [&](uint32 entry)
++            {
++                std::list<Creature*> found;
++                tank->GetCreatureListWithEntryInGrid(found, entry, 80.0f);
++                for (Creature* c : found)
++                    if (c && c->IsAlive())
++                        nearest.push_back({ tank->GetDistance(c), entry, CleanName(c->GetName()), c->GetPositionX(), c->GetPositionY(),
++                                         c->GetPositionZ(), c->GetHealthPct(), uint32(c->GetLevel()), c->IsInCombat() });
++            };
++            for (uint32 e : Dg().bosses)
++                collect(e);
++            for (uint32 e : Dg().trash)
++                collect(e);
++            std::sort(nearest.begin(), nearest.end(), [](M const& a, M const& b) { return a.d < b.d; });
++            if (nearest.size() > 10)
++                nearest.resize(10);
++            uint32 wAlive = 0, wCmb = 0, wTgt = 0;
++            PartyCombatCounts(wAlive, wCmb, wTgt);
++            std::ostringstream o;
++            o.setf(std::ios::fixed);
++            o.precision(1);
++            o << "{\"type\":\"where\",\"t\":" << g_run.elapsedMs << ",\"x\":" << tank->GetPositionX()
++              << ",\"y\":" << tank->GetPositionY() << ",\"z\":" << tank->GetPositionZ()
++              << ",\"o\":" << tank->GetOrientation() << ",\"alive\":" << (tank->IsAlive() ? 1 : 0)
++              << ",\"cmb\":" << (tank->IsInCombat() ? 1 : 0) << ",\"paused\":" << ((g_run.dcFree || DcIsPaused(tank)) ? 1 : 0)
++              << ",\"goto\":" << (g_goto.active ? 1 : 0) << ",\"dcfree\":" << (g_run.dcFree ? 1 : 0)
++              << ",\"combat_s\":" << (g_run.combatMs / 1000) << ",\"bots_alive\":" << wAlive << ",\"bots_in_combat\":" << wCmb
++              << ",\"bots_with_target\":" << wTgt << ",\"mobs\":[";
++            for (size_t i = 0; i < nearest.size(); ++i)
++                o << (i ? "," : "") << "{\"e\":" << nearest[i].e << ",\"n\":\"" << nearest[i].name << "\",\"d\":" << nearest[i].d
++                  << ",\"x\":" << nearest[i].x << ",\"y\":" << nearest[i].y << ",\"z\":" << nearest[i].z
++                  << ",\"hp\":" << nearest[i].hp << ",\"lvl\":" << nearest[i].lvl << ",\"cmb\":" << (nearest[i].cmb ? 1 : 0) << "}";
++            o << "]}";
++            rlnet::Send(o.str());
++            return Ack(true, "where sent");
++        }
++        else if (cmd == "bosses")
++        {
++            std::ostringstream o;
++            o.setf(std::ios::fixed);
++            o.precision(1);
++            o << "{\"type\":\"bosses\",\"dungeon\":\"" << Dg().key << "\",\"bosses\":[";
++            bool firstB = true;
++            for (auto const& b : BossNames())
++            {
++                bool dead = false;
++                for (BossKill const& k : g_run.bosses)
++                    if (k.entry == b.first)
++                        dead = true;
++                o << (firstB ? "" : ",") << "{\"e\":" << b.first << ",\"n\":\"" << CleanName(b.second) << "\",\"alive\":" << (dead ? 0 : 1);
++                for (Dungeon::BossPos const& bp : Dg().bossPos)
++                    if (bp.entry == b.first)
++                        o << ",\"x\":" << bp.x << ",\"y\":" << bp.y << ",\"z\":" << bp.z;
++                o << "}";
++                firstB = false;
++            }
++            o << "],\"gos\":[";
++            bool firstG = true;
++            for (Dungeon::GoWatch const& gw : Dg().goWatch)
++            {
++                o << (firstG ? "" : ",") << "{\"e\":" << gw.entry << ",\"r\":\"" << gw.role << "\"";
++                if (gw.hasPos)
++                    o << ",\"x\":" << gw.x << ",\"y\":" << gw.y << ",\"z\":" << gw.z;
++                o << "}";
++                firstG = false;
++            }
++            o << "]}";
++            rlnet::Send(o.str());
++            return Ack(true, "bosses sent");
++        }
++        else if (cmd == "go")
++        {
++            if (g_run.dcFree)
++                return Ack(false, "go needs Dungeon Clear (this run is dc-free)");
++            std::string const boss = rlnet::JsonStr(line, "boss");
++            if (!PlainText(boss, 40))
++                return Ack(false, "go needs a boss name or entry (letters, digits, spaces)");
++            std::string q = boss;
++            std::transform(q.begin(), q.end(), q.begin(), [](unsigned char ch) { return char(std::tolower(ch)); });
++            bool known = false;
++            std::string valid;
++            for (auto const& b : BossNames())
++            {
++                std::string n = b.second;
++                std::transform(n.begin(), n.end(), n.begin(), [](unsigned char ch) { return char(std::tolower(ch)); });
++                if (std::to_string(b.first) == boss || n.find(q) != std::string::npos)
++                    known = true;
++                valid += (valid.empty() ? "" : ", ") + CleanName(b.second);
++            }
++            if (!known)
++                return Ack(false, "no boss matches " + boss + "; valid: " + valid);
++            RlDcDispatch(tank, "dc go", boss);
++            what = "go " + boss;
++        }
++        else if (cmd == "skip")
++        {
++            if (g_run.dcFree)
++                return Ack(false, "skip needs Dungeon Clear (this run is dc-free)");
++            RlDcDispatch(tank, "dc skip");
++        }
++        else if (cmd == "pause")
++        {
++            if (g_run.dcFree)
++                return Ack(true, "dc-free run: Dungeon Clear is not on, nothing to pause");
++            RlDcDispatch(tank, "dc pause");
++        }
++        else if (cmd == "scaffold")
++        {
++            std::string const m = rlnet::JsonStr(line, "mode");
++            if (m == "log")
++                g_run.scaffoldLog = true;
++            else if (m == "on")
++                g_run.scaffoldLog = false;
++            else
++                return Ack(false, "scaffold needs mode log or on");
++            what = "scaffold " + m;
++        }
++        else if (cmd == "end_run")
++        {
++            std::string r = rlnet::JsonStr(line, "reason");
++            std::string clean;
++            for (unsigned char ch : r)
++                if (clean.size() < 24 && (std::isalnum(ch) || ch == '_'))
++                    clean += char(std::tolower(ch));
++            if (clean.empty())
++                clean = "ended";
++            what = "end_run " + clean;
++            if (g_trace.is_open())
++                g_trace << "{\"type\":\"order\",\"t\":" << (g_run.elapsedMs + g_accum) << ",\"order\":\"" << what << "\"}\n";
++            TC_LOG_INFO("server.rl", "mod_rl_episode: order from client: %s", what.c_str());
++            FinishRun("client_" + clean);
++            return Ack(true, "run ended");
++        }
++        else if (cmd == "use")
++        {
++            // 0.19.0: click a watched object (the Deadmines Defias Cannon). Walk the tank next to it with goto first.
++            double ge = 0;
++            if (!rlnet::JsonNum(line, "go", ge) || ge < 1 || ge > 4e9)
++                return Ack(false, "use needs a number go (the game object entry)");
++            uint32 const entry = uint32(ge);
++            Dungeon::GoWatch const* watch = nullptr;
++            for (Dungeon::GoWatch const& gw : Dg().goWatch)
++                if (gw.entry == entry)
++                    watch = &gw;
++            if (!watch)
++                return Ack(false, "use: that entry is not in this dungeon's go list");
++            if (watch->role != "cannon" && watch->role != "lever" && watch->role != "button")
++                return Ack(false, "use: objects with role " + watch->role + " may not be used (only cannon, lever, button)");
++            if (!tank->IsAlive())
++                return Ack(false, "use: the tank is dead");
++            if (tank->IsInCombat())
++                return Ack(false, "use: the tank is in combat");
++            GameObject* go = tank->FindNearestGameObject(entry, 8.0f);
++            if (!go)
++                return Ack(false, "use: no such object within 8 yd of the tank (walk there first)");
++            uint32 const before = uint32(go->GetGoState());
++            if (go->GetGoState() != GO_STATE_READY || go->getLootState() != GO_READY)
++                return Ack(true, "use: already used (state " + std::to_string(before) + "), nothing done");
++            if (go->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE))
++                return Ack(false, "use: the object is not selectable, a click would do nothing");
++            go->Use(tank);
++            what = "use " + std::to_string(entry) + " state " + std::to_string(before) + "->" + std::to_string(uint32(go->GetGoState()));
++        }
++        else
++            return Ack(false, "unknown cmd (use ping, go, skip, pause, goto, stop, where, bosses, scaffold, use, end_run)");
++
++        if (g_trace.is_open())
++            g_trace << "{\"type\":\"order\",\"t\":" << (g_run.elapsedMs + g_accum) << ",\"order\":\"" << what << "\"}\n";
++        TC_LOG_INFO("server.rl", "mod_rl_episode: order from client: %s", what.c_str());
++        return Ack(true, what);
++    }
++
++    // Revive and resume (step 10). Dungeon Clear switches itself off when a party member dies and nobody left can resurrect them,
++    // and then waits for a human to type 'dc on'. This plays that human, at most MAX_REVIVES times per run: it revives everyone,
++    // brings the party together (at the dungeon entrance if the tank is outside), and a few seconds later sends 'dc on'.
++    uint32 const MAX_REVIVES = 2;
++    uint32 const REVIVE_GRACE_MS = 10000;   // Dungeon Clear must have been off this long (a fight may still be ending)
++
++    void ReviveParty(Player* tank)
++    {
++        ++g_run.revives;
++        GameTele const* t = FindTele(Dg().tele.c_str());
++        bool const tankOutside = tank->GetMapId() != Dg().map || tank->GetInstanceId() != g_run.instanceId;
++        uint32 revived = 0;
++        for (Slot const& s : g_slots)
++            if (Player* bot = FindBot(s.guid))
++                if (!bot->IsAlive())
++                {
++                    bot->ResurrectPlayer(1.0f);
++                    ++revived;
++                }
++        // Tank outside the dungeon: go back to where it was last inside (saves the walk from the entrance), else to the entrance.
++        bool const toLastPos = tankOutside && g_run.hasLastPos;
++        bool const toEntrance = tankOutside && !toLastPos && t;
++        for (size_t i = 0; i < g_slots.size(); ++i)
++        {
++            Player* bot = FindBot(g_slots[i].guid);
++            if (!bot)
++                continue;
++            if (toLastPos)
++            {
++                bot->TeleportTo(Dg().map, g_run.lastX, g_run.lastY, g_run.lastZ, g_run.lastO);
++                continue;
++            }
++            if (toEntrance)
++            {
++                bot->TeleportTo(t->mapId, t->position_x, t->position_y, t->position_z, t->orientation);
++                continue;
++            }
++            if (i == 0)
++                continue;
++            float const dx = bot->GetPositionX() - tank->GetPositionX();
++            float const dy = bot->GetPositionY() - tank->GetPositionY();
++            bool const here = bot->GetMapId() == tank->GetMapId() && bot->GetInstanceId() == tank->GetInstanceId() && (dx * dx + dy * dy) <= 40.0f * 40.0f;
++            if (!here)
++                bot->TeleportTo(tank->GetMapId(), tank->GetPositionX(), tank->GetPositionY(), tank->GetPositionZ(), tank->GetOrientation());
++        }
++        g_run.resuming = true;
++        g_run.resumeAtMs = g_run.elapsedMs + ((toEntrance || toLastPos) ? 12000u : 4000u);
++        g_run.dcOffMs = 0;
++        TC_LOG_INFO("server.rl", "mod_rl_episode: revive %u of %u: %u revived, party %s, 'dc on' at %u s", g_run.revives, MAX_REVIVES, revived,
++            toLastPos ? "sent back to where the tank last was inside" : (toEntrance ? "sent to the entrance" : "brought to the tank"), g_run.resumeAtMs / 1000);
++    }
++
++    void RunTick()
++    {
++        g_run.elapsedMs += 1000;
++        {
++            uint32 cAlive = 0, cCmb = 0, cTgt = 0;
++            PartyCombatCounts(cAlive, cCmb, cTgt);
++            if (cCmb > 0)
++                g_run.combatMs += 1000;
++            else
++                g_run.combatMs = 0;
++        }
++        GotoStep(FindBot(g_slots[0].guid), g_run.elapsedMs);
++
++        uint32 alive = 0;
++        for (size_t i = 0; i < g_slots.size(); ++i)
++        {
++            Player* b = FindBot(g_slots[i].guid);
++            bool const a = b && b->IsAlive();
++            if (g_run.wasAlive[i] && !a)
++                ++g_run.deaths;
++            g_run.wasAlive[i] = a;
++            if (a)
++                ++alive;
++        }
++        g_run.allDeadMs = alive ? 0 : g_run.allDeadMs + 1000;
++
++        // Remember where the tank last was inside the dungeon and what Dungeon Clear was saying, and write one log line when the
++        // party ends up outside it (seen in 3 of 6 Deadmines runs, cause unknown).
++        if (Player* t0 = FindBot(g_slots[0].guid))
++        {
++            bool const inside = t0->IsInWorld() && t0->GetMapId() == Dg().map && t0->GetInstanceId() == g_run.instanceId;
++            if (inside)
++            {
++                if (t0->IsAlive())
++                {
++                    g_run.lastX = t0->GetPositionX();
++                    g_run.lastY = t0->GetPositionY();
++                    g_run.lastZ = t0->GetPositionZ();
++                    g_run.lastO = t0->GetOrientation();
++                    g_run.lastPosMs = g_run.elapsedMs;
++                    g_run.hasLastPos = true;
++                }
++                std::string st, dt;
++                DcStateOf(t0, st, dt);
++                std::string const line = st + ": " + dt;
++                if (line != g_run.dcLastLine)
++                {
++                    g_run.dcLastLine = line;
++                    g_run.dcHistory.push_back(std::to_string(g_run.elapsedMs / 1000) + " s " + line);
++                    if (g_run.dcHistory.size() > 6)
++                        g_run.dcHistory.erase(g_run.dcHistory.begin());
++                }
++                if (g_run.outLogged)
++                {
++                    g_run.outLogged = false;
++                    TC_LOG_INFO("server.rl", "mod_rl_episode: party is back inside the dungeon at %u s", g_run.elapsedMs / 1000);
++                }
++            }
++            else if (!g_run.outLogged && t0->IsInWorld())
++            {
++                g_run.outLogged = true;
++                std::ostringstream o;
++                o << "mod_rl_episode: PARTY LEFT THE DUNGEON at " << (g_run.elapsedMs / 1000) << " s. Tank now on map " << t0->GetMapId()
++                  << " (instance " << t0->GetInstanceId() << ") at (" << int(t0->GetPositionX()) << ", " << int(t0->GetPositionY()) << ", "
++                  << int(t0->GetPositionZ()) << "), alive " << alive << ". Last inside at " << (g_run.lastPosMs / 1000) << " s at ("
++                  << int(g_run.lastX) << ", " << int(g_run.lastY) << ", " << int(g_run.lastZ) << "). Others:";
++                for (size_t i = 1; i < g_slots.size(); ++i)
++                    if (Player* b = FindBot(g_slots[i].guid))
++                        o << " [" << i << " map " << b->GetMapId() << " (" << int(b->GetPositionX()) << ", " << int(b->GetPositionY()) << ")" << (b->IsAlive() ? "" : " dead") << "]";
++                o << ". Dungeon Clear said:";
++                for (std::string const& h : g_run.dcHistory)
++                    o << " | " << h;
++                TC_LOG_INFO("server.rl", "%s", o.str().c_str());
++                // A living party that is moved out of the dungeon all at once is not a wipe: mark the run invalid so the learner skips it.
++                uint32 outCount = 0;
++                for (size_t i = 0; i < g_slots.size(); ++i)
++                    if (Player* ob = FindBot(g_slots[i].guid))
++                        if (ob->IsInWorld() && (ob->GetMapId() != Dg().map || ob->GetInstanceId() != g_run.instanceId))
++                            ++outCount;
++                if (alive >= 4 && outCount >= 4)
++                {
++                    ++g_run.partyExits;
++                    g_run.invalidExit = true;
++                    TC_LOG_INFO("server.rl", "mod_rl_episode: run marked INVALID: whole-party exit at %u s (%u outside, %u alive)",
++                        g_run.elapsedMs / 1000, outCount, alive);
++                }
++            }
++        }
++
++        // A party member that died and released its spirit is a ghost at the graveyard outside the dungeon and never returns by itself.
++        // Detected from the bot's own state (dead, or off the dungeon map, for 20 s while the tank is inside and out of combat), then
++        // revived and brought to the tank. 20 s leaves Dungeon Clear's own healer time to resurrect it first.
++        if (Player* t1 = FindBot(g_slots[0].guid))
++        {
++            uint32 const RESCUE_AFTER_MS = 20000;
++            uint32 const MAX_RESCUES = 3;
++            bool const tankInside = t1->IsInWorld() && t1->IsAlive() && t1->GetMapId() == Dg().map && t1->GetInstanceId() == g_run.instanceId;
++            for (size_t i = 1; i < g_slots.size() && i < 8; ++i)
++            {
++                Player* b = FindBot(g_slots[i].guid);
++                if (!b || !b->IsInWorld() || b->IsBeingTeleported())
++                {
++                    g_run.deadMs[i] = 0;
++                    g_run.outMs[i] = 0;
++                    continue;
++                }
++                bool const outside = b->GetMapId() != Dg().map || b->GetInstanceId() != g_run.instanceId;
++                g_run.deadMs[i] = b->IsAlive() ? 0 : g_run.deadMs[i] + 1000;
++                g_run.outMs[i] = outside ? g_run.outMs[i] + 1000 : 0;
++                if (!tankInside || t1->IsInCombat() || g_run.rescues[i] >= MAX_RESCUES)
++                    continue;
++                if (g_run.deadMs[i] >= RESCUE_AFTER_MS || g_run.outMs[i] >= RESCUE_AFTER_MS)
++                {
++                    if (g_run.scaffoldLog)
++                    {
++                        ++g_run.wouldRescue;
++                        TC_LOG_INFO("server.rl", "mod_rl_episode: [log-only] would rescue %s (slot %u) at %u s (%s)", b->GetName().c_str(), uint32(i),
++                            g_run.elapsedMs / 1000, b->IsAlive() ? "alive but outside or far" : "dead");
++                        g_run.deadMs[i] = 0;
++                        g_run.outMs[i] = 0;
++                        continue;
++                    }
++                    bool const wasDead = !b->IsAlive();
++                    float const dx = b->GetPositionX() - t1->GetPositionX();
++                    float const dy = b->GetPositionY() - t1->GetPositionY();
++                    bool const far = outside || (dx * dx + dy * dy) > 40.0f * 40.0f;
++                    if (wasDead)
++                        b->ResurrectPlayer(1.0f);
++                    if (far)
++                        b->TeleportTo(t1->GetMapId(), t1->GetPositionX(), t1->GetPositionY(), t1->GetPositionZ(), t1->GetOrientation());
++                    ++g_run.rescues[i];
++                    ++g_run.rescuesTotal;
++                    g_run.deadMs[i] = 0;
++                    g_run.outMs[i] = 0;
++                    TC_LOG_INFO("server.rl", "mod_rl_episode: rescue %s (slot %u) at %u s: %s%s -> %s (rescue %u of %u)", b->GetName().c_str(), uint32(i),
++                        g_run.elapsedMs / 1000, wasDead ? "dead" : "alive", outside ? " and outside the dungeon" : "",
++                        far ? (wasDead ? "revived and brought to the tank" : "brought to the tank") : "revived where it lay", g_run.rescues[i], MAX_RESCUES);
++                }
++            }
++        }
++
++        if (Player* rtank = FindBot(g_slots[0].guid))
++        {
++            if (g_run.resuming)
++            {
++                if (g_run.elapsedMs >= g_run.resumeAtMs)
++                {
++                    if (RlDcDispatch(rtank, "dc on"))
++                    {
++                        g_run.resuming = false;
++                        g_run.lastProgressMs = g_run.elapsedMs;   // the stall clock starts again after a revive
++                        TC_LOG_INFO("server.rl", "mod_rl_episode: Dungeon Clear switched back on after revive %u", g_run.revives);
++                    }
++                    else if (g_run.elapsedMs >= g_run.resumeAtMs + 10000)
++                        g_run.resuming = false;   // could not switch it on; the stall limit ends the run
++                }
++            }
++            else if (!g_run.dcFree && alive > 0 && g_run.revives < MAX_REVIVES && !DcIsEnabled(rtank))
++            {
++                g_run.dcOffMs += 1000;
++                if (g_run.dcOffMs >= REVIVE_GRACE_MS && !rtank->IsInCombat())
++                {
++                    if (!g_run.scaffoldLog)
++                        ReviveParty(rtank);
++                    else if (!g_run.wouldReviveLogged)
++                    {
++                        g_run.wouldReviveLogged = true;
++                        ++g_run.wouldRevive;
++                        TC_LOG_INFO("server.rl", "mod_rl_episode: [log-only] would revive the party and send 'dc on' at %u s", g_run.elapsedMs / 1000);
++                    }
++                }
++            }
++            else
++            {
++                g_run.dcOffMs = 0;
++                g_run.wouldReviveLogged = false;
++            }
++        }
++
++        // Boss counter backup. The kill hook can miss a boss (kill credit on this
++        // core sometimes goes to another entry, or to a pet), so also read the
++        // dungeon's own completed-encounter mask: one bit per boss, so the number
++        // of set bits is the number of bosses done, whatever order they die in.
++        if (Player* tank = FindBot(g_slots[0].guid))
++            if (Map* map = tank->GetMap())
++                if (map->GetId() == Dg().map && map->GetInstanceId() == g_run.instanceId)
++                    if (InstanceMap* im = map->ToInstanceMap())
++                        if (InstanceScript* is = im->GetInstanceScript())
++                        {
++                            uint32 const total = uint32(Dg().bosses.size());
++                            uint32 done = uint32(std::bitset<32>(is->GetCompletedEncounterMask()).count());
++                            if (done > total)
++                                done = total;
++                            while (g_run.bosses.size() < done)
++                            {
++                                g_run.bosses.push_back({ 0, g_run.elapsedMs });   // entry 0 = known only from the mask
++                                g_run.lastProgressMs = g_run.elapsedMs;
++                                TC_LOG_INFO("server.rl", "boss %u of %u credited from the encounter mask", uint32(g_run.bosses.size()), total);
++                            }
++                        }
++
++        // Exploration progress: count each 8-yard map cell the tank enters for the first time.
++        if (Player* t = FindBot(g_slots[0].guid))
++            if (Map* m = t->GetMap())
++                if (m->GetId() == Dg().map && m->GetInstanceId() == g_run.instanceId && t->IsAlive())
++                {
++                    int64 const cx = int64(std::floor(t->GetPositionX() / 8.0f)) + 4096;
++                    int64 const cy = int64(std::floor(t->GetPositionY() / 8.0f)) + 4096;
++                    int64 const cz = int64(std::floor(t->GetPositionZ() / 8.0f)) + 512;
++                    uint64 const key = (uint64(cx) << 40) ^ (uint64(cy) << 16) ^ uint64(cz);
++                    if (g_run.cells.insert(key).second)
++                        g_run.lastExploreMs = g_run.elapsedMs;
++                }
++
++        // The last boss is down when its own kill was seen, or when as many bosses are credited as stand up to and including it in the
++        // dungeon's boss list (the kill hook sometimes misses a boss and only the completed-encounter mask counts it, with entry 0).
++        bool lastBossDown = false;
++        if (Dg().lastBoss)
++        {
++            size_t need = 0;
++            for (size_t i = 0; i < Dg().bosses.size(); ++i)
++                if (Dg().bosses[i] == Dg().lastBoss)
++                    need = i + 1;
++            for (BossKill const& b : g_run.bosses)
++                if (b.entry == Dg().lastBoss)
++                    lastBossDown = true;
++            if (need && g_run.bosses.size() >= need)
++                lastBossDown = true;
++        }
++
++        if (lastBossDown || (!Dg().bosses.empty() && g_run.bosses.size() >= Dg().bosses.size()))
++            FinishRun("complete");
++        else if (g_run.allDeadMs >= WIPE_GRACE_MS)
++            FinishRun("wipe");
++        else if (g_noProgressS && g_run.elapsedMs - std::max(g_run.lastProgressMs, g_run.lastExploreMs) >= g_noProgressS * 1000u)
++            FinishRun("no_progress");
++        else if (g_run.elapsedMs - g_run.lastProgressMs >= Dg().stallS * 1000u)
++            FinishRun("stall");
++        else if (g_run.elapsedMs >= Dg().timeoutS * 1000u)
++            FinishRun("timeout");
++    }
++
++    void Tick()
++    {
++        switch (g_state)
++        {
++            case PartyState::Down:
++                return;
++            case PartyState::LoggingIn:
++            {
++                bool all = true;
++                int online = 0;
++                for (Slot const& s : g_slots)
++                    if (!FindBot(s.guid))
++                        all = false;
++                    else
++                        ++online;
++                static int s_lastOnline = -1;
++                if (online != s_lastOnline)
++                {
++                    s_lastOnline = online;
++                    Crumb("bots_online", std::to_string(online) + " of " + std::to_string(g_slots.size()));
++                }
++                if (all)
++                {
++                    g_prepIdx = 0;
++                    g_prepWaitMs = 3000;   // let the bots' AI settle after login
++                    SetState(PartyState::Prepping);
++                }
++                else if (g_stateMs > 90000)
++                {
++                    TC_LOG_ERROR("server.rl", "mod_rl_episode: bots did not all log in within 90 s");
++                    SetState(PartyState::Down);
++                }
++                return;
++            }
++            case PartyState::Prepping:
++            {
++                if (g_prepWaitMs >= 1000)
++                {
++                    g_prepWaitMs -= 1000;
++                    return;
++                }
++                if (g_prepIdx < g_slots.size())
++                {
++                    PrepBot(g_slots[g_prepIdx++]);   // one bot per second keeps the tick short
++                    return;
++                }
++                SnapshotGear();
++                FormGroup();
++                TeleportAllTo(FindTele(STAGING_TELE));
++                SetState(PartyState::Ready);
++                return;
++            }
++            case PartyState::Ready:
++                return;
++        }
++    }
++
++    // ---- commands -----------------------------------------------------------
++    bool HandleRlStatus(ChatHandler* handler, char const* /*args*/)
++    {
++        handler->PSendSysMessage("mod_rl_episode %s: loaded, party=%s, dungeon=%s, level=%u, speed=%.2fx, server uptime %u s.",
++            RL_VERSION, StateName(g_state), Dg().key.c_str(), Level(), double(g_rlTimeScalePct.load()) / 100.0, uint32(sWorld->GetUptime()));
++        return true;
++    }
++
++    bool HandleRlPing(ChatHandler* handler, char const* /*args*/)
++    {
++        handler->SendSysMessage("pong");
++        return true;
++    }
++
++    bool HandlePartyUp(ChatHandler* handler, char const* /*args*/)
++    {
++        if (g_state != PartyState::Down)
++        {
++            handler->PSendSysMessage("Party is not down (state %s).", StateName(g_state));
++            return true;
++        }
++        ResetSlots();
++        std::string err;
++        if (!PickCharacters(err))
++        {
++            handler->PSendSysMessage("Cannot build the party: %s", err.c_str());
++            return true;
++        }
++        Crumb("party_up_begin");
++        size_t ci = 0;
++        for (Slot const& s : g_slots)
++        {
++            Crumb("add_bot_before", "slot=" + std::to_string(ci) + " class=" + std::to_string(s.cls));
++            sRandomPlayerbotMgr->AddPlayerBot(s.guid, 0);   // master account 0: no human master
++            Crumb("add_bot_after", "slot=" + std::to_string(ci));
++            ++ci;
++        }
++        SetState(PartyState::LoggingIn);
++        handler->SendSysMessage("Logging in five bots; they will be prepared and grouped automatically. Use '.rl party status'.");
++        return true;
++    }
++
++    bool HandlePartyEnter(ChatHandler* handler, char const* /*args*/)
++    {
++        if (g_state != PartyState::Ready)
++        {
++            handler->PSendSysMessage("Party is not ready (state %s).", StateName(g_state));
++            return true;
++        }
++        GameTele const* t = FindTele(Dg().tele.c_str());
++        if (!t)
++        {
++            handler->PSendSysMessage("Teleport row '%s' for the dungeon was not found.", Dg().tele.c_str());
++            return true;
++        }
++        if (Player* leader = FindBot(g_slots[0].guid))
++            if (Group* group = leader->GetGroup())
++                group->UnbindInstance(Dg().map, static_cast<uint8>(leader->GetDungeonDifficulty()));
++        for (size_t i = 0; i < g_slots.size(); ++i)
++            if (Player* bot = FindBot(g_slots[i].guid))
++                PrepForRun(i, bot);
++        TeleportAllTo(t);
++        handler->SendSysMessage("Party sent into the dungeon.");
++        return true;
++    }
++
++    // Party summon: once the party is inside the dungeon, make sure all five are really there,
++    // in the same instance as the tank and close to it. Anyone missing or far away is teleported
++    // to the tank's position (dead bots are revived first).
++    bool HandlePartySummon(ChatHandler* handler, char const* /*args*/)
++    {
++        if (g_state != PartyState::Ready)
++        {
++            handler->PSendSysMessage("Party is not ready (state %s).", StateName(g_state));
++            return true;
++        }
++        Player* tank = FindBot(g_slots[0].guid);
++        if (!tank || tank->GetMapId() != Dg().map)
++        {
++            handler->SendSysMessage("Summon: the tank is not inside the dungeon yet.");
++            return true;
++        }
++        uint32 present = 1, moved = 0, missing = 0;
++        for (size_t i = 1; i < g_slots.size(); ++i)
++        {
++            Player* bot = FindBot(g_slots[i].guid);
++            if (!bot)
++            {
++                ++missing;
++                continue;
++            }
++            bool const wasDead = !bot->IsAlive();
++            if (wasDead)
++                bot->ResurrectPlayer(1.0f);
++            float const dx = bot->GetPositionX() - tank->GetPositionX();
++            float const dy = bot->GetPositionY() - tank->GetPositionY();
++            bool const here = bot->GetMapId() == tank->GetMapId()
++                && bot->GetInstanceId() == tank->GetInstanceId()
++                && (dx * dx + dy * dy) <= 40.0f * 40.0f;
++            if (here && !wasDead)
++            {
++                ++present;
++                continue;
++            }
++            bot->TeleportTo(tank->GetMapId(), tank->GetPositionX(), tank->GetPositionY(), tank->GetPositionZ(), tank->GetOrientation());
++            ++moved;
++        }
++        if (moved == 0 && missing == 0)
++            handler->PSendSysMessage("All present (%u of %u).", present, uint32(g_slots.size()));
++        else
++            handler->PSendSysMessage("Summon: %u already with the tank, %u summoned, %u not online. Not all present yet.", present, moved, missing);
++        return true;
++    }
++
++    bool HandlePartyLeave(ChatHandler* handler, char const* /*args*/)
++    {
++        if (g_state != PartyState::Ready)
++        {
++            handler->PSendSysMessage("Party is not ready (state %s).", StateName(g_state));
++            return true;
++        }
++        TeleportAllTo(FindTele(STAGING_TELE));
++        handler->SendSysMessage("Party sent back to the staging area.");
++        return true;
++    }
++
++    bool HandlePartyDown(ChatHandler* handler, char const* /*args*/)
++    {
++        Crumb("party_down_begin");
++        FinishRun("aborted");
++        g_freeHealerRun = 0;
++        ApplyFreeHealer();
++        for (Slot const& s : g_slots)
++            if (Player* bot = FindBot(s.guid))
++                if (bot->GetGroup())
++                    bot->RemoveFromGroup();
++        size_t li = 0;
++        for (Slot const& s : g_slots)
++        {
++            if (!s.guid.IsEmpty())
++            {
++                Crumb("logout_bot_before", "slot=" + std::to_string(li));
++                sRandomPlayerbotMgr->LogoutPlayerBot(s.guid);
++                Crumb("logout_bot_after", "slot=" + std::to_string(li));
++            }
++            ++li;
++        }
++        SetState(PartyState::Down);
++        handler->SendSysMessage("Party disbanded and bots logged out.");
++        return true;
++    }
++
++    bool HandlePartyStatus(ChatHandler* handler, char const* /*args*/)
++    {
++        handler->PSendSysMessage("Party state: %s", StateName(g_state));
++        for (Slot const& s : g_slots)
++        {
++            Player* bot = FindBot(s.guid);
++            if (!bot)
++            {
++                handler->PSendSysMessage("  class %u spec '%s': not online", uint32(s.cls), s.spec);
++                continue;
++            }
++            Group* g = bot->GetGroup();
++            handler->PSendSysMessage("  %s class %u lvl %u %s hp %.0f%% map %u group %u spec '%s' | area: %s",
++                bot->GetName().c_str(), uint32(bot->GetClass()), uint32(bot->GetLevel()),
++                bot->IsAlive() ? "alive" : "DEAD", bot->GetHealthPct(), uint32(bot->GetMapId()),
++                g ? uint32(g->GetMembersCount()) : 0u, s.spec, AreaLabel(bot).c_str());
++        }
++        return true;
++    }
++
++
++    bool HandleRunStart(ChatHandler* handler, char const* /*args*/)
++    {
++        if (g_run.active)
++        {
++            handler->SendSysMessage("A run is already active.");
++            return true;
++        }
++        if (g_state != PartyState::Ready)
++        {
++            handler->PSendSysMessage("Party is not ready (state %s).", StateName(g_state));
++            return true;
++        }
++        Player* tank = FindBot(g_slots[0].guid);
++        if (!tank || tank->GetMapId() != Dg().map)
++        {
++            handler->SendSysMessage("The party is not in the dungeon. Use 'rl party enter' first.");
++            return true;
++        }
++        g_run = Run();
++        g_run.id = uint32(std::time(nullptr));
++        g_run.realStart = std::chrono::steady_clock::now();
++        g_run.speedPct = g_rlTimeScalePct.load();
++        g_run.instanceId = tank->GetInstanceId();
++        g_run.wasAlive.assign(g_slots.size(), true);
++        g_run.dcFree = g_dcFree;
++
++        if (g_run.dcFree)
++        {
++            if (!DcLeaderSignal::FindLeaderTank(tank))
++            {
++                handler->SendSysMessage("No tank bot found in the group (needed even without Dungeon Clear).");
++                g_run = Run();
++                return true;
++            }
++        }
++        else if (!RlDcDispatch(tank, "dc on"))
++        {
++            handler->SendSysMessage("The dungeon clear did not accept 'dc on' (no tank bot found in the group).");
++            g_run = Run();
++            return true;
++        }
++        g_run.active = true;
++        if (!g_tune.empty())
++        {
++            Player* owner = DcLeaderSignal::FindLeaderTank(tank);
++            g_run.tuneOwner = (owner ? owner : tank)->GetGUID();
++            for (auto const& kv : g_tune)
++            {
++                std::string err;
++                if (DcSettings::SetOverride(g_run.tuneOwner, kv.first, kv.second, &err))
++                {
++                    g_run.tune[kv.first] = kv.second;
++                    TC_LOG_INFO("server.rl", "mod_rl_episode: tuning %s = %g applied (override present: %s)", kv.first.c_str(), kv.second,
++                        DcSettings::HasOverride(g_run.tuneOwner, kv.first.c_str()) ? "yes" : "NO");
++                }
++                else
++                    TC_LOG_ERROR("server.rl", "mod_rl_episode: tuning %s = %g refused by Dungeon Clear: %s", kv.first.c_str(), kv.second, err.c_str());
++            }
++        }
++        g_run.ilvlStart = PartyIlvl();
++        g_run.wealthStart = PartyWealth();
++        g_run.gearStart = GearReportJson();
++        TraceOpen();
++        handler->PSendSysMessage("Run %u started in instance %u%s.", g_run.id, g_run.instanceId, g_run.dcFree ? " (Dungeon Clear stays off)" : "");
++        return true;
++    }
++
++    // rl dcfree [on|off|status]    runs started while this is on never switch Dungeon Clear on (stays until turned off or restart)
++    bool HandleDcFree(ChatHandler* handler, char const* args)
++    {
++        std::string const v = Lower(args ? std::string(args) : std::string());
++        if (v.find("on") != std::string::npos && v.find("off") == std::string::npos)
++        {
++            if (g_run.active)
++            {
++                handler->SendSysMessage("A run is active: change this between runs.");
++                return true;
++            }
++            g_dcFree = true;
++        }
++        else if (v.find("off") != std::string::npos)
++        {
++            if (g_run.active)
++            {
++                handler->SendSysMessage("A run is active: change this between runs.");
++                return true;
++            }
++            g_dcFree = false;
++        }
++        handler->PSendSysMessage("Dungeon Clear off for new runs (dcfree): %s%s", g_dcFree ? "ON" : "off",
++            g_run.active ? (g_run.dcFree ? " (the active run is dc-free)" : " (the active run uses Dungeon Clear)") : "");
++        return true;
++    }
++
++    // rl tune                      show the settings that will apply to the next run
++    // rl tune list                 the allowed settings and their ranges
++    // rl tune set <Key> <number>   choose a setting (stays until cleared)
++    // rl tune clear [Key]          drop one setting, or all of them
++    bool HandleTune(ChatHandler* handler, char const* args)
++    {
++        std::istringstream in(args ? args : "");
++        std::string verb, key, val;
++        in >> verb >> key >> val;
++        verb = Lower(verb);
++        if (verb == "list")
++        {
++            for (TuneKey const& k : TUNE_KEYS)
++                handler->PSendSysMessage("  %s  (%g to %g)", k.name, k.lo, k.hi);
++            return true;
++        }
++        if (verb == "set" || verb == "clear")
++        {
++            if (g_run.active)
++            {
++                handler->SendSysMessage("A run is active: tuning changes apply to the next run. Stop the run first.");
++                return true;
++            }
++            if (verb == "clear")
++            {
++                if (key.empty() || Lower(key) == "all")
++                    g_tune.clear();
++                else if (TuneKey const* k = FindTuneKey(key))
++                    g_tune.erase(k->name);
++                else
++                {
++                    handler->PSendSysMessage("Unknown setting '%s'. Use 'rl tune list'.", key.c_str());
++                    return true;
++                }
++            }
++            else
++            {
++                TuneKey const* k = FindTuneKey(key);
++                char* end = nullptr;
++                double const v = std::strtod(val.c_str(), &end);
++                if (!k || val.empty() || (end && *end != '\0') || v < k->lo || v > k->hi)
++                {
++                    handler->SendSysMessage("Usage: rl tune set <Key> <number> (see 'rl tune list' for keys and ranges).");
++                    return true;
++                }
++                g_tune[k->name] = v;
++            }
++        }
++        else if (!verb.empty())
++        {
++            handler->SendSysMessage("Usage: rl tune [list | set <Key> <number> | clear [Key]]");
++            return true;
++        }
++        if (g_tune.empty())
++            handler->SendSysMessage("Tuning (applies to the next run): none, Dungeon Clear defaults.");
++        else
++        {
++            handler->SendSysMessage("Tuning (applies to the next run):");
++            for (auto const& kv : g_tune)
++                handler->PSendSysMessage("  %s = %g", kv.first.c_str(), kv.second);
++        }
++        return true;
++    }
++
++    bool HandleRunStop(ChatHandler* handler, char const* /*args*/)
++    {
++        if (!g_run.active)
++        {
++            handler->SendSysMessage("No run is active.");
++            return true;
++        }
++        FinishRun("aborted");
++        handler->PSendSysMessage("Run stopped. %s", g_lastResult.c_str());
++        return true;
++    }
++
++    bool HandleRunStatus(ChatHandler* handler, char const* /*args*/)
++    {
++        if (g_run.active)
++            handler->PSendSysMessage("Run %u active: %u s, %u/%u bosses, %u/%u trash, %u deaths, %u s since last kill.%s",
++                g_run.id, g_run.elapsedMs / 1000, uint32(g_run.bosses.size()), uint32(Dg().bosses.size()),
++                g_run.trash, Dg().trashTotal, g_run.deaths, (g_run.elapsedMs - g_run.lastProgressMs) / 1000,
++                g_run.dcFree ? " (Dungeon Clear off)" : "");
++        else
++            handler->PSendSysMessage("No active run. Last result: %s%s", g_lastResult.c_str(),
++                g_dcFree ? " | Dungeon Clear off for new runs: ON" : "");
++        return true;
++    }
++
++    // 'rl speed' shows the world time scale, 'rl speed 5' runs the world five times faster than real time
++    // (1 to 20; each tick is capped at 250 ms of game time, so the real speed-up can be lower). Not during a run.
++    // 'rl limits [noprogress <seconds|off>]': early-end rule for runs (the learner's reset rule).
++    bool HandleLimits(ChatHandler* handler, char const* args)
++    {
++        std::string const a = Trim(args ? args : "");
++        if (!a.empty())
++        {
++            if (g_run.active)
++            {
++                handler->SendSysMessage("Cannot change limits during a run.");
++                return true;
++            }
++            std::istringstream in(a);
++            std::string key, val;
++            in >> key >> val;
++            if (Lower(key) != "noprogress" || val.empty())
++            {
++                handler->SendSysMessage("Usage: rl limits [noprogress <seconds|off>]");
++                return true;
++            }
++            if (Lower(val) == "off" || val == "0")
++                g_noProgressS = 0;
++            else
++            {
++                char* end = nullptr;
++                unsigned long const n = std::strtoul(val.c_str(), &end, 10);
++                if (end == val.c_str() || n < 20 || n > 3600)
++                {
++                    handler->SendSysMessage("noprogress must be 20 to 3600 seconds, or off.");
++                    return true;
++                }
++                g_noProgressS = uint32(n);
++            }
++        }
++        if (g_noProgressS)
++            handler->PSendSysMessage("Limits: a run ends as 'no_progress' after %u s with no new map cell and no kill.", g_noProgressS);
++        else
++            handler->SendSysMessage("Limits: no early cutoff (a run ends only on complete, wipe, stall, timeout or stop).");
++        return true;
++    }
++
++    bool HandleSpeed(ChatHandler* handler, char const* args)
++    {
++        std::string const a = Trim(args ? args : "");
++        if (!a.empty())
++        {
++            if (g_run.active)
++            {
++                handler->SendSysMessage("Cannot change the speed during a run.");
++                return true;
++            }
++            char* end = nullptr;
++            double const x = std::strtod(a.c_str(), &end);
++            if (end == a.c_str() || x < 1.0 || x > 20.0)
++            {
++                handler->SendSysMessage("Speed must be a number from 1 to 20.");
++                return true;
++            }
++            g_rlTimeScalePct = uint32(x * 100.0 + 0.5);
++        }
++        handler->PSendSysMessage("World speed: %.2fx real time.", double(g_rlTimeScalePct.load()) / 100.0);
++        return true;
++    }
++
++    // Only a disbanded party can change dungeon or level, because the bots are leveled and geared when the party is built.
++    bool CanReconfigure(ChatHandler* handler)
++    {
++        if (g_run.active || g_state != PartyState::Down)
++        {
++            handler->SendSysMessage("Disband the party first ('rl party down'); the dungeon and level are applied when the party is built.");
++            return false;
++        }
++        return true;
++    }
++
++    void ShowDungeon(ChatHandler* handler)
++    {
++        handler->PSendSysMessage("Dungeon: %s (%s), map %u, level %u (%s), %u bosses, %u trash.",
++            Dg().key.c_str(), Dg().name.c_str(), Dg().map, Level(), g_levelOverride ? "override" : "automatic",
++            uint32(Dg().bosses.size()), Dg().trashTotal);
++    }
++
++    bool HandleDungeon(ChatHandler* handler, char const* args)
++    {
++        std::string const a = Lower(Trim(args ? args : ""));
++        if (a.empty())
++        {
++            ShowDungeon(handler);
++            return true;
++        }
++        if (a == "list")
++        {
++            for (Dungeon const& d : g_dungeons)
++                handler->PSendSysMessage("  %s | %s | level %u | %u bosses | %u trash", d.key.c_str(), d.name.c_str(),
++                    d.level, uint32(d.bosses.size()), d.trashTotal);
++            return true;
++        }
++        if (!CanReconfigure(handler))
++            return true;
++        if (a == "reload")
++        {
++            LoadDungeons();
++            ShowDungeon(handler);
++            return true;
++        }
++        for (size_t i = 0; i < g_dungeons.size(); ++i)
++            if (g_dungeons[i].key == a)
++            {
++                g_dgIdx = i;
++                g_levelOverride = 0;   // a new dungeon starts on its own level
++                ShowDungeon(handler);
++                return true;
++            }
++        handler->PSendSysMessage("Unknown dungeon '%s'. Use 'rl dungeon list'.", a.c_str());
++        return true;
++    }
++
++    bool HandleLevel(ChatHandler* handler, char const* args)
++    {
++        std::string const a = Lower(Trim(args ? args : ""));
++        if (a.empty())
++        {
++            ShowDungeon(handler);
++            return true;
++        }
++        if (!CanReconfigure(handler))
++            return true;
++        if (a == "auto")
++            g_levelOverride = 0;
++        else
++        {
++            uint32 const n = uint32(std::strtoul(a.c_str(), nullptr, 10));
++            if (n < 1 || n > 85)
++            {
++                handler->SendSysMessage("Level must be a number from 1 to 85, or 'auto'.");
++                return true;
++            }
++            g_levelOverride = n;
++        }
++        ShowDungeon(handler);
++        return true;
++    }
++
++    // 0.20.0: damage and healing between the bots and everything else (see the combat log block above).
++    bool IsPartyBot(ObjectGuid guid)
++    {
++        for (Slot const& s : g_slots)
++            if (s.guid == guid)
++                return true;
++        return false;
++    }
++
++    class RlUnitScript : public UnitScript
++    {
++    public:
++        RlUnitScript() : UnitScript("RlUnitScript") { }
++
++        void OnDamage(Unit* attacker, Unit* victim, uint32& damage) override { ClNoteDamage(attacker, victim, damage); }
++        void OnHeal(Unit* healer, Unit* receiver, uint32& gain) override { ClNoteHeal(healer, receiver, gain); }
++    };
++
++    // Counts kills for the active run. A creature must die in the run's own dungeon instance.
++    class RlPlayerScript : public PlayerScript
++    {
++    public:
++        RlPlayerScript() : PlayerScript("RlPlayerScript") { }
++
++        void OnSpellCast(Player* player, Spell* spell, bool /*skipCheck*/) override { ClNoteCast(player, spell); }
++
++        // 0.20.1: the core calls these inside the login and logout of every player; only the bots of the current party are logged.
++        void OnLogin(Player* player) override { if (player && IsPartyBot(player->GetGUID())) Crumb("core_on_login", player->GetName()); }
++        void OnLogout(Player* player) override { if (player && IsPartyBot(player->GetGUID())) Crumb("core_on_logout", player->GetName()); }
++
++        void OnCreatureKill(Player* /*killer*/, Creature* killed) override
++        {
++            if (!g_run.active || !killed)
++                return;
++            if (killed->GetMapId() != Dg().map || killed->GetInstanceId() != g_run.instanceId)
++                return;
++            uint32 const entry = killed->GetEntry();
++            if (Dg().bossSet.count(entry))
++            {
++                for (BossKill const& b : g_run.bosses)
++                    if (b.entry == entry)
++                        return;
++                // A boss the mask counted first (entry 0) gets its name filled in; otherwise add it.
++                bool filled = false;
++                for (BossKill& b : g_run.bosses)
++                    if (b.entry == 0)
++                    {
++                        b.entry = entry;
++                        filled = true;
++                        break;
++                    }
++                if (!filled)
++                    g_run.bosses.push_back({ entry, g_run.elapsedMs });
++                g_run.lastProgressMs = g_run.elapsedMs;
++            }
++            else if (Dg().trash.count(entry))
++            {
++                ++g_run.trash;
++                ++g_run.kills[entry];
++                g_run.lastProgressMs = g_run.elapsedMs;
++            }
++        }
++    };
++
++    class RlEpisodeWorldScript : public WorldScript
++    {
++    public:
++        RlEpisodeWorldScript() : WorldScript("RlEpisodeWorldScript") { }
++
++        void OnConfigLoad(bool reloaded) override
++        {
++            if (!reloaded)
++            {
++                TC_LOG_INFO("server.loading", "mod_rl_episode %s loaded.", RL_VERSION);
++                LoadDungeons();
++                rlnet::Start();
++            }
++        }
++
++        void OnUpdate(uint32 diff) override
++        {
++            rlnet::Poll([](bool orders)
++            {
++                std::ostringstream h;
++                h << "{\"type\":\"hello\",\"version\":\"" << RL_VERSION << "\",\"party\":\"" << StateName(g_state)
++                  << "\",\"dungeon\":\"" << Dg().key << "\",\"run_active\":" << (g_run.active ? 1 : 0)
++                  << ",\"orders\":" << (orders ? 1 : 0) << ",\"bosses\":" << BossNamesJson() << "}";
++                return h.str();
++            }, &HandleOrder);
++            if (g_state == PartyState::Down && !g_run.active)
++                return;
++            g_accum += diff;
++            g_stateMs += diff;
++            if (g_run.active)
++            {
++                g_traceAccum += diff;
++                if (g_traceAccum >= TRACE_EVERY_MS)
++                {
++                    g_traceAccum %= TRACE_EVERY_MS;
++                    TraceSample();
++                }
++            }
++            if (g_accum < 1000)
++                return;
++            g_accum -= 1000;   // keep the remainder, so game time stays accurate at high speed
++            ApplyFreeHealer();
++            if (g_run.active)
++                RunTick();
++            Tick();
++        }
++    };
++
++    class rl_episode_commandscript : public CommandScript
++    {
++    public:
++        rl_episode_commandscript() : CommandScript("rl_episode_commandscript") { }
++
++        ChatCommandTable GetCommands() const override
++        {
++            static ChatCommandTable partyTable =
++            {
++                { "up",     &HandlePartyUp,     PERM_RL, Console::Yes },
++                { "enter",  &HandlePartyEnter,  PERM_RL, Console::Yes },
++                { "summon", &HandlePartySummon, PERM_RL, Console::Yes },
++                { "leave",  &HandlePartyLeave,  PERM_RL, Console::Yes },
++                { "down",   &HandlePartyDown,   PERM_RL, Console::Yes },
++                { "status", &HandlePartyStatus, PERM_RL, Console::Yes },
++            };
++            static ChatCommandTable runTable =
++            {
++                { "start",  &HandleRunStart,  PERM_RL, Console::Yes },
++                { "stop",   &HandleRunStop,   PERM_RL, Console::Yes },
++                { "status", &HandleRunStatus, PERM_RL, Console::Yes },
++            };
++            static ChatCommandTable subTable =
++            {
++                { "status", &HandleRlStatus, PERM_RL, Console::Yes },
++                { "ping",   &HandleRlPing,   PERM_RL, Console::Yes },
++                { "party",  partyTable,      PERM_RL, Console::Yes },
++                { "run",    runTable,        PERM_RL, Console::Yes },
++                { "dungeon", &HandleDungeon, PERM_RL, Console::Yes },
++                { "speed",  &HandleSpeed,    PERM_RL, Console::Yes },
++                { "level",  &HandleLevel,    PERM_RL, Console::Yes },
++                { "tune",   &HandleTune,     PERM_RL, Console::Yes },
++                { "dcfree", &HandleDcFree,   PERM_RL, Console::Yes },
++                { "limits", &HandleLimits,   PERM_RL, Console::Yes },
++            };
++            static ChatCommandTable root =
++            {
++                { "rl", subTable, PERM_RL, Console::Yes },
++            };
++            return root;
++        }
++    };
++}
++
++// Name must be AddSC_<folder name> so the generated module loader calls it.
++void AddSC_mod_rl_episode()
++{
++    InstallCrashCrumbs();
++    new RlEpisodeWorldScript();
++    new RlPlayerScript();
++    new RlUnitScript();
++    new rl_episode_commandscript();
++}
+diff --git a/src/server/worldserver/Main.cpp b/src/server/worldserver/Main.cpp
+index 194e0eb..93ba34e 100644
+--- a/src/server/worldserver/Main.cpp
++++ b/src/server/worldserver/Main.cpp
+@@ -19,6 +19,7 @@
+ /// @{
+ /// \file
+ 
++#include <atomic>
+ #include <openssl/opensslv.h>
+ #include <openssl/crypto.h>
+ 
+@@ -122,6 +123,8 @@ AsyncAcceptor* StartRaSocketAcceptor(Trinity::Asio::IoContext& ioContext);
+ bool StartDB();
+ void StopDB();
+ void WorldUpdateLoop();
++// Time scale in percent (100 = real time), owned by mod_rl_episode ('rl speed'); lets training runs go faster than real time.
++extern std::atomic<uint32> g_rlTimeScalePct;
+ void ClearOnlineAccounts();
+ void ShutdownCLIThread(std::thread* cliThread);
+ bool LoadRealmInfo(Trinity::Asio::IoContext& ioContext);
+@@ -493,7 +496,17 @@ void WorldUpdateLoop()
+             continue;
+         }
+ 
+-        sWorld->Update(diff);
++        // Training speed-up: scale the elapsed time handed to the world. 100 (the default) changes nothing.
++        uint32 gameDiff = diff;
++        uint32 const rlScale = g_rlTimeScalePct.load(std::memory_order_relaxed);
++        if (rlScale != 100)
++        {
++            uint64 const scaled = uint64(diff) * rlScale / 100;
++            gameDiff = scaled > 250 ? 250 : uint32(scaled);
++            if (!gameDiff)
++                gameDiff = 1;
++        }
++        sWorld->Update(gameDiff);
+         realPrevTime = realCurrTime;
+ 
+         if (perfLogIntervalMs)
